@@ -69,7 +69,8 @@
   .screen.hidden { display:none !important; }
   #s-admin { display:block; padding:12px; }
   #s-admin, #s-admin *, #tab-rank, #tab-rank * { font-family:'Noto Sans Thai',sans-serif !important; }
-  #s-game { display:flex; flex-direction:column; height:100dvh; padding:0; overflow:hidden; }
+  #s-game { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; height:100dvh; width:100%; padding:0; overflow:hidden; }
+  #g-main, #g-left, #g-right { width:100%; }
   #s-game.hidden { display:none !important; }
   #g-main { flex:1; min-height:0; display:flex; flex-direction:column; }
   #g-left { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding:0 10px; }
@@ -97,7 +98,7 @@
   <h1 class="text-4xl md:text-5xl font-extrabold mt-2" style="letter-spacing:.5px">Tiny Café Cashier</h1>
   <p class="text-lg opacity-80 mt-1">แคชเชียร์ร้านอาหารจิ๋ว</p>
   <div id="splash-start" class="mt-8">
-    <button id="btn-splash" class="btn">▶ แตะเพื่อเริ่มเพลง</button>
+    <button id="btn-splash" class="btn">▶ แตะเพื่อเข้าเกม</button>
   </div>
   <div id="splash-load" class="hidden w-64 mt-8">
     <div class="patience"><div id="splash-bar" class="patience-fill" style="width:0%;transition:width 2.2s linear"></div></div>
@@ -132,7 +133,6 @@
     </div>
 
     <button id="btn-start" class="btn w-full">🚪 เปิดร้านเลย!</button>
-    <button id="btn-manual-login" class="btn btn-sec w-full">📖 คู่มือการใช้งาน</button>
     <button id="btn-admin-open" class="btn btn-sec w-full hidden">🧑‍🏫 แดชบอร์ดครู</button>
     <button id="btn-teacher" class="btn btn-sec w-full">🧑‍🏫 ครูเข้าระบบ / สมัคร</button>
 
@@ -244,7 +244,6 @@
     <div class="card p-4 flex flex-wrap gap-3 items-center justify-between">
       <h1 class="text-xl md:text-2xl font-bold">แดชบอร์ดครู · Tiny Café Cashier</h1>
       <div class="flex flex-wrap gap-2">
-        <button id="btn-manual-admin" class="btn btn-sec">📖 คู่มือ</button>
         <button id="btn-admin-back" class="btn btn-sec">⬅ หน้าเกม</button>
         <button id="btn-signout" class="btn btn-sec">ออกจากระบบ</button>
       </div>
@@ -425,6 +424,51 @@
   </div>
 </div>
 
+  <div id="help" class="hidden fixed right-3 bottom-3 z-[65]">
+  <div id="help-panel" class="hidden card p-4 mb-2 w-[min(92vw,360px)] max-h-[60dvh] overflow-auto text-sm leading-relaxed">
+    <div class="flex justify-between items-center mb-2">
+      <b class="text-base">📖 คู่มือการใช้งาน</b>
+      <button id="help-close" class="chip">✖</button>
+    </div>
+
+    <div id="help-login" class="space-y-2">
+      <p class="font-bold">👧 สำหรับนักเรียน</p>
+      <ol class="list-decimal list-inside space-y-1">
+        <li>กรอกรหัสห้อง 4 หลักที่ครูบอก แล้วกด "ตรวจรหัส"</li>
+        <li>พิมพ์ชื่อหรือเลขที่ในช่องค้นหา แล้วแตะชื่อของตัวเอง</li>
+        <li>กด "เปิดร้านเลย!" แล้วดูออเดอร์ของลูกค้า</li>
+        <li>กดตัวเลขยอดรวม แล้วกด ✔ เพื่อส่งคำตอบ</li>
+      </ol>
+      <p class="font-bold">🧑‍🏫 สำหรับครู: สมัคร / เข้าสู่ระบบ</p>
+      <ol class="list-decimal list-inside space-y-1">
+        <li>กด "ครูเข้าระบบ / สมัคร" แล้วเลือกแท็บ "สมัครครู"</li>
+        <li>กรอกอีเมล รหัสผ่าน (อย่างน้อย 6 ตัว) และชื่อ-นามสกุล</li>
+        <li>เปิดอีเมลที่ได้รับ กดลิงก์ยืนยันตัวตน (ถ้าไม่เจอให้ดูในโฟลเดอร์ Junk)</li>
+        <li>กลับมาแท็บ "เข้าสู่ระบบ" กรอกอีเมลและรหัสผ่าน</li>
+      </ol>
+      <p class="opacity-80">ลืมรหัสผ่าน กรอกอีเมลแล้วกด "ลืมรหัสผ่าน" ระบบจะส่งลิงก์ตั้งรหัสใหม่ให้</p>
+    </div>
+
+    <div id="help-admin" class="hidden space-y-2">
+      <p class="font-bold">🏫 ห้องเรียน</p>
+      <p>เพิ่มห้องแล้วระบบสร้างรหัส 4 หลักให้ ตั้งระดับ เวลาต่อรอบ (0 = ไม่จำกัด) จำนวนข้อต่อเกม จำนวนโจทย์ในคลัง และจำนวนครั้งที่เล่นได้ต่อคน</p>
+      <p class="font-bold">👥 รายชื่อ</p>
+      <p>นำเข้าไฟล์ .xlsx หรือ .csv โดยคอลัมน์ A เป็นเลขที่ คอลัมน์ B เป็นชื่อ-นามสกุล นำเข้าซ้ำเลขที่เดิมจะอัปเดตข้อมูลเดิม</p>
+      <p class="font-bold">📊 ผลคะแนน</p>
+      <p>ดูกราฟและประวัติรายคนได้ กด "ดูประวัติ" เพื่อเห็นรายรอบ ส่งออกเป็น CSV ได้</p>
+      <p class="font-bold">🏆 อันดับ</p>
+      <p>แสดง 1–3 บนแท่นรับรางวัล ส่วนที่เหลือเรียงลงมา พร้อมจำนวน ✔ ถูก และ ✖ ผิด</p>
+      <p class="font-bold">🍔 เมนู</p>
+      <p>แต่ละห้องมีเมนูของตัวเอง ใส่ชื่อ ราคา และลิงก์รูปได้ การแก้ไขและลบจะมีกล่องยืนยันก่อนเสมอ</p>
+      <p class="font-bold">📱 มือถือและไอแพด</p>
+      <p>ตารางเลื่อนซ้ายขวาได้ ถ้าหน้าจอแคบให้หมุนเป็นแนวนอนเพื่ออ่านง่ายขึ้น</p>
+    </div>
+  </div>
+  <div class="text-right">
+    <button id="help-fab" class="btn btn-sec px-4 py-2">📖 คู่มือ</button>
+  </div>
+</div>
+
 <script type="module">
 // ==================================================================
 // ⚙️ ตั้งค่าตรงนี้
@@ -458,11 +502,19 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 const pctNum = (c, w) => (c + w) ? Math.round(c / (c + w) * 100) : null;
 const pctTxt = v => v === null ? '—' : v + '%';
 const fmtTime = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-const msgLogin = t => $('#login-msg').textContent = t;
+const msgLogin = t => {
+  $('#login-msg').textContent = t;
+  if (t) $('#login-msg').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const show = id => {
   $$('.screen').forEach(el => el.classList.add('hidden'));
   $('#' + id).classList.remove('hidden');
+  const withHelp = id === 's-login' || id === 's-admin';
+  $('#help').classList.toggle('hidden', !withHelp);
+  $('#help-login').classList.toggle('hidden', id !== 's-login');
+  $('#help-admin').classList.toggle('hidden', id !== 's-admin');
+  if (!withHelp) $('#help-panel').classList.add('hidden');
 };
 
 // ---------- กล่องยืนยันในแอป (แทน confirm / prompt / alert) ----------
@@ -954,17 +1006,27 @@ $('#btn-quit').addEventListener('click', async () => {
   }
 });
 
+let starting = false;
 $('#btn-start').addEventListener('click', async () => {
+  if (starting) return;
   if (!S.cls) return msgLogin('กรุณากรอกรหัสห้องและกดตรวจรหัสก่อนนะ');
-  if (!S.stu) return msgLogin('กรุณาเลือกชื่อจากรายการก่อนนะ');
+  if (!S.stu) return msgLogin('กรุณาแตะชื่อของหนู/ผมในรายการก่อนนะ');
   if (!S.menus.some(m => m.classroom === S.cls.id)) return msgLogin('ห้องนี้ยังไม่มีเมนู ให้ครูเปิดแดชบอร์ดก่อนนะ');
-  const max = S.cls.maxPlays ?? 1;
-  if (max > 0) {
-    const used = (await fetchScores(S.cls.id)).filter(x => x.student_id === S.stu.id).length;
-    if (used >= max) return msgLogin(`คุณเล่นครบ ${max} ครั้งแล้วค่ะ`);
+  starting = true;
+  try {
+    const max = S.cls.maxPlays ?? 1;
+    if (max > 0) {
+      const used = (await fetchScores(S.cls.id)).filter(x => x.student_id === S.stu.id).length;
+      if (used >= max) return msgLogin(`คุณเล่นครบ ${max} ครั้งแล้วค่ะ`);
+    }
+    msgLogin('');
+    await startGame();
+  } catch (e) {
+    console.error(e);
+    msgLogin('เปิดร้านไม่สำเร็จ ลองอีกครั้ง หรือเช็คอินเทอร์เน็ต');
+  } finally {
+    starting = false;
   }
-  msgLogin('');
-  startGame();
 });
 
 function toggleSound() {
@@ -975,17 +1037,9 @@ function toggleSound() {
 $('#btn-sound-login').addEventListener('click', toggleSound);
 $('#btn-sound-game').addEventListener('click', toggleSound);
 
-// ---------- คู่มือ ----------
-function openManual() { $('#manual').classList.remove('hidden'); }
-$('#btn-manual-login').addEventListener('click', openManual);
-$('#btn-manual-admin').addEventListener('click', openManual);
-$('#manual-close').addEventListener('click', () => $('#manual').classList.add('hidden'));
-$('#manual').addEventListener('click', e => { if (e.target.id === 'manual') $('#manual').classList.add('hidden'); });
-$$('.manual-tab').forEach(b => b.addEventListener('click', () => {
-  $$('.manual-tab').forEach(x => x.classList.toggle('active', x === b));
-  $('#m-student').classList.toggle('hidden', b.dataset.mtab !== 'student');
-  $('#m-teacher').classList.toggle('hidden', b.dataset.mtab !== 'teacher');
-}));
+// ---------- คู่มือ (ปุ่มลอยซ่อนได้) ----------
+$('#help-fab').addEventListener('click', () => $('#help-panel').classList.toggle('hidden'));
+$('#help-close').addEventListener('click', () => $('#help-panel').classList.add('hidden'));
 
 // ==================================================================
 // 🧑‍🏫 ครู: สมัคร / เข้าสู่ระบบ
