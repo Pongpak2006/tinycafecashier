@@ -819,6 +819,19 @@ $('#btn-signout').addEventListener('click', async () => {
   S.isAdmin = false; show('s-login');
 });
 
+async function findClassByCode(code) {
+  if (!db) return DEMO.Classrooms.find(c => c.code === code) || null;
+  const snap = await getDocs(query(collection(db, 'Classrooms'), where('code', '==', code), limit(1)));
+  return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() };
+}
+async function newClassCode() {
+  for (let i = 0; i < 50; i++) {
+    const c = String(rand(1000, 9999));
+    if (!(await findClassByCode(c))) return c;
+  }
+  throw new Error('สร้างรหัสไม่สำเร็จ');
+}
+
 async function updateClass(c, patch) {
   const { id, ...rest } = c;
   await putDoc('Classrooms', id, { ...rest, ...patch }, false);
@@ -839,8 +852,8 @@ async function seedMissingMenus() {
 
 async function openAdmin() {
   if (!S.isAdmin) return alert('บัญชีนี้ไม่มีสิทธิ์ครู');
-  await loadAll();
-  await seedMissingMenus();
+  try { await loadAll(); await seedMissingMenus(); }
+  catch (e) { console.error('seed error:', e); alert('ตั้งค่าเมนูไม่สำเร็จ: ' + e.message); }
   show('s-admin');
   fillClassSelects();
   renderAdmin();
