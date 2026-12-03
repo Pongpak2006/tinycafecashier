@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <link rel="icon" href="data:," />
-<title>แคชเชียร์ร้านอาหารจิ๋ว</title>
+<title>Tiny Café Cashier</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&family=Sarabun:wght@400;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
   :root { --cream:#fff4e0; --coral:#ff7f61; --coralDark:#c9513a; --brown:#6b4423; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -27,6 +27,7 @@
   .btn:active { transform:translateY(4px); box-shadow:0 2px 0 var(--coralDark); }
   .btn-sec { background:#fff; color:var(--brown); box-shadow:0 5px 0 #e0b98a; }
   .btn-sec:active { box-shadow:0 1px 0 #e0b98a; }
+  .btn-danger { background:#e5484d; box-shadow:0 6px 0 #a83237; }
   .chip { border-radius:16px; padding:8px 12px; background:#fff; box-shadow:0 4px 0 #e0b98a; font-weight:600; cursor:pointer; white-space:nowrap; }
   .chip.active { background:#3ecf9b; color:#fff; box-shadow:0 4px 0 #228c69; }
   .key { background:linear-gradient(#ffffff,#ffe9c7); border-radius:18px; box-shadow:0 6px 0 #e0a46b, 0 8px 12px rgba(0,0,0,.12);
@@ -49,6 +50,7 @@
   .mood-happy { animation:hop .5s ease 2; }
   .mood-confused { animation:wobble .5s ease 2; }
   .shake { animation:shake .4s; }
+  .logo-pop { animation:hop 1.4s ease-in-out infinite; }
   .fx { position:fixed; pointer-events:none; z-index:60; animation:floatUp 1.2s ease-out forwards; }
   .confetti { position:fixed; top:-20px; width:10px; height:14px; border-radius:2px; z-index:70; pointer-events:none; animation:fall linear forwards; }
   .tbl th, .tbl td { padding:8px 6px; border-bottom:1px solid #f3dcc0; white-space:nowrap; text-align:left; }
@@ -62,8 +64,13 @@
   @keyframes fall { to { transform:translateY(110vh) rotate(720deg); } }
   body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation:none !important; transition:none !important; }
 
-  /* ---- หน้าเกม: พอดีจอ ไม่ต้องเลื่อน ---- */
-  #s-game:not(.hidden) { display:flex; flex-direction:column; height:100dvh; overflow:hidden; }
+  /* ---- ระบบหน้าจอ ---- */
+  .screen { display:flex; align-items:center; justify-content:center; min-height:100dvh; width:100%; padding:12px; }
+  .screen.hidden { display:none !important; }
+  #s-admin { display:block; padding:12px; }
+  #s-admin, #s-admin *, #tab-rank, #tab-rank * { font-family:'Noto Sans Thai',sans-serif !important; }
+  #s-game { display:flex; flex-direction:column; height:100dvh; padding:0; overflow:hidden; }
+  #s-game.hidden { display:none !important; }
   #g-main { flex:1; min-height:0; display:flex; flex-direction:column; }
   #g-left { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding:0 10px; }
   #g-right { flex:none; display:flex; flex-direction:column; gap:8px; padding:6px 10px 10px; }
@@ -84,13 +91,27 @@
 </head>
 <body>
 
+<!-- ============ หน้าโลโก้ (Splash) ============ -->
+<section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col" style="background:var(--cream)">
+  <div class="logo-pop text-7xl">🍜</div>
+  <h1 class="text-4xl md:text-5xl font-extrabold mt-2" style="letter-spacing:.5px">Tiny Café Cashier</h1>
+  <p class="text-lg opacity-80 mt-1">แคชเชียร์ร้านอาหารจิ๋ว</p>
+  <div id="splash-start" class="mt-8">
+    <button id="btn-splash" class="btn">▶ แตะเพื่อเริ่มเพลง</button>
+  </div>
+  <div id="splash-load" class="hidden w-64 mt-8">
+    <div class="patience"><div id="splash-bar" class="patience-fill" style="width:0%;transition:width 2.2s linear"></div></div>
+    <p class="text-sm mt-2 opacity-80">กำลังเตรียมร้าน...</p>
+  </div>
+</section>
+
 <!-- ============ หน้าเข้าเล่น ============ -->
-<section id="s-login" class="screen flex items-center justify-center min-h-dvh p-3">
+<section id="s-login" class="screen hidden">
   <div class="card w-full max-w-md p-5 md:p-8 space-y-3">
     <div class="flex justify-between items-center gap-2">
       <div>
-        <h1 class="text-2xl md:text-4xl font-extrabold leading-tight">🍜 แคชเชียร์ร้านอาหารจิ๋ว</h1>
-        <p class="text-sm opacity-80">คณิตศาสตร์ ป.1 – ป.3</p>
+        <h1 class="text-2xl md:text-4xl font-extrabold leading-tight">🍜 Tiny Café Cashier</h1>
+        <p class="text-sm opacity-80">แคชเชียร์ร้านอาหารจิ๋ว · คณิตศาสตร์ ป.1 – ป.3</p>
       </div>
       <button id="btn-sound-login" class="chip text-lg" title="เปิด/ปิดเสียง">🔊</button>
     </div>
@@ -104,13 +125,14 @@
     </div>
 
     <div>
-       <label class="block text-sm font-semibold">ค้นหาชื่อ-นามสกุลของหนู/ผม</label>
-       <input id="inp-stu-search" placeholder="พิมพ์ชื่อหรือเลขที่" class="w-full mt-1 rounded-2xl p-2.5 bg-white shadow-inner" />
-       <div id="stu-pick" class="mt-2 max-h-48 overflow-auto space-y-1"></div>
-       <p id="stu-selected" class="text-sm font-semibold mt-1"></p>
+      <label class="block text-sm font-semibold">ค้นหาชื่อ-นามสกุลของหนู/ผม</label>
+      <input id="inp-stu-search" placeholder="พิมพ์ชื่อหรือเลขที่" class="w-full mt-1 rounded-2xl p-2.5 bg-white shadow-inner" />
+      <div id="stu-pick" class="mt-2 max-h-40 overflow-auto space-y-1"></div>
+      <p id="stu-selected" class="text-sm font-semibold mt-1"></p>
     </div>
 
     <button id="btn-start" class="btn w-full">🚪 เปิดร้านเลย!</button>
+    <button id="btn-manual-login" class="btn btn-sec w-full">📖 คู่มือการใช้งาน</button>
     <button id="btn-admin-open" class="btn btn-sec w-full hidden">🧑‍🏫 แดชบอร์ดครู</button>
     <button id="btn-teacher" class="btn btn-sec w-full">🧑‍🏫 ครูเข้าระบบ / สมัคร</button>
 
@@ -201,7 +223,7 @@
 </section>
 
 <!-- ============ หน้าสรุปผล ============ -->
-<section id="s-result" class="screen hidden flex items-center justify-center min-h-dvh p-3">
+<section id="s-result" class="screen hidden">
   <div class="card w-full max-w-md p-5 md:p-8 text-center space-y-3">
     <div id="res-stars" class="text-4xl tracking-widest"></div>
     <h2 id="res-title" class="text-2xl font-extrabold"></h2>
@@ -217,11 +239,12 @@
 </section>
 
 <!-- ============ แดชบอร์ดครู ============ -->
-<section id="s-admin" class="screen hidden min-h-dvh p-3 md:p-6">
+<section id="s-admin" class="screen hidden">
   <div class="max-w-6xl mx-auto space-y-4">
     <div class="card p-4 flex flex-wrap gap-3 items-center justify-between">
-      <h1 class="text-2xl md:text-3xl font-extrabold">🧑‍🏫 แดชบอร์ดครู</h1>
-      <div class="flex gap-2">
+      <h1 class="text-xl md:text-2xl font-bold">แดชบอร์ดครู · Tiny Café Cashier</h1>
+      <div class="flex flex-wrap gap-2">
+        <button id="btn-manual-admin" class="btn btn-sec">📖 คู่มือ</button>
         <button id="btn-admin-back" class="btn btn-sec">⬅ หน้าเกม</button>
         <button id="btn-signout" class="btn btn-sec">ออกจากระบบ</button>
       </div>
@@ -241,22 +264,20 @@
         <input id="inp-class-name" placeholder="เช่น ป.2/1" class="flex-1 min-w-[160px] rounded-2xl p-3 bg-white shadow-inner" />
         <button id="btn-add-class" class="btn">+ เพิ่มห้อง</button>
       </div>
-      <ul id="class-list" class="space-y-2"></ul>
+      <ul id="class-list" class="space-y-3"></ul>
     </div>
 
     <!-- รายชื่อ -->
     <div id="tab-students" class="card p-5 space-y-4 hidden">
       <select id="adm-class" class="rounded-2xl p-3 bg-white shadow-inner w-full md:w-auto"></select>
-
       <div class="rounded-2xl p-4 space-y-2" style="background:#fff8ea">
         <div class="font-bold">📥 นำเข้าจากไฟล์ (.xlsx / .csv)</div>
-        <p class="text-sm opacity-80">คอลัมน์ A = เลขที่ คอลัมน์ B = ชื่อ-นามสกุล (แถวแรกเป็นหัวตารางได้ ระบบจะข้ามให้เอง)</p>
+        <p class="text-sm opacity-80">คอลัมน์ A = เลขที่ คอลัมน์ B = ชื่อ-นามสกุล (แถวหัวตารางจะถูกข้ามให้อัตโนมัติ)</p>
         <div class="flex flex-wrap gap-2 items-center">
           <input id="inp-file" type="file" accept=".xlsx,.xls,.csv" class="flex-1 min-w-0 text-sm" />
           <button id="btn-import" class="btn">นำเข้า</button>
         </div>
       </div>
-
       <div class="grid md:grid-cols-2 gap-4">
         <div class="space-y-2">
           <div class="font-bold">เพิ่มทีละคน</div>
@@ -272,7 +293,6 @@
           <button id="btn-add-bulk" class="btn btn-sec w-full">เพิ่มทั้งหมด (เลขที่รันอัตโนมัติ)</button>
         </div>
       </div>
-
       <div class="overflow-x-auto max-h-[50vh]">
         <table class="tbl w-full"><thead><tr><th>เลขที่</th><th>ชื่อ-นามสกุล</th><th>จัดการ</th></tr></thead><tbody id="stu-rows"></tbody></table>
       </div>
@@ -306,13 +326,6 @@
       </div>
     </div>
 
-    <!-- อันดับ -->
-    <div id="tab-rank" class="card p-5 space-y-4 hidden">
-      <select id="rank-class" class="rounded-2xl p-3 bg-white shadow-inner w-full md:w-auto"></select>
-      <div id="podium" class="flex gap-3 justify-center items-end flex-wrap"></div>
-      <ul id="rank-list" class="space-y-2"></ul>
-    </div>
-
     <!-- เมนู -->
     <div id="tab-menus" class="card p-5 space-y-4 hidden">
       <select id="menu-class" class="rounded-2xl p-3 bg-white shadow-inner w-full md:w-auto"></select>
@@ -325,13 +338,28 @@
       </div>
       <ul id="menu-list" class="grid md:grid-cols-2 gap-2"></ul>
     </div>
+
+    <!-- อันดับ (ขยายเต็มหน้าจอ) -->
+    <div id="tab-rank" class="hidden fixed inset-0 z-40 overflow-auto p-4 md:p-8" style="background:var(--cream)">
+      <div class="max-w-3xl mx-auto space-y-5">
+        <div class="flex justify-between items-center gap-2 flex-wrap">
+          <h2 class="text-2xl font-extrabold">🏆 อันดับห้องเรียน</h2>
+          <div class="flex gap-2 items-center">
+            <select id="rank-class" class="rounded-2xl p-3 bg-white shadow-inner"></select>
+            <button id="btn-rank-close" class="btn btn-sec">✖ ปิด</button>
+          </div>
+        </div>
+        <div id="podium" class="flex gap-3 justify-center items-end flex-wrap"></div>
+        <ul id="rank-list" class="space-y-2"></ul>
+      </div>
+    </div>
   </div>
 
   <!-- Modal ประวัติรายบุคคล -->
   <div id="modal" class="hidden fixed inset-0 bg-[rgba(107,68,35,.4)] flex items-center justify-center p-4 z-50">
     <div class="card p-5 max-w-2xl w-full max-h-[85dvh] overflow-auto">
       <div class="flex justify-between items-center mb-3">
-        <h2 id="modal-title" class="text-2xl font-extrabold"></h2>
+        <h2 id="modal-title" class="text-xl font-bold"></h2>
         <button id="modal-close" class="chip">✖</button>
       </div>
       <div id="modal-compare" class="mb-4"></div>
@@ -341,6 +369,61 @@
     </div>
   </div>
 </section>
+
+<!-- ============ กล่องยืนยัน / แจ้งเตือน ============ -->
+<div id="dlg" class="hidden fixed inset-0 z-[80] bg-[rgba(107,68,35,.45)] flex items-center justify-center p-4">
+  <div class="card p-5 max-w-sm w-full space-y-3">
+    <h3 id="dlg-title" class="text-lg font-bold"></h3>
+    <p id="dlg-text" class="text-sm whitespace-pre-line"></p>
+    <div id="dlg-fields" class="space-y-2"></div>
+    <div class="flex gap-2 justify-end">
+      <button id="dlg-cancel" class="btn btn-sec">ยกเลิก</button>
+      <button id="dlg-ok" class="btn">ตกลง</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ คู่มือการใช้งาน ============ -->
+<div id="manual" class="hidden fixed inset-0 z-[70] bg-[rgba(107,68,35,.45)] flex items-center justify-center p-3">
+  <div class="card p-5 max-w-xl w-full max-h-[90dvh] overflow-auto space-y-3">
+    <div class="flex justify-between items-center">
+      <h2 class="text-xl font-extrabold">📖 คู่มือการใช้งาน</h2>
+      <button id="manual-close" class="chip">✖</button>
+    </div>
+    <div class="flex gap-2">
+      <button class="chip manual-tab active flex-1" data-mtab="student">👧 นักเรียน</button>
+      <button class="chip manual-tab flex-1" data-mtab="teacher">🧑‍🏫 ครู</button>
+    </div>
+    <div id="m-student" class="space-y-2 text-sm leading-relaxed">
+      <p class="font-bold">วิธีเล่น</p>
+      <ol class="list-decimal list-inside space-y-1">
+        <li>กรอกรหัสห้อง 4 หลักที่ครูบอก แล้วกด "ตรวจรหัส"</li>
+        <li>พิมพ์ชื่อหรือเลขที่ในช่องค้นหา แล้วกดชื่อของตัวเอง</li>
+        <li>กด "เปิดร้านเลย!" แล้วอ่านออเดอร์ของลูกค้า</li>
+        <li>กดตัวเลขยอดรวม แล้วกด ✔ เพื่อส่งคำตอบ</li>
+        <li>ระดับ 2–3 ต้องทอนเงินจากธนบัตรที่ลูกค้าจ่ายต่อ</li>
+        <li>ถ้าตอบผิด ระบบจะอธิบายวิธีคิดให้ ไม่ต้องกังวล</li>
+      </ol>
+      <p class="font-bold mt-2">ข้อควรรู้</p>
+      <ul class="list-disc list-inside space-y-1">
+        <li>ถ้ามีนาฬิกาขึ้นมุมบน แสดงว่าห้องนี้จำกัดเวลา หมดเวลาแล้วเกมจะจบทันที</li>
+        <li>ถ้าเล่นครบจำนวนครั้งที่ครูกำหนด จะเข้าเล่นอีกไม่ได้</li>
+      </ul>
+    </div>
+    <div id="m-teacher" class="hidden space-y-3 text-sm leading-relaxed">
+      <p class="font-bold">1. สมัครและเข้าสู่ระบบ</p>
+      <p>กด "ครูเข้าระบบ / สมัคร" → แท็บ "สมัครครู" กรอกอีเมล รหัสผ่าน และชื่อ-นามสกุล แล้วตรวจอีเมลเพื่อกดลิงก์ยืนยัน จากนั้นกลับมาเข้าสู่ระบบ</p>
+      <p class="font-bold">2. ห้องเรียน</p>
+      <p>เพิ่มห้องแล้วระบบจะสร้างรหัส 4 หลักให้ ตั้งได้ในแต่ละห้อง: ระดับ, เวลาต่อรอบ (นาที, 0 = ไม่จำกัด), จำนวนข้อต่อเกม, จำนวนโจทย์ในคลัง และจำนวนครั้งที่เล่นได้ต่อคน (0 = ไม่จำกัด)</p>
+      <p class="font-bold">3. รายชื่อนักเรียน</p>
+      <p>นำเข้าไฟล์ .xlsx หรือ .csv โดยคอลัมน์ A เป็นเลขที่ และคอลัมน์ B เป็นชื่อ-นามสกุล หรือเพิ่มทีละคนก็ได้ นำเข้าซ้ำเลขที่เดิมจะอัปเดตข้อมูลเดิม</p>
+      <p class="font-bold">4. เมนูและโจทย์</p>
+      <p>แต่ละห้องมีเมนูของตัวเอง ระบบสร้างโจทย์จากเมนูให้อัตโนมัติ โดยการบวกมาจากราคารวม และการทอนมาจากธนบัตรลบราคา ไม่ต้องพิมพ์โจทย์เอง</p>
+      <p class="font-bold">5. ผลคะแนนและอันดับ</p>
+      <p>แท็บผลคะแนนมีกราฟและประวัติรายคน ส่งออกเป็น CSV ได้ แท็บอันดับแสดง 1–3 บนแท่นรับรางวัล ส่วนที่เหลือเรียงต่อด้านล่าง</p>
+    </div>
+  </div>
+</div>
 
 <script type="module">
 // ==================================================================
@@ -369,33 +452,68 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
 const pick = arr => arr[rand(0, arr.length - 1)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const fmt = n => Number(n).toLocaleString('th-TH');
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const pctNum = (c, w) => (c + w) ? Math.round(c / (c + w) * 100) : null;
 const pctTxt = v => v === null ? '—' : v + '%';
 const fmtTime = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 const msgLogin = t => $('#login-msg').textContent = t;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 const show = id => {
   $$('.screen').forEach(el => el.classList.add('hidden'));
   $('#' + id).classList.remove('hidden');
 };
 
-// ---------- Firebase (หรือโหมดทดสอบ) ----------
+// ---------- กล่องยืนยันในแอป (แทน confirm / prompt / alert) ----------
+function dialog(o) {
+  return new Promise(resolve => {
+    $('#dlg-title').textContent = o.title || '';
+    $('#dlg-text').textContent = o.text || '';
+    const box = $('#dlg-fields');
+    box.innerHTML = (o.fields || []).map((f, i) => `
+      <label class="block text-sm font-semibold">${esc(f.label)}
+        <input data-f="${i}" type="${f.type || 'text'}" value="${esc(f.value)}" class="w-full mt-1 rounded-xl p-2.5 bg-white shadow-inner" />
+      </label>`).join('');
+    $('#dlg-cancel').classList.toggle('hidden', o.cancel === false);
+    const ok = $('#dlg-ok');
+    ok.textContent = o.okText || 'ตกลง';
+    ok.classList.toggle('btn-danger', !!o.danger);
+    const close = val => {
+      $('#dlg').classList.add('hidden');
+      ok.onclick = null; $('#dlg-cancel').onclick = null;
+      resolve(val);
+    };
+    ok.onclick = () => {
+      if (!o.fields) return close(true);
+      const out = {};
+      o.fields.forEach((f, i) => out[f.key] = box.querySelector(`[data-f="${i}"]`).value.trim());
+      close(out);
+    };
+    $('#dlg-cancel').onclick = () => close(o.fields ? null : false);
+    $('#dlg').classList.remove('hidden');
+    box.querySelector('input')?.focus();
+  });
+}
+const notice = (title, text = '') => dialog({ title, text, cancel: false });
+
+// ---------- Firebase ----------
 const isDemo = firebaseConfig.apiKey === "YOUR_API_KEY";
 let db = null, auth = null;
 if (!isDemo) {
   const app = initializeApp(firebaseConfig);
   db = getFirestore(app);
   auth = getAuth(app);
+  auth.languageCode = 'th';   // ให้ข้อความระบบของ Firebase Auth เป็นภาษาไทย
 }
 const DEMO = {
   Classrooms: [
-    { id:'c1', classroom_name:'ป.1/1', code:'1111', level:1, minutes:0 },
-    { id:'c2', classroom_name:'ป.2/1', code:'2222', level:1, minutes:0 }
+    { id:'c1', classroom_name:'ป.1/1', code:'1111', level:1, minutes:0, questionCount:8, bankSize:15, maxPlays:1 },
+    { id:'c2', classroom_name:'ป.2/1', code:'2222', level:1, minutes:0, questionCount:8, bankSize:15, maxPlays:1 }
   ],
   Students: [
-    { id:'s1', classroom:'c1', no:1, name:'น้องแพร' }, { id:'s2', classroom:'c1', no:2, name:'น้องบีม' },
-    { id:'s3', classroom:'c2', no:1, name:'น้องฟ้า' }
+    { id:'s1', classroom:'c1', no:1, name:'แพร' }, { id:'s2', classroom:'c1', no:2, name:'บีม' },
+    { id:'s3', classroom:'c2', no:1, name:'ฟ้า' }
   ],
   Menus: [
     { id:'m1', classroom:'c1', name:'ข้าวผัดหมู', price:45, emoji:'🍛', level:1, img:'' },
@@ -410,7 +528,7 @@ const DEMO = {
 const S = {
   classes: [], students: [], menus: [],
   cls: null, stu: null, level: 1,
-  rounds: [], idx: 0, round: null, stage: 'total', input: '', locked: false,
+  rounds: [], total: 8, idx: 0, round: null, stage: 'total', input: '', locked: false,
   combo: 0, maxCombo: 0, score: 0,
   stats: { total_sales:0, add_correct:0, add_wrong:0, change_correct:0, change_wrong:0 },
   timer: null, patience: 1,
@@ -418,7 +536,6 @@ const S = {
   me: null, isAdmin: false, soundOn: true,
   reduce: matchMedia('(prefers-reduced-motion: reduce)').matches
 };
-const ROUNDS = 8;
 const LEVELS = {
   1: { n:[2,3], min:0,  max:1000, change:false, bills:[],        patience:0,  label:'ระดับ 1 (ง่าย)' },
   2: { n:[2,3], min:20, max:480,  change:true,  bills:[100,500], patience:0,  label:'ระดับ 2 (กลาง)' },
@@ -454,7 +571,34 @@ const SFX = {
   win:   () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.2, i * 0.12))
 };
 
-// ---------- Effects ----------
+// เพลงประกอบหน้าโลโก้และหน้าเข้าเล่น (หยุดเมื่อเริ่มร้าน)
+const MELODY = [523, 659, 784, 659, 523, 587, 698, 587, 523, 659, 784, 880, 784, 659, 587, 523];
+const BASS   = [131, 131, 165, 165, 147, 147, 196, 196];
+let musicTimer = null, musicNext = 0, musicStep = 0;
+function playNote(f, t, type, vol, dur) {
+  const c = audio(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(c.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function startMusic() {
+  if (musicTimer || !S.soundOn) return;
+  const c = audio();
+  musicNext = c.currentTime + 0.1; musicStep = 0;
+  musicTimer = setInterval(() => {
+    while (musicNext < c.currentTime + 0.6) {
+      playNote(MELODY[musicStep % MELODY.length], musicNext, 'triangle', 0.07, 0.28);
+      if (musicStep % 2 === 0) playNote(BASS[(musicStep / 2) % BASS.length], musicNext, 'sine', 0.06, 0.55);
+      musicNext += 0.3; musicStep++;
+    }
+  }, 150);
+}
+function stopMusic() { clearInterval(musicTimer); musicTimer = null; }
+
+// ---------- เอฟเฟกต์ ----------
 function confetti(n = 110) {
   const colors = ['#ff7f61','#ffe27a','#3ecf9b','#8e4ec6','#e5484d','#7ab8ff'];
   for (let i = 0; i < n; i++) {
@@ -485,7 +629,7 @@ function setMood(kind) {
   if (kind === 'confused') c.classList.add('mood-confused');
 }
 
-// ---------- Data layer ----------
+// ---------- ชั้นข้อมูล ----------
 async function loadAll() {
   if (!db) {
     S.classes = DEMO.Classrooms; S.students = DEMO.Students; S.menus = DEMO.Menus;
@@ -535,7 +679,19 @@ async function newClassCode() {
   throw new Error('สร้างรหัสไม่สำเร็จ');
 }
 
-// ---------- หน้าเข้าเล่น ----------
+// ---------- หน้าโลโก้ ----------
+const dataReady = loadAll().catch(e => { console.error(e); return msgLogin('โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'); });
+$('#btn-splash').addEventListener('click', async () => {
+  audio(); startMusic();
+  $('#splash-start').classList.add('hidden');
+  $('#splash-load').classList.remove('hidden');
+  requestAnimationFrame(() => $('#splash-bar').style.width = '100%');
+  await Promise.all([dataReady, sleep(2300)]);
+  if (isDemo) msgLogin('🧪 โหมดทดสอบ: ยังไม่ได้ตั้งค่า Firebase ข้อมูลจำลองใช้งานได้');
+  show('s-login');
+});
+
+// ---------- หน้าเข้าเล่น: รหัสห้อง + ค้นหาชื่อ ----------
 $('#btn-code').addEventListener('click', async () => {
   const code = $('#inp-code').value.trim();
   if (!code) return msgLogin('กรอกรหัสห้องก่อนนะ');
@@ -548,7 +704,6 @@ $('#btn-code').addEventListener('click', async () => {
   $('#inp-stu-search').value = '';
   renderStudentPick();
 });
-
 function renderStudentPick() {
   const q = $('#inp-stu-search').value.trim().toLowerCase();
   const list = S.students
@@ -568,7 +723,7 @@ $('#stu-pick').addEventListener('click', e => {
   renderStudentPick();
 });
 
-// ---------- เกม ----------
+// ---------- สร้างโจทย์อัตโนมัติจากเมนู ----------
 function makeRound(lv) {
   const c = LEVELS[lv], pool = S.menus.filter(m => m.classroom === S.cls.id && m.price > 0);
   let items, total, tries = 0;
@@ -583,14 +738,18 @@ function makeRound(lv) {
   return { items, total, bill, change: bill ? bill - total : 0, cust: pick(CUSTOMERS) };
 }
 
-function startGame() {
-  audio();
+// ---------- เกม ----------
+async function startGame() {
+  audio(); stopMusic();
   S.level = S.cls.level || 1;
+  const qCount = Math.max(1, S.cls.questionCount ?? 8);
+  const bankSize = Math.max(qCount, S.cls.bankSize ?? 15);
+  S.total = qCount;
+  S.rounds = shuffle(Array.from({ length: bankSize }, () => makeRound(S.level))).slice(0, qCount);
   S.stats = { total_sales:0, add_correct:0, add_wrong:0, change_correct:0, change_wrong:0 };
   S.combo = 0; S.maxCombo = 0; S.score = 0; S.idx = 0; S.timeUp = false;
   S.limitSec = (S.cls.minutes || 0) * 60;
   S.startedAt = Date.now();
-  S.rounds = Array.from({ length: ROUNDS }, () => makeRound(S.level));
   show('s-game');
   $('#g-level').textContent = '⭐'.repeat(S.level) + ' ' + LEVELS[S.level].label;
   nextRound();
@@ -624,7 +783,7 @@ function nextRound() {
   ).join('');
   $('#bill-area').classList.add('hidden');
   $('#prompt').textContent = 'ลูกค้าต้องจ่ายทั้งหมดกี่บาท?';
-  $('#g-round').textContent = `รอบ ${S.idx + 1}/${ROUNDS}`;
+  $('#g-round').textContent = `รอบ ${S.idx + 1}/${S.total}`;
   setMood('wait');
   updateDisplay(); updateHud();
   startPatience();
@@ -694,7 +853,6 @@ function submit() {
   if (!ok) return answer(false, 'change', `ลูกค้าจ่าย ${r.bill} บาท ค่าอาหาร ${r.total} บาท → ${r.bill} − ${r.total} = ${r.change} บาทนะ! สู้ๆ`);
   answer(true, 'change');
 }
-
 function gainCombo() {
   S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
   const coins = 10 * comboMult();
@@ -742,10 +900,9 @@ $('#fb-next').addEventListener('click', () => {
   $('#feedback').classList.add('hidden');
   if (S.timeUp) return endGame();
   S.idx++;
-  S.idx >= ROUNDS ? endGame() : nextRound();
+  S.idx >= S.total ? endGame() : nextRound();
 });
 
-// ---------- จบเกม + บันทึก ----------
 async function endGame() {
   stopClock(); clearInterval(S.timer);
   const st = S.stats;
@@ -789,14 +946,16 @@ async function endGame() {
 }
 const stat = (k, v) => `<div class="card p-2" style="box-shadow:none;background:#fff8ea"><div class="text-xs opacity-70">${k}</div><div class="text-lg font-bold">${v}</div></div>`;
 
-$('#btn-again').addEventListener('click', () => { $('#s-result').classList.add('hidden'); startGame(); });
+$('#btn-again').addEventListener('click', () => startGame());
 $('#btn-logout-result').addEventListener('click', () => show('s-login'));
-$('#btn-quit').addEventListener('click', () => {
-  if (confirm('ออกจากร้านตอนนี้? คะแนนรอบนี้จะไม่ถูกบันทึก')) { stopClock(); clearInterval(S.timer); show('s-login'); }
+$('#btn-quit').addEventListener('click', async () => {
+  if (await dialog({ title:'ออกจากร้านตอนนี้?', text:'คะแนนรอบนี้จะไม่ถูกบันทึก', okText:'ออกจากร้าน', danger:true })) {
+    stopClock(); clearInterval(S.timer); show('s-login');
+  }
 });
 
 $('#btn-start').addEventListener('click', async () => {
-  if (!S.cls) return msgLogin('กรุณากรอกรหัสห้องก่อนนะ');
+  if (!S.cls) return msgLogin('กรุณากรอกรหัสห้องและกดตรวจรหัสก่อนนะ');
   if (!S.stu) return msgLogin('กรุณาเลือกชื่อจากรายการก่อนนะ');
   if (!S.menus.some(m => m.classroom === S.cls.id)) return msgLogin('ห้องนี้ยังไม่มีเมนู ให้ครูเปิดแดชบอร์ดก่อนนะ');
   const max = S.cls.maxPlays ?? 1;
@@ -804,35 +963,51 @@ $('#btn-start').addEventListener('click', async () => {
     const used = (await fetchScores(S.cls.id)).filter(x => x.student_id === S.stu.id).length;
     if (used >= max) return msgLogin(`คุณเล่นครบ ${max} ครั้งแล้วค่ะ`);
   }
-  audio();
+  msgLogin('');
   startGame();
 });
 
 function toggleSound() {
   S.soundOn = !S.soundOn;
+  if (!S.soundOn) stopMusic();
   ['#btn-sound-login', '#btn-sound-game'].forEach(id => $(id).textContent = S.soundOn ? '🔊' : '🔇');
 }
 $('#btn-sound-login').addEventListener('click', toggleSound);
 $('#btn-sound-game').addEventListener('click', toggleSound);
 
+// ---------- คู่มือ ----------
+function openManual() { $('#manual').classList.remove('hidden'); }
+$('#btn-manual-login').addEventListener('click', openManual);
+$('#btn-manual-admin').addEventListener('click', openManual);
+$('#manual-close').addEventListener('click', () => $('#manual').classList.add('hidden'));
+$('#manual').addEventListener('click', e => { if (e.target.id === 'manual') $('#manual').classList.add('hidden'); });
+$$('.manual-tab').forEach(b => b.addEventListener('click', () => {
+  $$('.manual-tab').forEach(x => x.classList.toggle('active', x === b));
+  $('#m-student').classList.toggle('hidden', b.dataset.mtab !== 'student');
+  $('#m-teacher').classList.toggle('hidden', b.dataset.mtab !== 'teacher');
+}));
+
 // ==================================================================
-// 🧑‍🏫 ครู: ยืนยันตัวตน
+// 🧑‍🏫 ครู: สมัคร / เข้าสู่ระบบ
 // ==================================================================
-if (db) {
-  onAuthStateChanged(auth, u => {
-    S.me = u;
-    S.isAdmin = !!u && u.emailVerified === true;
-    $('#btn-admin-open').classList.toggle('hidden', !S.isAdmin);
-    $('#btn-teacher').textContent = S.isAdmin ? '🔓 ' + (u.displayName || u.email) : '🧑‍🏫 ครูเข้าระบบ / สมัคร';
-  });
-} else {
+function refreshTeacher(u) {
+  S.me = u;
+  S.isAdmin = !!u && u.emailVerified === true;
+  $('#btn-admin-open').classList.toggle('hidden', !S.isAdmin);
+  $('#btn-teacher').textContent = S.isAdmin ? '🔓 ' + (u.displayName || u.email) + ' · เข้าแดชบอร์ด' : '🧑‍🏫 ครูเข้าระบบ / สมัคร';
+}
+if (db) onAuthStateChanged(auth, refreshTeacher);
+else {
   S.isAdmin = true;
   $('#btn-admin-open').classList.remove('hidden');
   $('#btn-teacher').textContent = '🧑‍🏫 (โหมดทดสอบ)';
 }
 
 let authMode = 'login';
-$('#btn-teacher').addEventListener('click', () => $('#teacher-auth').classList.toggle('hidden'));
+$('#btn-teacher').addEventListener('click', () => {
+  if (S.isAdmin) return openAdmin();
+  $('#teacher-auth').classList.toggle('hidden');
+});
 $('#tab-login').addEventListener('click', () => setAuthMode('login'));
 $('#tab-signup').addEventListener('click', () => setAuthMode('signup'));
 function setAuthMode(m) {
@@ -841,6 +1016,7 @@ function setAuthMode(m) {
   $('#tab-signup').classList.toggle('active', m === 'signup');
   $('#t-name-wrap').classList.toggle('hidden', m === 'login');
   $('#btn-auth-submit').textContent = m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครครู';
+  $('#auth-msg').textContent = '';
 }
 $('#btn-auth-submit').addEventListener('click', async () => {
   if (!auth) return $('#auth-msg').textContent = 'โหมดทดสอบ ไม่ต้องสมัคร';
@@ -849,22 +1025,23 @@ $('#btn-auth-submit').addEventListener('click', async () => {
   try {
     if (authMode === 'signup') {
       const name = $('#t-name').value.trim();
-      if (!name) return msg('กรุณากรอกชื่อครู');
+      if (!name) return msg('กรุณากรอกชื่อ-นามสกุลครู');
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       await updateProfile(cred.user, { displayName: name });
       await sendEmailVerification(cred.user);
       await signOut(auth);
-      msg('สมัครแล้ว ✅ กรุณายืนยันอีเมลในกล่องจดหมาย แล้วเข้าสู่ระบบอีกครั้ง');
       setAuthMode('login');
+      await notice('สมัครสมาชิกสำเร็จ 🎉',
+        `เราส่งลิงก์ยืนยันไปที่ ${email} แล้ว\nกรุณาเปิดอีเมล กดลิงก์ยืนยันตัวตน\n(ถ้าไม่เจอให้ดูในโฟลเดอร์ Junk หรือ Spam)\nจากนั้นกลับมาเข้าสู่ระบบ`);
     } else {
       const cred = await signInWithEmailAndPassword(auth, email, pass);
       await cred.user.reload();
       if (!cred.user.emailVerified) {
         await sendEmailVerification(cred.user);
         await signOut(auth);
-        return msg('ยังไม่ยืนยันอีเมล ส่งลิงก์ยืนยันใหม่ให้แล้ว');
+        return msg('ยังไม่ได้ยืนยันอีเมล ระบบส่งลิงก์ยืนยันใหม่ให้แล้ว');
       }
-      S.isAdmin = true;
+      refreshTeacher(cred.user);
       msg('เข้าสู่ระบบสำเร็จ ✅');
       await openAdmin();
     }
@@ -889,13 +1066,17 @@ function errText(code) {
     'auth/invalid-email': 'รูปแบบอีเมลไม่ถูกต้อง',
     'auth/weak-password': 'รหัสผ่านต้องมีอย่างน้อย 6 ตัว',
     'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
-    'auth/too-many-requests': 'พยายามหลายครั้งเกินไป ลองใหม่ภายหลัง'
+    'auth/wrong-password': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+    'auth/user-not-found': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+    'auth/too-many-requests': 'พยายามหลายครั้งเกินไป กรุณารอสักครู่',
+    'auth/network-request-failed': 'เชื่อมต่ออินเทอร์เน็ตไม่ได้'
   })[code] || 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
 }
 
 $('#btn-admin-open').addEventListener('click', openAdmin);
 $('#btn-admin-back').addEventListener('click', () => show('s-login'));
 $('#btn-signout').addEventListener('click', async () => {
+  if (!await dialog({ title:'ออกจากระบบ?', okText:'ออกจากระบบ' })) return;
   if (auth) await signOut(auth);
   S.isAdmin = false; show('s-login');
 });
@@ -922,11 +1103,10 @@ async function seedMissingMenus() {
     await updateClass(c, { seeded: true });
   }
 }
-
 async function openAdmin() {
-  if (!S.isAdmin) return alert('บัญชีนี้ไม่มีสิทธิ์ครู');
+  if (!S.isAdmin) return notice('ยังไม่มีสิทธิ์', 'กรุณาเข้าสู่ระบบด้วยอีเมลที่ยืนยันแล้ว');
   try { await loadAll(); await seedMissingMenus(); }
-  catch (e) { console.error('seed error:', e); alert('ตั้งค่าเมนูไม่สำเร็จ: ' + e.message); }
+  catch (e) { console.error('seed error:', e); await notice('ตั้งค่าเมนูไม่สำเร็จ', e.message); }
   show('s-admin');
   fillClassSelects();
   renderAdmin();
@@ -942,6 +1122,7 @@ function setTab(name) {
   if (name === 'menus') renderMenus();
 }
 $$('.admin-tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+$('#btn-rank-close').addEventListener('click', () => setTab('classes'));
 
 function fillClassSelects() {
   const opts = S.classes.map(c => `<option value="${c.id}">${esc(c.classroom_name)}</option>`).join('');
@@ -955,46 +1136,69 @@ function renderAdmin() {
 function renderClassList() {
   $('#class-list').innerHTML = S.classes.map(c => {
     const n = S.students.filter(s => s.classroom === c.id).length;
-    return `<li class="rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2" style="background:#fff8ea">
-      <div><b>${esc(c.classroom_name)}</b> · ${n} คน · รหัส <b class="text-2xl tracking-widest">${c.code || '—'}</b></div>
-      <div class="flex flex-wrap gap-2 items-center">
-        <select data-level-class="${c.id}" class="rounded-xl p-2 bg-white">
-          ${[1,2,3].map(l => `<option value="${l}" ${c.level == l ? 'selected' : ''}>ระดับ ${l}</option>`).join('')}
-        </select>
-        <label class="text-sm">เล่นได้ <input type="number" min="0" data-max-class="${c.id}" value="${c.maxPlays ?? 1}" class="w-16 rounded-xl p-2 bg-white" /> ครั้ง/คน</label>
-        <button class="chip" data-rename-class="${c.id}">✏️ ชื่อ</button>
-        <button class="chip" data-gen-code="${c.id}">🎲 รหัส</button>
-        <button class="chip" data-del-class="${c.id}">🗑 ลบ</button>
-      </div></li>`;
+    const field = (label, set, val, min = 0) => `
+      <label class="text-sm">${label}
+        <input type="number" min="${min}" data-set="${set}" data-id="${c.id}" value="${val}" class="w-full mt-1 rounded-xl p-2 bg-white" />
+      </label>`;
+    return `<li class="rounded-2xl p-4 space-y-3" style="background:#fff8ea">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div><b class="text-lg">${esc(c.classroom_name)}</b> · ${n} คน</div>
+        <div>รหัสห้อง <b class="text-2xl tracking-widest">${c.code || '—'}</b></div>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+        <label class="text-sm">ระดับความยาก
+          <select data-set="level" data-id="${c.id}" class="w-full mt-1 rounded-xl p-2 bg-white">
+            ${[1,2,3].map(l => `<option value="${l}" ${c.level == l ? 'selected' : ''}>ระดับ ${l}</option>`).join('')}
+          </select>
+        </label>
+        ${field('เวลาต่อรอบ (นาที, 0 = ไม่จำกัด)', 'minutes', c.minutes ?? 0)}
+        ${field('จำนวนข้อต่อเกม', 'questionCount', c.questionCount ?? 8, 1)}
+        ${field('จำนวนโจทย์ในคลัง', 'bankSize', c.bankSize ?? 15, 1)}
+        ${field('เล่นได้ครั้ง/คน (0 = ไม่จำกัด)', 'maxPlays', c.maxPlays ?? 1)}
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button class="chip" data-rename-class="${c.id}">✏️ แก้ชื่อห้อง</button>
+        <button class="chip" data-gen-code="${c.id}">🎲 สร้างรหัสใหม่</button>
+        <button class="chip" data-del-class="${c.id}">🗑 ลบห้อง</button>
+      </div>
+    </li>`;
   }).join('') || '<li class="opacity-70">ยังไม่มีห้องเรียน</li>';
 }
+$('#class-list').addEventListener('change', async e => {
+  const { set, id } = e.target.dataset;
+  if (!set) return;
+  const c = getC(id); if (!c) return;
+  if (set === 'level') return updateClass(c, { level: Number(e.target.value) });
+  const min = set === 'questionCount' ? 1 : 0;
+  updateClass(c, { [set]: Math.max(min, Number(e.target.value) || 0) });
+});
 $('#class-list').addEventListener('click', async e => {
   const d = e.target.dataset;
-  if (d.delClass) {
-    if (!confirm('ลบห้องนี้ รายชื่อ และเมนูทั้งหมดในห้อง?')) return;
-    for (const s of S.students.filter(s => s.classroom === d.delClass)) await delDoc('Students', s.id);
-    for (const m of S.menus.filter(m => m.classroom === d.delClass)) await delDoc('Menus', m.id);
-    await delDoc('Classrooms', d.delClass);
-    await loadAll(); fillClassSelects(); renderAdmin();
-  }
   if (d.renameClass) {
     const cl = getC(d.renameClass);
-    const name = prompt('ชื่อห้องใหม่', cl.classroom_name);
-    if (name?.trim()) await updateClass(cl, { classroom_name: name.trim() });
+    const r = await dialog({ title:'แก้ชื่อห้อง', fields:[{ key:'name', label:'ชื่อห้องใหม่', value: cl.classroom_name }], okText:'บันทึก' });
+    if (r?.name) await updateClass(cl, { classroom_name: r.name });
   }
-  if (d.genCode) await updateClass(getC(d.genCode), { code: await newClassCode() });
-});
-$('#class-list').addEventListener('change', async e => {
-  const d = e.target.dataset;
-  if (d.levelClass) return updateClass(getC(d.levelClass), { level: Number(e.target.value) });
-  if (d.minClass) return updateClass(getC(d.minClass), { minutes: Math.max(0, Number(e.target.value) || 0) });
-  if (d.maxClass) return updateClass(getC(d.maxClass), { maxPlays: Math.max(0, Number(e.target.value) || 0) });
+  if (d.genCode) {
+    const cl = getC(d.genCode);
+    if (!await dialog({ title:'สร้างรหัสใหม่?', text:'รหัสเดิมจะใช้เข้าห้องไม่ได้อีก', okText:'สร้างรหัสใหม่', danger:true })) return;
+    await updateClass(cl, { code: await newClassCode() });
+  }
+  if (d.delClass) {
+    const cl = getC(d.delClass);
+    if (!await dialog({ title:`ลบห้อง ${cl.classroom_name}?`, text:'รายชื่อและเมนูทั้งหมดในห้องจะถูกลบด้วย', okText:'ลบห้อง', danger:true })) return;
+    for (const s of S.students.filter(s => s.classroom === cl.id)) await delDoc('Students', s.id);
+    for (const m of S.menus.filter(m => m.classroom === cl.id)) await delDoc('Menus', m.id);
+    await delDoc('Classrooms', cl.id);
+    await loadAll(); fillClassSelects(); renderAdmin();
+  }
 });
 $('#btn-add-class').addEventListener('click', async () => {
   const name = $('#inp-class-name').value.trim(); if (!name) return;
   const id = 'c' + Date.now();
   await putDoc('Classrooms', id, {
-    classroom_name: name, code: await newClassCode(), level: 1, minutes: 0, seeded: true,
+    classroom_name: name, code: await newClassCode(), level: 1, minutes: 0,
+    questionCount: 8, bankSize: 15, maxPlays: 1, seeded: true,
     created_by: S.me?.email || 'demo', created_at: new Date().toISOString()
   }, false);
   await seedMenusForClass(id);
@@ -1017,8 +1221,8 @@ $('#adm-class').addEventListener('change', renderStudentRows);
 $('#btn-import').addEventListener('click', async () => {
   const f = $('#inp-file').files[0];
   const cid = $('#adm-class').value;
-  if (!f) return alert('เลือกไฟล์ก่อนนะ');
-  if (!cid) return alert('เลือกห้องก่อนนะ');
+  if (!f) return notice('ยังไม่ได้เลือกไฟล์');
+  if (!cid) return notice('ยังไม่ได้เลือกห้อง');
   let wb;
   if (f.name.toLowerCase().endsWith('.csv')) wb = XLSX.read(await f.text(), { type:'string' });
   else wb = XLSX.read(await f.arrayBuffer(), { type:'array' });
@@ -1032,9 +1236,8 @@ $('#btn-import').addEventListener('click', async () => {
   }
   $('#inp-file').value = '';
   await loadAll(); renderAdmin();
-  alert(count ? `นำเข้าแล้ว ${count} คน ✅` : 'ไม่พบข้อมูลที่อ่านได้ ตรวจว่าคอลัมน์ A เป็นเลขที่ และ B เป็นชื่อ');
+  await notice(count ? 'นำเข้าสำเร็จ ✅' : 'ไม่พบข้อมูลที่อ่านได้', count ? `นำเข้า ${count} คน` : 'ตรวจว่าคอลัมน์ A เป็นเลขที่ และคอลัมน์ B เป็นชื่อ-นามสกุล');
 });
-
 $('#btn-add-one').addEventListener('click', async () => {
   const name = $('#inp-name').value.trim(); if (!name) return;
   const cid = $('#adm-class').value;
@@ -1054,17 +1257,24 @@ $('#btn-add-bulk').addEventListener('click', async () => {
 });
 $('#stu-rows').addEventListener('click', async e => {
   const { del, edit } = e.target.dataset;
-  if (del && confirm('ลบรายชื่อนี้?')) { await delDoc('Students', del); await loadAll(); renderAdmin(); }
+  if (del) {
+    const s = S.students.find(x => x.id === del);
+    if (!await dialog({ title:'ลบรายชื่อนี้?', text:`${s.no}. ${s.name}`, okText:'ลบ', danger:true })) return;
+    await delDoc('Students', del); await loadAll(); renderAdmin();
+  }
   if (edit) {
     const s = S.students.find(x => x.id === edit);
-    const name = prompt('แก้ชื่อ-นามสกุล', s.name); if (!name?.trim()) return;
-    const no = Number(prompt('แก้เลขที่', s.no)) || s.no;
-    await putDoc('Students', s.id, { classroom: s.classroom, no, name: name.trim() }, false);
+    const r = await dialog({ title:'แก้ไขรายชื่อ', okText:'บันทึก', fields:[
+      { key:'no', label:'เลขที่', type:'number', value:s.no },
+      { key:'name', label:'ชื่อ-นามสกุล', value:s.name }
+    ]});
+    if (!r?.name) return;
+    await putDoc('Students', s.id, { classroom: s.classroom, no: Number(r.no) || s.no, name: r.name }, false);
     await loadAll(); renderAdmin();
   }
 });
 
-// ---------- ผลคะแนน (กราฟ + เวลา) ----------
+// ---------- ผลคะแนน ----------
 let unsubScores = null, scoresCache = [], chSales = null, chAcc = null;
 function subscribeScores() {
   unsubScores?.();
@@ -1107,7 +1317,7 @@ function renderDash() {
   const sum = k => scores.reduce((a, s) => a + (s[k] || 0), 0);
   const playedIds = new Set(scores.map(s => s.student_id));
   const avg = scores.length ? Math.round(sum('total_sales') / scores.length) : 0;
-  const card = (k, v) => `<div class="card p-3"><div class="text-xs opacity-70">${k}</div><div class="text-xl font-extrabold">${v}</div></div>`;
+  const card = (k, v) => `<div class="card p-3"><div class="text-xs opacity-70">${k}</div><div class="text-xl font-bold">${v}</div></div>`;
   $('#dash-cards').innerHTML =
     card('คนเล่นแล้ว', `${playedIds.size}/${all.length}`) +
     card('ยอดขายเฉลี่ย', fmt(avg) + ' ฿') +
@@ -1182,7 +1392,7 @@ $('#btn-export').addEventListener('click', () => {
   a.click();
 });
 
-// ---------- อันดับ 1-2-3 ----------
+// ---------- อันดับ (ขยายเต็มหน้าจอ) ----------
 async function renderRank() {
   const cid = $('#rank-class').value; if (!cid) return;
   const scores = await fetchScores(cid);
@@ -1190,21 +1400,26 @@ async function renderRank() {
     const mine = scores.filter(x => x.student_id === s.id);
     const sum = k => mine.reduce((a, x) => a + (x[k] || 0), 0);
     return {
-      s, played: mine.length, best: mine.length ? Math.max(...mine.map(x => x.total_sales || 0)) : 0,
+      s, played: mine.length,
+      best: mine.length ? Math.max(...mine.map(x => x.total_sales || 0)) : 0,
       ok: sum('add_correct') + sum('change_correct'),
       ng: sum('add_wrong') + sum('change_wrong')
     };
   }).sort((a, b) => (b.played > 0) - (a.played > 0) || b.best - a.best || a.s.no - b.s.no);
 
   const top = rows.filter(r => r.played).slice(0, 3);
-  const medals = ['🥇', '🥈', '🥉'], colors = ['#ffe27a', '#e5e7eb', '#f5c79a'];
-  $('#podium').innerHTML = top.map((r, i) => `
-    <div class="card p-3 text-center flex-1 min-w-[110px]" style="background:${colors[i]};box-shadow:0 8px 0 #d9a86b">
-      <div class="text-3xl">${medals[i]}</div>
+  const order = [top[1], top[0], top[2]].filter(Boolean);   // วางที่ 2 - 1 - 3 บนแท่น
+  const medal = { 0:'🥇', 1:'🥈', 2:'🥉' }, color = { 0:'#ffe27a', 1:'#e5e7eb', 2:'#f5c79a' };
+  const rankOf = r => top.indexOf(r);
+  $('#podium').innerHTML = order.map(r => {
+    const i = rankOf(r);
+    return `<div class="card p-4 text-center flex-1 min-w-[120px] ${i === 0 ? 'md:scale-110' : ''}" style="background:${color[i]};box-shadow:0 8px 0 #d9a86b">
+      <div class="text-4xl">${medal[i]}</div>
       <div class="font-extrabold">${esc(r.s.name)}</div>
       <div class="text-sm">${fmt(r.best)} ฿</div>
       <div class="text-xs">✔ ${r.ok} · ✖ ${r.ng}</div>
-    </div>`).join('') || '<div class="opacity-70">ยังไม่มีการเล่น</div>';
+    </div>`;
+  }).join('') || '<div class="opacity-70">ยังไม่มีการเล่น</div>';
 
   $('#rank-list').innerHTML = rows
     .map((r, i) => ({ r, rank: i + 1 }))
@@ -1212,7 +1427,7 @@ async function renderRank() {
     .map(({ r, rank }) => `
       <li class="chip flex justify-between gap-2">
         <span>${rank}. ${esc(r.s.name)}</span>
-        <span>${r.played ? `${fmt(r.best)} ฿ · ✔ ${r.ok} · ✖ ${r.ng}` : 'ยังไม่เล่น'}</span>
+        <span>${r.played ? `✔ ${r.ok} · ✖ ${r.ng}` : 'ยังไม่เล่น'}</span>
       </li>`).join('');
 }
 $('#rank-class').addEventListener('change', renderRank);
@@ -1229,20 +1444,27 @@ function renderMenus() {
 $('#menu-class').addEventListener('change', renderMenus);
 $('#menu-list').addEventListener('click', async e => {
   const { delMenu, editMenu } = e.target.dataset;
-  if (delMenu) { await delDoc('Menus', delMenu); await loadAll(); renderMenus(); }
+  if (delMenu) {
+    const m = S.menus.find(x => x.id === delMenu);
+    if (!await dialog({ title:'ลบเมนูนี้?', text:m.name, okText:'ลบ', danger:true })) return;
+    await delDoc('Menus', delMenu); await loadAll(); renderMenus();
+  }
   if (editMenu) {
     const m = S.menus.find(x => x.id === editMenu);
-    const name = prompt('ชื่อเมนู', m.name); if (!name?.trim()) return;
-    const price = Number(prompt('ราคา', m.price)); if (!price) return;
-    const img = prompt('ลิงก์รูป (เว้นว่างได้)', m.img || '') ?? m.img;
-    await putDoc('Menus', m.id, { name: name.trim(), price, emoji: m.emoji, level: 1, classroom: m.classroom, img: img.trim() }, false);
+    const r = await dialog({ title:'แก้ไขเมนู', okText:'บันทึก', fields:[
+      { key:'name', label:'ชื่อเมนู', value:m.name },
+      { key:'price', label:'ราคา (บาท)', type:'number', value:m.price },
+      { key:'img', label:'ลิงก์รูป (เว้นว่างได้)', value:m.img || '' }
+    ]});
+    if (!r?.name || !Number(r.price)) return;
+    await putDoc('Menus', m.id, { name: r.name, price: Number(r.price), emoji: m.emoji, level: 1, classroom: m.classroom, img: r.img || '' }, false);
     await loadAll(); renderMenus();
   }
 });
 $('#btn-add-menu').addEventListener('click', async () => {
   const cid = $('#menu-class').value;
   const name = $('#inp-menu-name').value.trim(), price = Number($('#inp-menu-price').value);
-  if (!cid || !name || !price) return;
+  if (!cid || !name || !price) return notice('กรอกข้อมูลไม่ครบ', 'ต้องมีชื่อเมนูและราคา');
   await putDoc('Menus', 'm' + Date.now(), {
     name, price, emoji: $('#inp-menu-emoji').value || '🍽️', level: 1,
     classroom: cid, img: $('#inp-menu-img').value.trim()
@@ -1251,11 +1473,10 @@ $('#btn-add-menu').addEventListener('click', async () => {
   await loadAll(); renderMenus();
 });
 
-// ---------- Start ----------
+// ---------- เริ่มต้น ----------
 (async function init() {
-  await loadAll();
-  show('s-login');
-  if (isDemo) msgLogin('🧪 โหมดทดสอบ: ยังไม่ได้ตั้งค่า Firebase ข้อมูลจำลองใช้งานได้');
+  await dataReady;
+  show('s-splash');
 })();
 </script>
 </body>
