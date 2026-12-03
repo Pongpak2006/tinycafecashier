@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="icon" href="data:," />
 <title>แคชเชียร์ร้านอาหารจิ๋ว</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -64,6 +65,9 @@
   @keyframes floatUp { from { opacity:1; transform:translateY(0) scale(1); } to { opacity:0; transform:translateY(-120px) scale(1.4); } }
   @keyframes fall { to { transform:translateY(110vh) rotate(720deg); } }
   body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation:none !important; transition:none !important; }
+  .screen { width:100%; min-height:100dvh; }
+  #s-game { height:100dvh; width:100%; max-width:1200px; margin:0 auto; }
+  #s-result, #s-admin { width:100%; }
 </style>
 </head>
 <body>
@@ -80,9 +84,12 @@
     </div>
 
     <label class="block">
-      <span class="font-semibold">ห้องเรียน</span>
-      <select id="sel-class" class="w-full mt-1 rounded-2xl p-3 bg-white shadow-inner"></select>
-    </label>
+  <span class="font-semibold">รหัสห้องเรียน (4 หลัก)</span>
+  <div class="flex gap-2 mt-1">
+    <input id="inp-code" inputmode="numeric" maxlength="4" placeholder="เช่น 4821" class="flex-1 rounded-2xl p-3 bg-white shadow-inner text-center text-2xl tracking-widest" />
+    <button id="btn-code" class="btn btn-sec">ตรวจรหัส</button>
+  </div>
+</label>
     <label class="block">
       <span class="font-semibold">ชื่อของหนู/ผม</span>
       <select id="sel-student" class="w-full mt-1 rounded-2xl p-3 bg-white shadow-inner"></select>
@@ -91,16 +98,22 @@
     <button id="btn-start" class="btn w-full">🚪 เปิดร้านเลย!</button>
     <div class="flex flex-wrap gap-3 justify-between">
       <button id="btn-admin-open" class="btn btn-sec hidden">🧑‍🏫 แดชบอร์ดครู</button>
-      <button id="btn-teacher" class="btn btn-sec">🧑‍🏫 ครูเข้าระบบ / สมัคร</button>
-    </div>
-    <div id="teacher-auth" class="hidden card p-4 space-y-3">
+      <button id="btn-teacher" class="btn btn-sec w-full">🧑‍🏫 ครูเข้าระบบ / สมัคร</button>
+
+    <div id="teacher-auth" class="hidden p-4 space-y-3 rounded-3xl" style="background:#fff8ea">
   <div class="flex gap-2">
-    <button id="tab-login" class="chip active">เข้าสู่ระบบ</button>
-    <button id="tab-signup" class="chip">สมัครครู</button>
+    <button id="tab-login" class="chip active flex-1">เข้าสู่ระบบ</button>
+    <button id="tab-signup" class="chip flex-1">สมัครครู</button>
   </div>
-  <input id="t-email" type="email" placeholder="อีเมลครู" class="w-full rounded-2xl p-3 bg-white shadow-inner" />
-  <input id="t-pass" type="password" placeholder="รหัสผ่าน (อย่างน้อย 6 ตัว)" class="w-full rounded-2xl p-3 bg-white shadow-inner" />
-  <input id="t-name" placeholder="ชื่อ-นามสกุลครู" class="w-full rounded-2xl p-3 bg-white shadow-inner hidden" />
+  <label class="block text-sm font-semibold">อีเมล
+    <input id="t-email" type="email" class="w-full mt-1 rounded-2xl p-3 bg-white shadow-inner" />
+  </label>
+  <label class="block text-sm font-semibold">รหัสผ่าน (อย่างน้อย 6 ตัว)
+    <input id="t-pass" type="password" class="w-full mt-1 rounded-2xl p-3 bg-white shadow-inner" />
+  </label>
+  <label id="t-name-wrap" class="hidden block text-sm font-semibold">ชื่อ-นามสกุลครู
+    <input id="t-name" class="w-full mt-1 rounded-2xl p-3 bg-white shadow-inner" />
+  </label>
   <button id="btn-auth-submit" class="btn w-full">เข้าสู่ระบบ</button>
   <button id="btn-auth-reset" class="text-sm underline w-full">ลืมรหัสผ่าน</button>
   <p id="auth-msg" class="text-sm text-center"></p>
@@ -328,7 +341,7 @@ if (!isDemo) {
   auth = getAuth(app);
 }
 const DEMO = {
-  Classrooms: [{ id:'c1', classroom_name:'ป.1/1' }, { id:'c2', classroom_name:'ป.2/1' }],
+  Classrooms: [{ id:'c1', classroom_name:'ป.1/1', code:'1111', level:1 }, { id:'c2', classroom_name:'ป.2/1', code:'2222', level:1 }],
   Students: [
     { id:'s1', classroom:'c1', no:1, name:'น้องแพร' }, { id:'s2', classroom:'c1', no:2, name:'น้องบีม' },
     { id:'s3', classroom:'c2', no:1, name:'น้องฟ้า' }
@@ -482,20 +495,17 @@ async function syncFromSheet() {
   alert('ซิงก์เรียบร้อย ✅');
 }
 
-// ---------- Login screen ---------
-function renderLogin() {
-  const classSel = $('#sel-class');
-  classSel.innerHTML = S.classes.map(c => `<option value="${c.id}">${esc(c.classroom_name)}</option>`).join('');
-  renderStudentOptions();
-}
-function renderStudentOptions() {
-  const cid = $('#sel-class').value;
-  const list = S.students.filter(s => s.classroom === cid).sort((a, b) => a.no - b.no);
+$('#btn-code').addEventListener('click', async () => {
+  const code = $('#inp-code').value.trim();
+  const cls = await findClassByCode(code);
+  if (!cls) return $('#login-msg').textContent = 'ไม่พบห้องนี้ ลองตรวจรหัสอีกครั้ง';
+  S.cls = cls;
+  $('#login-msg').textContent = '';
+  const list = S.students.filter(s => s.classroom === cls.id).sort((a, b) => a.no - b.no);
   $('#sel-student').innerHTML = list.length
     ? list.map(s => `<option value="${s.id}">${s.no}. ${esc(s.name)}</option>`).join('')
     : `<option value="">— ยังไม่มีรายชื่อ —</option>`;
-}
-$('#sel-class').addEventListener('change', renderStudentOptions);
+});
 
 // ---------- Game ----------
 function makeRound(lv) {
@@ -709,10 +719,11 @@ $('#btn-logout-result').addEventListener('click', () => show('s-login'));
 $('#btn-quit').addEventListener('click', () => { if (confirm('ออกจากร้านตอนนี้? คะแนนรอบนี้จะไม่ถูกบันทึก')) { clearInterval(S.timer); show('s-login'); } });
 
 $('#btn-start').addEventListener('click', () => {
+  if (!S.cls) return $('#login-msg').textContent = 'กรุณากรอกรหัสห้องและกดตรวจรหัสก่อนนะ';
+  if (!S.menus.length) return $('#login-msg').textContent = 'ยังไม่มีเมนูในระบบ ให้ครูเปิดแดชบอร์ดก่อนนะ';
   audio();
   const sid = $('#sel-student').value;
-  if (!sid) return $('#login-msg').textContent = 'กรุณาเลือกห้องและชื่อก่อนนะ';
-  S.cls = S.classes.find(c => c.id === $('#sel-class').value);
+  if (!sid) return $('#login-msg').textContent = 'กรุณาเลือกชื่อก่อนนะ';
   S.stu = S.students.find(s => s.id === sid);
   startGame();
 });
@@ -728,9 +739,6 @@ $('#btn-sound-game').addEventListener('click', toggleSound);
 // ==================================================================
 // 🧑‍🏫 โหมดครู (อยู่ไฟล์เดียวกัน เข้าได้เฉพาะอีเมลที่อยู่ใน ADMIN_EMAILS)
 // ==================================================================
-function isAdminUser(u) {
-  return !!u?.email && ADMIN_EMAILS.map(e => e.toLowerCase()).includes(u.email.toLowerCase());
-}
 if (db) {
   onAuthStateChanged(auth, u => {
     S.me = u;
@@ -752,7 +760,7 @@ function setAuthMode(m) {
   authMode = m;
   $('#tab-login').classList.toggle('active', m === 'login');
   $('#tab-signup').classList.toggle('active', m === 'signup');
-  $('#t-name').classList.toggle('hidden', m === 'login');
+  $('#t-name-wrap').classList.toggle('hidden', m === 'login');
   $('#btn-auth-submit').textContent = m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครครู';
 }
 
@@ -767,16 +775,20 @@ $('#btn-auth-submit').addEventListener('click', async () => {
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       await updateProfile(cred.user, { displayName: name });
       await sendEmailVerification(cred.user);
-      await signOut(auth);   // บังคับให้ไปยืนยันอีเมลก่อน
+      await signOut(auth);
       msg('สมัครแล้ว ✅ กรุณายืนยันอีเมลในกล่องจดหมาย แล้วเข้าสู่ระบบอีกครั้ง');
       setAuthMode('login');
     } else {
       const cred = await signInWithEmailAndPassword(auth, email, pass);
+      await cred.user.reload();
       if (!cred.user.emailVerified) {
         await sendEmailVerification(cred.user);
         await signOut(auth);
         return msg('ยังไม่ยืนยันอีเมล ส่งลิงก์ยืนยันใหม่ให้แล้ว');
       }
+      S.isAdmin = true;
+      msg('เข้าสู่ระบบสำเร็จ ✅');
+      await openAdmin();
     }
   } catch (e) {
     msg(errText(e.code));
@@ -816,14 +828,29 @@ async function seedMenusIfEmpty() {
   await loadAll();
 }
 
+async function findClassByCode(code) {
+  if (!db) return DEMO.Classrooms.find(c => c.code === code) || null;
+  const snap = await getDocs(query(collection(db, 'Classrooms'), where('code', '==', code), limit(1)));
+  return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() };
+}
+async function newClassCode() {
+  for (let i = 0; i < 50; i++) {
+    const c = String(rand(1000, 9999));
+    if (!(await findClassByCode(c))) return c;
+  }
+  throw new Error('สร้างรหัสไม่สำเร็จ');
+}
+
 async function openAdmin() {
   if (!S.isAdmin) return alert('บัญชีนี้ไม่มีสิทธิ์ครู');
   await loadAll();
+  await seedMenusIfEmpty();
   show('s-admin');
   fillClassSelects();
   renderAdmin();
   setTab('classes');
 }
+  
 function setTab(name) {
   $$('.admin-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   ['classes','students','dash','menus'].forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== name));
@@ -873,10 +900,10 @@ $('#class-list').addEventListener('change', async e => {
 $('#btn-add-class').addEventListener('click', async () => {
   const name = $('#inp-class-name').value.trim(); if (!name) return;
   const id = 'c' + Date.now();
-  await putDoc('Classrooms', id, { classroom_name: name, created_by: S.me?.email || 'demo', created_at: new Date().toISOString() });
-  $('#inp-class-name').value = '';
-  await loadAll(); fillClassSelects(); renderAdmin();
-});
+    await putDoc('Classrooms', id, {
+    classroom_name: name, code: await newClassCode(), level: 1,
+    created_by: S.me?.email || 'demo', created_at: new Date().toISOString()
+  });
 
 // --- รายชื่อนักเรียน ---
 function renderStudentRows() {
@@ -1037,7 +1064,6 @@ $('#btn-export').addEventListener('click', () => {
 // ---------- Start ----------
 (async function init() {
   await loadAll();
-  renderLogin();
   show('s-login');
   if (isDemo) $('#login-msg').textContent = '🧪 โหมดทดสอบ: ยังไม่ได้ตั้งค่า Firebase ข้อมูลจำลองใช้งานได้';
 })();
