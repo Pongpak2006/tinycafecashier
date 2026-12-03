@@ -99,8 +99,20 @@
     <button id="btn-start" class="btn w-full">🚪 เปิดร้านเลย!</button>
     <div class="flex flex-wrap gap-3 justify-between">
       <button id="btn-admin-open" class="btn btn-sec hidden">🧑‍🏫 แดชบอร์ดครู</button>
-      <button id="btn-google" class="btn btn-sec">🔑 ครูเข้าระบบ</button>
+      <button id="btn-teacher" class="btn btn-sec">🧑‍🏫 ครูเข้าระบบ / สมัคร</button>
     </div>
+    <div id="teacher-auth" class="hidden card p-4 space-y-3">
+  <div class="flex gap-2">
+    <button id="tab-login" class="chip active">เข้าสู่ระบบ</button>
+    <button id="tab-signup" class="chip">สมัครครู</button>
+  </div>
+  <input id="t-email" type="email" placeholder="อีเมลครู" class="w-full rounded-2xl p-3 bg-white shadow-inner" />
+  <input id="t-pass" type="password" placeholder="รหัสผ่าน (อย่างน้อย 6 ตัว)" class="w-full rounded-2xl p-3 bg-white shadow-inner" />
+  <input id="t-name" placeholder="ชื่อ-นามสกุลครู" class="w-full rounded-2xl p-3 bg-white shadow-inner hidden" />
+  <button id="btn-auth-submit" class="btn w-full">เข้าสู่ระบบ</button>
+  <button id="btn-auth-reset" class="text-sm underline w-full">ลืมรหัสผ่าน</button>
+  <p id="auth-msg" class="text-sm text-center"></p>
+</div>
     <p id="login-msg" class="text-sm opacity-70 text-center"></p>
   </div>
 </section>
@@ -292,14 +304,14 @@ const firebaseConfig = {
   messagingSenderId: "000000000",
   appId: "YOUR_APP_ID"
 };
-const ADMIN_EMAILS = ["teacher@school.ac.th"];   // อีเมลครูที่อนุญาต
 const APPS_SCRIPT_URL = "";                       // วาง URL Web App ของ Apps Script ตรงนี้ (ว่างไว้ได้)
 // ==================================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc, addDoc, query, where, orderBy, limit, onSnapshot }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+         sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged, updateProfile }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // ---------- Utils ----------
@@ -731,22 +743,74 @@ function isAdminUser(u) {
 }
 if (db) {
   onAuthStateChanged(auth, u => {
-    S.me = u; S.isAdmin = isAdminUser(u);
+    S.me = u;
+    S.isAdmin = !!u && u.emailVerified === true;
     $('#btn-admin-open').classList.toggle('hidden', !S.isAdmin);
-    $('#btn-google').textContent = u ? '🔓 ' + (u.email || 'ออกจากระบบ') : '🔑 ครูเข้าระบบ';
+    $('#btn-teacher').textContent = S.isAdmin ? '🔓 ' + (u.displayName || u.email) : '🧑‍🏫 ครูเข้าระบบ / สมัคร';
   });
 } else {
-  // โหมดทดสอบ: แสดงปุ่มครูให้เลย
   S.isAdmin = true;
   $('#btn-admin-open').classList.remove('hidden');
-  $('#btn-google').textContent = '🔑 (โหมดทดสอบ)';
+  $('#btn-teacher').textContent = '🧑‍🏫 (โหมดทดสอบ)';
 }
-$('#btn-google').addEventListener('click', async () => {
-  if (!auth) return;
-  if (S.me) return; // ล็อกอินแล้ว: ใช้ปุ่มออกจากระบบในแดชบอร์ดแทน
-  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
-  catch (e) { $('#login-msg').textContent = 'ล็อกอินไม่สำเร็จ'; }
+
+  let authMode = 'login';
+$('#btn-teacher').addEventListener('click', () => $('#teacher-auth').classList.toggle('hidden'));
+$('#tab-login').addEventListener('click', () => setAuthMode('login'));
+$('#tab-signup').addEventListener('click', () => setAuthMode('signup'));
+function setAuthMode(m) {
+  authMode = m;
+  $('#tab-login').classList.toggle('active', m === 'login');
+  $('#tab-signup').classList.toggle('active', m === 'signup');
+  $('#t-name').classList.toggle('hidden', m === 'login');
+  $('#btn-auth-submit').textContent = m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครครู';
+}
+
+$('#btn-auth-submit').addEventListener('click', async () => {
+  if (!auth) return $('#auth-msg').textContent = 'โหมดทดสอบ ไม่ต้องสมัคร';
+  const email = $('#t-email').value.trim(), pass = $('#t-pass').value;
+  const msg = t => $('#auth-msg').textContent = t;
+  try {
+    if (authMode === 'signup') {
+      const name = $('#t-name').value.trim();
+      if (!name) return msg('กรุณากรอกชื่อครู');
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      await updateProfile(cred.user, { displayName: name });
+      await sendEmailVerification(cred.user);
+      await signOut(auth);   // บังคับให้ไปยืนยันอีเมลก่อน
+      msg('สมัครแล้ว ✅ กรุณายืนยันอีเมลในกล่องจดหมาย แล้วเข้าสู่ระบบอีกครั้ง');
+      setAuthMode('login');
+    } else {
+      const cred = await signInWithEmailAndPassword(auth, email, pass);
+      if (!cred.user.emailVerified) {
+        await sendEmailVerification(cred.user);
+        await signOut(auth);
+        return msg('ยังไม่ยืนยันอีเมล ส่งลิงก์ยืนยันใหม่ให้แล้ว');
+      }
+    }
+  } catch (e) {
+    msg(errText(e.code));
+  }
 });
+
+$('#btn-auth-reset').addEventListener('click', async () => {
+  if (!auth) return;
+  const email = $('#t-email').value.trim();
+  if (!email) return $('#auth-msg').textContent = 'กรอกอีเมลก่อนนะ';
+  await sendPasswordResetEmail(auth, email).catch(() => {});
+  $('#auth-msg').textContent = 'ถ้าอีเมลนี้มีบัญชี ระบบส่งลิงก์ตั้งรหัสใหม่ให้แล้ว';
+});
+
+function errText(code) {
+  return ({
+    'auth/email-already-in-use': 'อีเมลนี้สมัครแล้ว ลองเข้าสู่ระบบ',
+    'auth/invalid-email': 'รูปแบบอีเมลไม่ถูกต้อง',
+    'auth/weak-password': 'รหัสผ่านต้องมีอย่างน้อย 6 ตัว',
+    'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+    'auth/too-many-requests': 'พยายามหลายครั้งเกินไป ลองใหม่ภายหลัง'
+  })[code] || 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
+}
+
 $('#btn-admin-open').addEventListener('click', openAdmin);
 $('#btn-admin-back').addEventListener('click', () => show('s-login'));
 $('#btn-signout').addEventListener('click', async () => {
