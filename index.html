@@ -900,10 +900,13 @@ $('#class-list').addEventListener('change', async e => {
 $('#btn-add-class').addEventListener('click', async () => {
   const name = $('#inp-class-name').value.trim(); if (!name) return;
   const id = 'c' + Date.now();
-    await putDoc('Classrooms', id, {
+  await putDoc('Classrooms', id, {
     classroom_name: name, code: await newClassCode(), level: 1,
     created_by: S.me?.email || 'demo', created_at: new Date().toISOString()
   });
+  $('#inp-class-name').value = '';
+  await loadAll(); fillClassSelects(); renderAdmin();
+});
 
 // --- รายชื่อนักเรียน ---
 function renderStudentRows() {
