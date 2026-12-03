@@ -322,7 +322,10 @@ const pick = arr => arr[rand(0, arr.length - 1)];
 const fmt = n => Number(n).toLocaleString('th-TH');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
-const show = id => $$('.screen').forEach(el => el.classList.add('hidden')) || $(id).classList.remove('hidden');
+const show = id => {
+  $$('.screen').forEach(el => el.classList.add('hidden'));
+  $('#' + id).classList.remove('hidden');
+};
 
 // ---------- Firebase (หรือโหมดทดสอบ) ----------
 const isDemo = firebaseConfig.apiKey === "YOUR_API_KEY";
