@@ -7,11 +7,12 @@
 <title>แคชเชียร์ร้านอาหารจิ๋ว</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
 <style>
   :root { --cream:#fff4e0; --coral:#ff7f61; --coralDark:#c9513a; --brown:#6b4423; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { height:100%; margin:0; font-family:'Kanit',sans-serif; overscroll-behavior:none; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  html, body { font-family:'Sarabun',sans-serif; font-size:17px; }
+  h1, h2, h3, .btn, .chip, .key, .price-tag { font-family:'Prompt',sans-serif; }
   body {
     background-color:var(--cream);
     background-image:repeating-conic-gradient(#ffe2b8 0% 25%, transparent 0% 50%);
@@ -86,15 +87,6 @@
       <span class="font-semibold">ชื่อของหนู/ผม</span>
       <select id="sel-student" class="w-full mt-1 rounded-2xl p-3 bg-white shadow-inner"></select>
     </label>
-
-    <div>
-      <span class="font-semibold">เลือกระดับ</span>
-      <div id="level-picker" class="grid grid-cols-3 gap-3 mt-2">
-        <button class="lv-btn active" data-level="1">⭐ ระดับ 1<br><small>ง่าย: ไม่ทอน</small></button>
-        <button class="lv-btn" data-level="2">⭐⭐ ระดับ 2<br><small>กลาง: ทอน 100/500</small></button>
-        <button class="lv-btn" data-level="3">⭐⭐⭐ ระดับ 3<br><small>ยาก: ทอน 1,000 + เวลา</small></button>
-      </div>
-    </div>
 
     <button id="btn-start" class="btn w-full">🚪 เปิดร้านเลย!</button>
     <div class="flex flex-wrap gap-3 justify-between">
@@ -297,12 +289,12 @@
 // ⚙️ ตั้งค่าตรงนี้
 // ==================================================================
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "000000000",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyB9mRxDw_Rl2bP-iUaoXRgMUasDhJjaHjI",
+  authDomain: "tinycafecashier.firebaseapp.com",
+  projectId: "tinycafecashier",
+  storageBucket: "tinycafecashier.firebasestorage.app",
+  messagingSenderId: "1052220137696",
+  appId: "1:1052220137696:web:71402d24814b0a622ff085"
 };
 const APPS_SCRIPT_URL = "";                       // วาง URL Web App ของ Apps Script ตรงนี้ (ว่างไว้ได้)
 // ==================================================================
@@ -490,8 +482,7 @@ async function syncFromSheet() {
   alert('ซิงก์เรียบร้อย ✅');
 }
 
-// ---------- Login screen ----------
-let selectedLevel = 1;
+// ---------- Login screen ---------
 function renderLogin() {
   const classSel = $('#sel-class');
   classSel.innerHTML = S.classes.map(c => `<option value="${c.id}">${esc(c.classroom_name)}</option>`).join('');
@@ -505,10 +496,6 @@ function renderStudentOptions() {
     : `<option value="">— ยังไม่มีรายชื่อ —</option>`;
 }
 $('#sel-class').addEventListener('change', renderStudentOptions);
-$$('.lv-btn').forEach(b => b.addEventListener('click', () => {
-  selectedLevel = Number(b.dataset.level);
-  $$('.lv-btn').forEach(x => x.classList.toggle('active', x === b));
-}));
 
 // ---------- Game ----------
 function makeRound(lv) {
@@ -527,7 +514,7 @@ function makeRound(lv) {
 
 function startGame() {
   audio();
-  S.level = selectedLevel;
+  S.level = S.cls.level || 1;
   S.stats = { total_sales:0, add_correct:0, add_wrong:0, change_correct:0, change_wrong:0 };
   S.combo = 0; S.maxCombo = 0; S.score = 0; S.idx = 0;
   S.rounds = Array.from({ length: ROUNDS }, () => makeRound(S.level));
@@ -821,6 +808,14 @@ $('#btn-signout').addEventListener('click', async () => {
   S.isAdmin = false; show('s-login');
 });
 
+async function seedMenusIfEmpty() {
+  if (!db || S.menus.length) return;
+  for (const m of DEMO.Menus) {
+    await setDoc(doc(db, 'Menus', m.id), { name: m.name, price: m.price, emoji: m.emoji, level: 1 });
+  }
+  await loadAll();
+}
+
 async function openAdmin() {
   if (!S.isAdmin) return alert('บัญชีนี้ไม่มีสิทธิ์ครู');
   await loadAll();
@@ -849,9 +844,14 @@ function renderAdmin() {
 function renderClassList() {
   $('#class-list').innerHTML = S.classes.map(c => {
     const n = S.students.filter(s => s.classroom === c.id).length;
-    return `<li class="chip flex justify-between items-center" style="box-shadow:none;background:#fff8ea">
+    return `<li class="chip flex flex-wrap justify-between items-center gap-2" style="box-shadow:none;background:#fff8ea">
       <span><b>${esc(c.classroom_name)}</b> · ${n} คน</span>
-      <button class="chip" data-del-class="${c.id}">🗑 ลบ</button></li>`;
+      <span class="flex gap-2 items-center">
+        <select data-level-class="${c.id}" class="rounded-xl p-2 bg-white">
+          ${[1,2,3].map(l => `<option value="${l}" ${c.level == l ? 'selected' : ''}>ระดับ ${l}</option>`).join('')}
+        </select>
+        <button class="chip" data-del-class="${c.id}">🗑 ลบ</button>
+      </span></li>`;
   }).join('') || '<li class="opacity-70">ยังไม่มีห้องเรียน</li>';
 }
 $('#class-list').addEventListener('click', async e => {
@@ -860,6 +860,15 @@ $('#class-list').addEventListener('click', async e => {
   for (const s of S.students.filter(s => s.classroom === id)) await delDoc('Students', s.id);
   await delDoc('Classrooms', id);
   await loadAll(); fillClassSelects(); renderAdmin();
+});
+$('#class-list').addEventListener('change', async e => {
+  const id = e.target.dataset.levelClass; if (!id) return;
+  const c = S.classes.find(x => x.id === id);
+  await putDoc('Classrooms', id, {
+    classroom_name: c.classroom_name, level: Number(e.target.value),
+    created_by: c.created_by, created_at: c.created_at
+  });
+  await loadAll(); renderAdmin();
 });
 $('#btn-add-class').addEventListener('click', async () => {
   const name = $('#inp-class-name').value.trim(); if (!name) return;
