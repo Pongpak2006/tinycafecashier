@@ -96,11 +96,10 @@
     </label>
 
     <button id="btn-start" class="btn w-full">🚪 เปิดร้านเลย!</button>
-    <div class="flex flex-wrap gap-3 justify-between">
-      <button id="btn-admin-open" class="btn btn-sec hidden">🧑‍🏫 แดชบอร์ดครู</button>
-      <button id="btn-teacher" class="btn btn-sec w-full">🧑‍🏫 ครูเข้าระบบ / สมัคร</button>
+    <button id="btn-admin-open" class="btn btn-sec w-full hidden">🧑‍🏫 แดชบอร์ดครู</button>
+<button id="btn-teacher" class="btn btn-sec w-full">🧑‍🏫 ครูเข้าระบบ / สมัคร</button>
 
-    <div id="teacher-auth" class="hidden p-4 space-y-3 rounded-3xl" style="background:#fff8ea">
+<div id="teacher-auth" class="hidden p-4 space-y-3 rounded-3xl" style="background:#fff8ea">
   <div class="flex gap-2">
     <button id="tab-login" class="chip active flex-1">เข้าสู่ระบบ</button>
     <button id="tab-signup" class="chip flex-1">สมัครครู</button>
@@ -109,7 +108,10 @@
     <input id="t-email" type="email" class="w-full mt-1 rounded-2xl p-3 bg-white shadow-inner" />
   </label>
   <label class="block text-sm font-semibold">รหัสผ่าน (อย่างน้อย 6 ตัว)
-    <input id="t-pass" type="password" class="w-full mt-1 rounded-2xl p-3 bg-white shadow-inner" />
+    <div class="relative mt-1">
+      <input id="t-pass" type="password" class="w-full rounded-2xl p-3 pr-14 bg-white shadow-inner" />
+      <button type="button" id="btn-eye" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-xl">👁</button>
+    </div>
   </label>
   <label id="t-name-wrap" class="hidden block text-sm font-semibold">ชื่อ-นามสกุลครู
     <input id="t-name" class="w-full mt-1 rounded-2xl p-3 bg-white shadow-inner" />
@@ -118,7 +120,8 @@
   <button id="btn-auth-reset" class="text-sm underline w-full">ลืมรหัสผ่าน</button>
   <p id="auth-msg" class="text-sm text-center"></p>
 </div>
-    <p id="login-msg" class="text-sm opacity-70 text-center"></p>
+
+<p id="login-msg" class="text-sm opacity-70 text-center"></p>
   </div>
 </section>
 
@@ -270,16 +273,16 @@
 
     <!-- แท็บเมนู -->
     <div id="tab-menus" class="card p-5 space-y-4 hidden">
-      <p class="opacity-80">เมนูและราคาแก้ได้ในชีต แล้วกดซิงก์ หรือเพิ่มเมนูใหม่ที่นี่</p>
-      <div class="grid md:grid-cols-4 gap-2">
-        <input id="inp-menu-emoji" placeholder="🍜" class="rounded-2xl p-3 bg-white shadow-inner" />
-        <input id="inp-menu-name" placeholder="ชื่อเมนู" class="rounded-2xl p-3 bg-white shadow-inner md:col-span-1" />
-        <input id="inp-menu-price" type="number" placeholder="ราคา" class="rounded-2xl p-3 bg-white shadow-inner" />
-        <button id="btn-add-menu" class="btn">+ เพิ่มเมนู</button>
-      </div>
-      <ul id="menu-list" class="grid md:grid-cols-2 gap-2"></ul>
-      <button id="btn-sync" class="btn btn-sec">🔄 ซิงก์เมนู/รายชื่อจาก Google Sheets</button>
-    </div>
+  <select id="menu-class" class="rounded-2xl p-3 bg-white shadow-inner w-full md:w-auto"></select>
+  <div class="grid md:grid-cols-5 gap-2">
+    <input id="inp-menu-emoji" placeholder="🍜" class="rounded-2xl p-3 bg-white shadow-inner" />
+    <input id="inp-menu-name" placeholder="ชื่อเมนู" class="rounded-2xl p-3 bg-white shadow-inner" />
+    <input id="inp-menu-price" type="number" placeholder="ราคา" class="rounded-2xl p-3 bg-white shadow-inner" />
+    <input id="inp-menu-img" placeholder="ลิงก์รูป (ใส่ทีหลังได้)" class="rounded-2xl p-3 bg-white shadow-inner" />
+    <button id="btn-add-menu" class="btn">+ เพิ่มเมนู</button>
+  </div>
+  <ul id="menu-list" class="grid md:grid-cols-2 gap-2"></ul>
+</div>
   </div>
 
   <!-- Modal ประวัติรายบุคคล -->
@@ -346,20 +349,11 @@ const DEMO = {
     { id:'s1', classroom:'c1', no:1, name:'น้องแพร' }, { id:'s2', classroom:'c1', no:2, name:'น้องบีม' },
     { id:'s3', classroom:'c2', no:1, name:'น้องฟ้า' }
   ],
-  Menus: [
-    { id:'m1', name:'ข้าวผัดหมู', price:45, emoji:'🍛', level:1 },
-    { id:'m2', name:'กะเพราไก่', price:50, emoji:'🍗', level:1 },
-    { id:'m3', name:'ก๋วยเตี๋ยว', price:40, emoji:'🍜', level:1 },
-    { id:'m4', name:'ไก่ทอด', price:35, emoji:'🍗', level:1 },
-    { id:'m5', name:'ส้มตำ', price:40, emoji:'🥗', level:1 },
-    { id:'m6', name:'ชาเย็น', price:25, emoji:'🧋', level:1 },
-    { id:'m7', name:'น้ำส้ม', price:20, emoji:'🍊', level:1 },
-    { id:'m8', name:'ซาลาเปา', price:15, emoji:'🥟', level:1 },
-    { id:'m9', name:'เค้กช็อก', price:65, emoji:'🍰', level:1 },
-    { id:'m10', name:'พิซซ่า', price:149, emoji:'🍕', level:1 },
-    { id:'m11', name:'สเต็ก', price:189, emoji:'🥩', level:1 },
-    { id:'m12', name:'โจ๊ก', price:30, emoji:'🥣', level:1 },
-    { id:'m13', name:'ไอศกรีม', price:25, emoji:'🍦', level:1 }
+    Menus: [
+    { id:'m1', classroom:'c1', name:'ข้าวผัดหมู', price:45, emoji:'🍛', level:1, img:'' },
+    { id:'m2', classroom:'c1', name:'กะเพราไก่', price:50, emoji:'🍗', level:1, img:'' },
+    { id:'m3', classroom:'c2', name:'ก๋วยเตี๋ยว', price:40, emoji:'🍜', level:1, img:'' },
+    { id:'m4', classroom:'c2', name:'ชาเย็น', price:25, emoji:'🧋', level:1, img:'' }
   ],
   Scores: []
 };
@@ -509,7 +503,7 @@ $('#btn-code').addEventListener('click', async () => {
 
 // ---------- Game ----------
 function makeRound(lv) {
-  const c = LEVELS[lv], pool = S.menus.filter(m => m.price > 0);
+  const c = LEVELS[lv], pool = S.menus.filter(m => m.classroom === S.cls.id && m.price > 0);
   let items, total, tries = 0;
   do {
     const n = rand(c.n[0], c.n[1]);
@@ -720,7 +714,7 @@ $('#btn-quit').addEventListener('click', () => { if (confirm('ออกจาก
 
 $('#btn-start').addEventListener('click', () => {
   if (!S.cls) return $('#login-msg').textContent = 'กรุณากรอกรหัสห้องและกดตรวจรหัสก่อนนะ';
-  if (!S.menus.length) return $('#login-msg').textContent = 'ยังไม่มีเมนูในระบบ ให้ครูเปิดแดชบอร์ดก่อนนะ';
+  if (!S.menus.some(m => m.classroom === S.cls.id)) return $('#login-msg').textContent = 'ห้องนี้ยังไม่มีเมนู ให้ครูเปิดแดชบอร์ดก่อนนะ';
   audio();
   const sid = $('#sel-student').value;
   if (!sid) return $('#login-msg').textContent = 'กรุณาเลือกชื่อก่อนนะ';
@@ -803,6 +797,11 @@ $('#btn-auth-reset').addEventListener('click', async () => {
   $('#auth-msg').textContent = 'ถ้าอีเมลนี้มีบัญชี ระบบส่งลิงก์ตั้งรหัสใหม่ให้แล้ว';
 });
 
+$('#btn-eye').addEventListener('click', () => {
+  const p = $('#t-pass');
+  p.type = p.type === 'password' ? 'text' : 'password';
+});
+
 function errText(code) {
   return ({
     'auth/email-already-in-use': 'อีเมลนี้สมัครแล้ว ลองเข้าสู่ระบบ',
@@ -820,31 +819,28 @@ $('#btn-signout').addEventListener('click', async () => {
   S.isAdmin = false; show('s-login');
 });
 
-async function seedMenusIfEmpty() {
-  if (!db || S.menus.length) return;
-  for (const m of DEMO.Menus) {
-    await setDoc(doc(db, 'Menus', m.id), { name: m.name, price: m.price, emoji: m.emoji, level: 1 });
-  }
-  await loadAll();
+async function updateClass(c, patch) {
+  const { id, ...rest } = c;
+  await putDoc('Classrooms', id, { ...rest, ...patch }, false);
+  await loadAll(); fillClassSelects(); renderAdmin();
 }
-
-async function findClassByCode(code) {
-  if (!db) return DEMO.Classrooms.find(c => c.code === code) || null;
-  const snap = await getDocs(query(collection(db, 'Classrooms'), where('code', '==', code), limit(1)));
-  return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() };
-}
-async function newClassCode() {
-  for (let i = 0; i < 50; i++) {
-    const c = String(rand(1000, 9999));
-    if (!(await findClassByCode(c))) return c;
+async function seedMenusForClass(cid) {
+  for (const [i, m] of DEMO.Menus.entries()) {
+    await putDoc('Menus', `${cid}_m${i}`, { name: m.name, price: m.price, emoji: m.emoji, level: 1, classroom: cid, img: '' }, false);
   }
-  throw new Error('สร้างรหัสไม่สำเร็จ');
+}
+async function seedMissingMenus() {
+  for (const c of S.classes) {
+    if (c.seeded) continue;
+    await seedMenusForClass(c.id);
+    await updateClass(c, { seeded: true });
+  }
 }
 
 async function openAdmin() {
   if (!S.isAdmin) return alert('บัญชีนี้ไม่มีสิทธิ์ครู');
   await loadAll();
-  await seedMenusIfEmpty();
+  await seedMissingMenus();
   show('s-admin');
   fillClassSelects();
   renderAdmin();
@@ -862,6 +858,7 @@ function fillClassSelects() {
   const opts = S.classes.map(c => `<option value="${c.id}">${esc(c.classroom_name)}</option>`).join('');
   $('#adm-class').innerHTML = opts;
   $('#dash-class').innerHTML = opts;
+  $('#menu-class').innerHTML = opts;
 }
 function renderAdmin() {
   renderClassList(); renderStudentRows(); renderMenus();
@@ -872,38 +869,48 @@ function renderClassList() {
   $('#class-list').innerHTML = S.classes.map(c => {
     const n = S.students.filter(s => s.classroom === c.id).length;
     return `<li class="chip flex flex-wrap justify-between items-center gap-2" style="box-shadow:none;background:#fff8ea">
-      <span><b>${esc(c.classroom_name)}</b> · ${n} คน</span>
-      <span class="flex gap-2 items-center">
+      <span><b>${esc(c.classroom_name)}</b> · ${n} คน · รหัส <b class="text-2xl tracking-widest">${c.code || '—'}</b></span>
+      <span class="flex gap-2 items-center flex-wrap">
         <select data-level-class="${c.id}" class="rounded-xl p-2 bg-white">
           ${[1,2,3].map(l => `<option value="${l}" ${c.level == l ? 'selected' : ''}>ระดับ ${l}</option>`).join('')}
         </select>
+        <button class="chip" data-rename-class="${c.id}">✏️ ชื่อ</button>
+        <button class="chip" data-gen-code="${c.id}">🎲 รหัสใหม่</button>
         <button class="chip" data-del-class="${c.id}">🗑 ลบ</button>
       </span></li>`;
   }).join('') || '<li class="opacity-70">ยังไม่มีห้องเรียน</li>';
 }
 $('#class-list').addEventListener('click', async e => {
-  const id = e.target.dataset.delClass; if (!id) return;
-  if (!confirm('ลบห้องนี้และรายชื่อนักเรียนทั้งหมดในห้อง?')) return;
-  for (const s of S.students.filter(s => s.classroom === id)) await delDoc('Students', s.id);
-  await delDoc('Classrooms', id);
-  await loadAll(); fillClassSelects(); renderAdmin();
+  const d = e.target.dataset;
+  const getClass = id => S.classes.find(x => x.id === id);
+  if (d.delClass) {
+    if (!confirm('ลบห้องนี้ รายชื่อ และเมนูทั้งหมดในห้อง?')) return;
+    for (const s of S.students.filter(s => s.classroom === d.delClass)) await delDoc('Students', s.id);
+    for (const m of S.menus.filter(m => m.classroom === d.delClass)) await delDoc('Menus', m.id);
+    await delDoc('Classrooms', d.delClass);
+    await loadAll(); fillClassSelects(); renderAdmin();
+  }
+  if (d.renameClass) {
+    const cl = getClass(d.renameClass);
+    const name = prompt('ชื่อห้องใหม่', cl.classroom_name);
+    if (name?.trim()) await updateClass(cl, { classroom_name: name.trim() });
+  }
+  if (d.genCode) {
+    await updateClass(getClass(d.genCode), { code: await newClassCode() });
+  }
 });
 $('#class-list').addEventListener('change', async e => {
   const id = e.target.dataset.levelClass; if (!id) return;
-  const c = S.classes.find(x => x.id === id);
-  await putDoc('Classrooms', id, {
-    classroom_name: c.classroom_name, level: Number(e.target.value),
-    created_by: c.created_by, created_at: c.created_at
-  });
-  await loadAll(); renderAdmin();
+  await updateClass(S.classes.find(x => x.id === id), { level: Number(e.target.value) });
 });
 $('#btn-add-class').addEventListener('click', async () => {
   const name = $('#inp-class-name').value.trim(); if (!name) return;
   const id = 'c' + Date.now();
   await putDoc('Classrooms', id, {
-    classroom_name: name, code: await newClassCode(), level: 1,
+    classroom_name: name, code: await newClassCode(), level: 1, seeded: true,
     created_by: S.me?.email || 'demo', created_at: new Date().toISOString()
-  });
+  }, false);
+  await seedMenusForClass(id);
   $('#inp-class-name').value = '';
   await loadAll(); fillClassSelects(); renderAdmin();
 });
@@ -951,22 +958,36 @@ $('#stu-rows').addEventListener('click', async e => {
 
 // --- เมนู ---
 function renderMenus() {
-  $('#menu-list').innerHTML = S.menus.map(m => `<li class="chip flex justify-between items-center" style="box-shadow:none;background:#fff8ea">
-    <span>${m.emoji} ${esc(m.name)} — <b>${m.price} ฿</b></span>
-    <button class="chip" data-del-menu="${m.id}">🗑</button></li>`).join('');
+  const cid = $('#menu-class').value;
+  $('#menu-list').innerHTML = S.menus.filter(m => m.classroom === cid).map(m => `<li class="chip flex justify-between items-center gap-2" style="box-shadow:none;background:#fff8ea">
+    <span>${m.emoji} ${esc(m.name)} — <b>${m.price} ฿</b>${m.img ? ' 🖼' : ''}</span>
+    <span class="flex gap-1"><button class="chip" data-edit-menu="${m.id}">✏️</button><button class="chip" data-del-menu="${m.id}">🗑</button></span></li>`
+  ).join('') || '<li class="opacity-70">ยังไม่มีเมนูในห้องนี้</li>';
 }
+$('#menu-class').addEventListener('change', renderMenus);
 $('#menu-list').addEventListener('click', async e => {
-  const id = e.target.dataset.delMenu; if (!id) return;
-  await delDoc('Menus', id); await loadAll(); renderMenus();
+  const { delMenu, editMenu } = e.target.dataset;
+  if (delMenu) { await delDoc('Menus', delMenu); await loadAll(); renderMenus(); }
+  if (editMenu) {
+    const m = S.menus.find(x => x.id === editMenu);
+    const name = prompt('ชื่อเมนู', m.name); if (!name?.trim()) return;
+    const price = Number(prompt('ราคา', m.price)); if (!price) return;
+    const img = prompt('ลิงก์รูป (เว้นว่างได้)', m.img || '') ?? m.img;
+    await putDoc('Menus', m.id, { name: name.trim(), price, emoji: m.emoji, level: 1, classroom: m.classroom, img: img.trim() }, false);
+    await loadAll(); renderMenus();
+  }
 });
 $('#btn-add-menu').addEventListener('click', async () => {
+  const cid = $('#menu-class').value;
   const name = $('#inp-menu-name').value.trim(), price = Number($('#inp-menu-price').value);
-  if (!name || !price) return;
-  await putDoc('Menus', 'm' + Date.now(), { name, price, emoji: $('#inp-menu-emoji').value || '🍽️', level: 1 });
-  $('#inp-menu-name').value = ''; $('#inp-menu-price').value = ''; $('#inp-menu-emoji').value = '';
+  if (!cid || !name || !price) return;
+  await putDoc('Menus', 'm' + Date.now(), {
+    name, price, emoji: $('#inp-menu-emoji').value || '🍽️', level: 1,
+    classroom: cid, img: $('#inp-menu-img').value.trim()
+  }, false);
+  ['#inp-menu-name', '#inp-menu-price', '#inp-menu-emoji', '#inp-menu-img'].forEach(s => $(s).value = '');
   await loadAll(); renderMenus();
 });
-$('#btn-sync').addEventListener('click', syncFromSheet);
 
 // --- แดชบอร์ดรายห้อง (Real-time) ---
 let unsubScores = null, scoresCache = [];
