@@ -104,8 +104,10 @@
     </div>
 
     <div>
-      <label class="block text-sm font-semibold">ชื่อ-นามสกุลของหนู/ผม</label>
-      <select id="sel-student" class="w-full mt-1 rounded-2xl p-2.5 bg-white shadow-inner"></select>
+       <label class="block text-sm font-semibold">ค้นหาชื่อ-นามสกุลของหนู/ผม</label>
+       <input id="inp-stu-search" placeholder="พิมพ์ชื่อหรือเลขที่" class="w-full mt-1 rounded-2xl p-2.5 bg-white shadow-inner" />
+       <div id="stu-pick" class="mt-2 max-h-48 overflow-auto space-y-1"></div>
+       <p id="stu-selected" class="text-sm font-semibold mt-1"></p>
     </div>
 
     <button id="btn-start" class="btn w-full">🚪 เปิดร้านเลย!</button>
@@ -539,13 +541,31 @@ $('#btn-code').addEventListener('click', async () => {
   if (!code) return msgLogin('กรอกรหัสห้องก่อนนะ');
   await loadAll();
   const cls = await findClassByCode(code);
-  if (!cls) { S.cls = null; return msgLogin('ไม่พบห้องนี้ ลองตรวจรหัสอีกครั้ง'); }
-  S.cls = cls;
+  if (!cls) { S.cls = null; S.stu = null; return msgLogin('ไม่พบห้องนี้ ลองตรวจรหัสอีกครั้ง'); }
+  S.cls = cls; S.stu = null;
   msgLogin('');
-  const list = S.students.filter(s => s.classroom === cls.id).sort((a, b) => a.no - b.no);
-  $('#sel-student').innerHTML = list.length
-    ? list.map(s => `<option value="${s.id}">${s.no}. ${esc(s.name)}</option>`).join('')
-    : `<option value="">— ยังไม่มีรายชื่อ —</option>`;
+  $('#stu-selected').textContent = '';
+  $('#inp-stu-search').value = '';
+  renderStudentPick();
+});
+
+function renderStudentPick() {
+  const q = $('#inp-stu-search').value.trim().toLowerCase();
+  const list = S.students
+    .filter(s => s.classroom === S.cls?.id)
+    .filter(s => !q || s.name.toLowerCase().includes(q) || String(s.no) === q)
+    .sort((a, b) => a.no - b.no);
+  $('#stu-pick').innerHTML = list.map(s =>
+    `<button type="button" class="chip w-full text-left ${S.stu?.id === s.id ? 'active' : ''}" data-pick="${s.id}">${s.no}. ${esc(s.name)}</button>`
+  ).join('') || `<p class="text-sm opacity-70">${S.cls ? 'ไม่พบชื่อ' : 'กรอกรหัสห้องก่อน'}</p>`;
+}
+$('#inp-stu-search').addEventListener('input', renderStudentPick);
+$('#stu-pick').addEventListener('click', e => {
+  const id = e.target.dataset.pick; if (!id) return;
+  S.stu = S.students.find(s => s.id === id);
+  $('#stu-selected').textContent = `เลือกแล้ว: ${S.stu.no}. ${S.stu.name}`;
+  msgLogin('');
+  renderStudentPick();
 });
 
 // ---------- เกม ----------
@@ -775,13 +795,16 @@ $('#btn-quit').addEventListener('click', () => {
   if (confirm('ออกจากร้านตอนนี้? คะแนนรอบนี้จะไม่ถูกบันทึก')) { stopClock(); clearInterval(S.timer); show('s-login'); }
 });
 
-$('#btn-start').addEventListener('click', () => {
-  if (!S.cls) return msgLogin('กรุณากรอกรหัสห้องและกดตรวจรหัสก่อนนะ');
+$('#btn-start').addEventListener('click', async () => {
+  if (!S.cls) return msgLogin('กรุณากรอกรหัสห้องก่อนนะ');
+  if (!S.stu) return msgLogin('กรุณาเลือกชื่อจากรายการก่อนนะ');
   if (!S.menus.some(m => m.classroom === S.cls.id)) return msgLogin('ห้องนี้ยังไม่มีเมนู ให้ครูเปิดแดชบอร์ดก่อนนะ');
-  const sid = $('#sel-student').value;
-  if (!sid) return msgLogin('กรุณาเลือกชื่อก่อนนะ');
+  const max = S.cls.maxPlays ?? 1;
+  if (max > 0) {
+    const used = (await fetchScores(S.cls.id)).filter(x => x.student_id === S.stu.id).length;
+    if (used >= max) return msgLogin(`คุณเล่นครบ ${max} ครั้งแล้วค่ะ`);
+  }
   audio();
-  S.stu = S.students.find(s => s.id === sid);
   startGame();
 });
 
@@ -938,7 +961,7 @@ function renderClassList() {
         <select data-level-class="${c.id}" class="rounded-xl p-2 bg-white">
           ${[1,2,3].map(l => `<option value="${l}" ${c.level == l ? 'selected' : ''}>ระดับ ${l}</option>`).join('')}
         </select>
-        <label class="text-sm">⏱ <input type="number" min="0" data-min-class="${c.id}" value="${c.minutes || 0}" class="w-16 rounded-xl p-2 bg-white" /> นาที</label>
+        <label class="text-sm">เล่นได้ <input type="number" min="0" data-max-class="${c.id}" value="${c.maxPlays ?? 1}" class="w-16 rounded-xl p-2 bg-white" /> ครั้ง/คน</label>
         <button class="chip" data-rename-class="${c.id}">✏️ ชื่อ</button>
         <button class="chip" data-gen-code="${c.id}">🎲 รหัส</button>
         <button class="chip" data-del-class="${c.id}">🗑 ลบ</button>
@@ -965,6 +988,7 @@ $('#class-list').addEventListener('change', async e => {
   const d = e.target.dataset;
   if (d.levelClass) return updateClass(getC(d.levelClass), { level: Number(e.target.value) });
   if (d.minClass) return updateClass(getC(d.minClass), { minutes: Math.max(0, Number(e.target.value) || 0) });
+  if (d.maxClass) return updateClass(getC(d.maxClass), { maxPlays: Math.max(0, Number(e.target.value) || 0) });
 });
 $('#btn-add-class').addEventListener('click', async () => {
   const name = $('#inp-class-name').value.trim(); if (!name) return;
@@ -1162,23 +1186,34 @@ $('#btn-export').addEventListener('click', () => {
 async function renderRank() {
   const cid = $('#rank-class').value; if (!cid) return;
   const scores = await fetchScores(cid);
-  const best = {};
-  for (const x of scores) {
-    const b = best[x.student_id] ??= { name: x.name, no: x.no, sales: 0, combo: 0, plays: 0 };
-    b.plays++;
-    b.sales = Math.max(b.sales, x.total_sales || 0);
-    b.combo = Math.max(b.combo, x.max_combo || 0);
-  }
-  const list = Object.values(best).sort((a, b) => b.sales - a.sales || b.combo - a.combo);
+  const rows = S.students.filter(s => s.classroom === cid).map(s => {
+    const mine = scores.filter(x => x.student_id === s.id);
+    const sum = k => mine.reduce((a, x) => a + (x[k] || 0), 0);
+    return {
+      s, played: mine.length, best: mine.length ? Math.max(...mine.map(x => x.total_sales || 0)) : 0,
+      ok: sum('add_correct') + sum('change_correct'),
+      ng: sum('add_wrong') + sum('change_wrong')
+    };
+  }).sort((a, b) => (b.played > 0) - (a.played > 0) || b.best - a.best || a.s.no - b.s.no);
+
+  const top = rows.filter(r => r.played).slice(0, 3);
   const medals = ['🥇', '🥈', '🥉'], colors = ['#ffe27a', '#e5e7eb', '#f5c79a'];
-  $('#podium').innerHTML = list.slice(0, 3).map((p, i) => `
-    <div class="card p-4 text-center min-w-[120px] flex-1" style="background:${colors[i]};box-shadow:0 8px 0 #d9a86b">
-      <div class="text-4xl">${medals[i]}</div>
-      <div class="font-extrabold">${esc(p.name)}</div>
-      <div class="text-sm">${fmt(p.sales)} ฿ · เล่น ${p.plays} ครั้ง</div>
-    </div>`).join('') || '<div class="opacity-70">ยังไม่มีข้อมูลการเล่น</div>';
-  $('#rank-list').innerHTML = list.slice(3).map((p, i) => `
-    <li class="chip flex justify-between gap-2"><span>${i + 4}. ${esc(p.name)}</span><span>${fmt(p.sales)} ฿ · 🔥x${p.combo}</span></li>`).join('');
+  $('#podium').innerHTML = top.map((r, i) => `
+    <div class="card p-3 text-center flex-1 min-w-[110px]" style="background:${colors[i]};box-shadow:0 8px 0 #d9a86b">
+      <div class="text-3xl">${medals[i]}</div>
+      <div class="font-extrabold">${esc(r.s.name)}</div>
+      <div class="text-sm">${fmt(r.best)} ฿</div>
+      <div class="text-xs">✔ ${r.ok} · ✖ ${r.ng}</div>
+    </div>`).join('') || '<div class="opacity-70">ยังไม่มีการเล่น</div>';
+
+  $('#rank-list').innerHTML = rows
+    .map((r, i) => ({ r, rank: i + 1 }))
+    .filter(x => !top.includes(x.r))
+    .map(({ r, rank }) => `
+      <li class="chip flex justify-between gap-2">
+        <span>${rank}. ${esc(r.s.name)}</span>
+        <span>${r.played ? `${fmt(r.best)} ฿ · ✔ ${r.ok} · ✖ ${r.ng}` : 'ยังไม่เล่น'}</span>
+      </li>`).join('');
 }
 $('#rank-class').addEventListener('change', renderRank);
 
