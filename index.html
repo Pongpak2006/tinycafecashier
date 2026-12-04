@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
-<link rel="icon" href="data:," />
+<link rel="icon" href="https://i.postimg.cc/mk9vwq7T/th-n-khafe-khaech-che-yr-sawn-xyr-ank-wyte-yw.png" />
+<link rel="apple-touch-icon" href="https://i.postimg.cc/mk9vwq7T/th-n-khafe-khaech-che-yr-sawn-xyr-ank-wyte-yw.png" />
 <title>Tiny Café Cashier</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -69,32 +70,35 @@
   .screen.hidden { display:none !important; }
   #s-admin { display:block; padding:12px; }
   #s-admin, #s-admin *, #tab-rank, #tab-rank * { font-family:'Noto Sans Thai',sans-serif !important; }
-  #s-game { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; height:100dvh; width:100%; padding:0; overflow:hidden; }
-  #g-main, #g-left, #g-right { width:100%; }
-  #s-game.hidden { display:none !important; }
-  #g-main { flex:1; min-height:0; display:flex; flex-direction:column; }
-  #g-left { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding:0 10px; }
-  #g-right { flex:none; display:flex; flex-direction:column; gap:8px; padding:6px 10px 10px; }
+  #s-game { display:flex; flex-direction:column; height:100dvh; overflow:hidden; }
+  #g-main { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding:0 10px; }
+  #g-left { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; }
+  #g-right { flex:none; display:flex; flex-direction:column; gap:8px; padding:0 0 10px; }
   #order-card { flex:1; min-height:0; overflow:auto; }
-  #cust-face { font-size:clamp(40px,8.5vh,96px); line-height:1; }
+  #cust-face { font-size:clamp(40px,7vh,96px); line-height:1; }
   #pad { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(6px,1.2vh,10px); }
-  @media (orientation:landscape) {
-    #g-main { flex-direction:row; }
-    #g-left { width:58%; }
-    #g-right { width:42%; justify-content:center; }
-  }
-  @media (max-width:640px) {
-    .card { border-radius:22px; }
-    .btn { padding:10px 14px; }
-    .chip { padding:6px 10px; }
-  }
+  .key { min-height:clamp(40px,7.5vh,72px); }
+@media (min-width:900px) and (orientation:landscape) {
+  #g-main { flex-direction:row; gap:16px; }
+  #g-left { width:58%; }
+  #g-right { width:42%; justify-content:center; }
+}
+@media (max-width:640px) {
+  .card { border-radius:22px; }
+  .btn { padding:10px 14px; }
+  .chip { padding:6px 10px; }
+}
+  #stu-pick .chip, #stu-selected, .dish-name, #cust-name { font-family:'Noto Sans Thai',sans-serif !important; }
+  .dish-img { width:clamp(40px,6vh,56px); height:clamp(40px,6vh,56px); object-fit:cover; border-radius:12px; flex:none; }
+  #s-splash { background:linear-gradient(rgba(255,244,224,.55),rgba(255,244,224,.55)), url(https://i.postimg.cc/C5HPVjhG/krxb-khafe-n-xy-tho-nx-n-hwan.png) center/cover no-repeat; }
+  body.play-bg { background:linear-gradient(rgba(255,244,224,.4),rgba(255,244,224,.4)), url(https://i.postimg.cc/SNk1ftd6/ph-nhl-ng-khafe-khnm-phas-the-ln-ar-k.png) center/cover no-repeat fixed; }
 </style>
 </head>
 <body>
 
 <!-- ============ หน้าโลโก้ (Splash) ============ -->
-<section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col" style="background:var(--cream)">
-  <div class="logo-pop text-7xl">🍜</div>
+  <section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col">
+  <img src="https://i.postimg.cc/mk9vwq7T/th-n-khafe-khaech-che-yr-sawn-xyr-ank-wyte-yw.png" alt="Tiny Café Cashier" class="logo-pop w-40 h-40 md:w-56 md:h-56 object-contain mx-auto" />
   <h1 class="text-4xl md:text-5xl font-extrabold mt-2" style="letter-spacing:.5px">Tiny Café Cashier</h1>
   <p class="text-lg opacity-80 mt-1">แคชเชียร์ร้านอาหารจิ๋ว</p>
   <div id="splash-start" class="mt-8">
@@ -111,7 +115,9 @@
   <div class="card w-full max-w-md p-5 md:p-8 space-y-3">
     <div class="flex justify-between items-center gap-2">
       <div>
-        <h1 class="text-2xl md:text-4xl font-extrabold leading-tight">🍜 Tiny Café Cashier</h1>
+        <h1 class="text-2xl md:text-4xl font-extrabold leading-tight flex items-center gap-2">
+            <img src="https://i.postimg.cc/mk9vwq7T/th-n-khafe-khaech-che-yr-sawn-xyr-ank-wyte-yw.png" alt="" class="w-10 h-10 md:w-14 md:h-14 object-contain" /> Tiny Café Cashier
+        </h1>
         <p class="text-sm opacity-80">แคชเชียร์ร้านอาหารจิ๋ว · คณิตศาสตร์ ป.1 – ป.3</p>
       </div>
       <button id="btn-sound-login" class="chip text-lg" title="เปิด/ปิดเสียง">🔊</button>
@@ -382,49 +388,7 @@
   </div>
 </div>
 
-<!-- ============ คู่มือการใช้งาน ============ -->
-<div id="manual" class="hidden fixed inset-0 z-[70] bg-[rgba(107,68,35,.45)] flex items-center justify-center p-3">
-  <div class="card p-5 max-w-xl w-full max-h-[90dvh] overflow-auto space-y-3">
-    <div class="flex justify-between items-center">
-      <h2 class="text-xl font-extrabold">📖 คู่มือการใช้งาน</h2>
-      <button id="manual-close" class="chip">✖</button>
-    </div>
-    <div class="flex gap-2">
-      <button class="chip manual-tab active flex-1" data-mtab="student">👧 นักเรียน</button>
-      <button class="chip manual-tab flex-1" data-mtab="teacher">🧑‍🏫 ครู</button>
-    </div>
-    <div id="m-student" class="space-y-2 text-sm leading-relaxed">
-      <p class="font-bold">วิธีเล่น</p>
-      <ol class="list-decimal list-inside space-y-1">
-        <li>กรอกรหัสห้อง 4 หลักที่ครูบอก แล้วกด "ตรวจรหัส"</li>
-        <li>พิมพ์ชื่อหรือเลขที่ในช่องค้นหา แล้วกดชื่อของตัวเอง</li>
-        <li>กด "เปิดร้านเลย!" แล้วอ่านออเดอร์ของลูกค้า</li>
-        <li>กดตัวเลขยอดรวม แล้วกด ✔ เพื่อส่งคำตอบ</li>
-        <li>ระดับ 2–3 ต้องทอนเงินจากธนบัตรที่ลูกค้าจ่ายต่อ</li>
-        <li>ถ้าตอบผิด ระบบจะอธิบายวิธีคิดให้ ไม่ต้องกังวล</li>
-      </ol>
-      <p class="font-bold mt-2">ข้อควรรู้</p>
-      <ul class="list-disc list-inside space-y-1">
-        <li>ถ้ามีนาฬิกาขึ้นมุมบน แสดงว่าห้องนี้จำกัดเวลา หมดเวลาแล้วเกมจะจบทันที</li>
-        <li>ถ้าเล่นครบจำนวนครั้งที่ครูกำหนด จะเข้าเล่นอีกไม่ได้</li>
-      </ul>
-    </div>
-    <div id="m-teacher" class="hidden space-y-3 text-sm leading-relaxed">
-      <p class="font-bold">1. สมัครและเข้าสู่ระบบ</p>
-      <p>กด "ครูเข้าระบบ / สมัคร" → แท็บ "สมัครครู" กรอกอีเมล รหัสผ่าน และชื่อ-นามสกุล แล้วตรวจอีเมลเพื่อกดลิงก์ยืนยัน จากนั้นกลับมาเข้าสู่ระบบ</p>
-      <p class="font-bold">2. ห้องเรียน</p>
-      <p>เพิ่มห้องแล้วระบบจะสร้างรหัส 4 หลักให้ ตั้งได้ในแต่ละห้อง: ระดับ, เวลาต่อรอบ (นาที, 0 = ไม่จำกัด), จำนวนข้อต่อเกม, จำนวนโจทย์ในคลัง และจำนวนครั้งที่เล่นได้ต่อคน (0 = ไม่จำกัด)</p>
-      <p class="font-bold">3. รายชื่อนักเรียน</p>
-      <p>นำเข้าไฟล์ .xlsx หรือ .csv โดยคอลัมน์ A เป็นเลขที่ และคอลัมน์ B เป็นชื่อ-นามสกุล หรือเพิ่มทีละคนก็ได้ นำเข้าซ้ำเลขที่เดิมจะอัปเดตข้อมูลเดิม</p>
-      <p class="font-bold">4. เมนูและโจทย์</p>
-      <p>แต่ละห้องมีเมนูของตัวเอง ระบบสร้างโจทย์จากเมนูให้อัตโนมัติ โดยการบวกมาจากราคารวม และการทอนมาจากธนบัตรลบราคา ไม่ต้องพิมพ์โจทย์เอง</p>
-      <p class="font-bold">5. ผลคะแนนและอันดับ</p>
-      <p>แท็บผลคะแนนมีกราฟและประวัติรายคน ส่งออกเป็น CSV ได้ แท็บอันดับแสดง 1–3 บนแท่นรับรางวัล ส่วนที่เหลือเรียงต่อด้านล่าง</p>
-    </div>
-  </div>
-</div>
-
-  <div id="help" class="hidden fixed right-3 bottom-3 z-[65]">
+  <div id="help" class="hidden fixed right-3 bottom-3 z-[55]">
   <div id="help-panel" class="hidden card p-4 mb-2 w-[min(92vw,360px)] max-h-[60dvh] overflow-auto text-sm leading-relaxed">
     <div class="flex justify-between items-center mb-2">
       <b class="text-base">📖 คู่มือการใช้งาน</b>
@@ -515,6 +479,7 @@ const show = id => {
   $('#help-login').classList.toggle('hidden', id !== 's-login');
   $('#help-admin').classList.toggle('hidden', id !== 's-admin');
   if (!withHelp) $('#help-panel').classList.add('hidden');
+  document.body.classList.toggle('play-bg', id === 's-login' || id === 's-game');
 };
 
 // ---------- กล่องยืนยันในแอป (แทน confirm / prompt / alert) ----------
@@ -756,22 +721,33 @@ $('#btn-code').addEventListener('click', async () => {
   $('#inp-stu-search').value = '';
   renderStudentPick();
 });
+  
 function renderStudentPick() {
+  if (!S.cls) {
+    S.stu = null;
+    $('#stu-pick').innerHTML = '';
+    $('#stu-selected').textContent = '';
+    return;
+  }
   const q = $('#inp-stu-search').value.trim().toLowerCase();
-  const list = S.students
-    .filter(s => s.classroom === S.cls?.id)
+  const list = S.students.filter(s => s.classroom === S.cls.id)
     .filter(s => !q || s.name.toLowerCase().includes(q) || String(s.no) === q)
     .sort((a, b) => a.no - b.no);
-  $('#stu-pick').innerHTML = list.map(s =>
-    `<button type="button" class="chip w-full text-left ${S.stu?.id === s.id ? 'active' : ''}" data-pick="${s.id}">${s.no}. ${esc(s.name)}</button>`
-  ).join('') || `<p class="text-sm opacity-70">${S.cls ? 'ไม่พบชื่อ' : 'กรอกรหัสห้องก่อน'}</p>`;
+  const exact = list.find(s => String(s.no) === q);          // พิมพ์เลขที่ตรงเป๊ะ
+  const auto = exact || (list.length === 1 ? list[0] : null); // เหลือคนเดียว
+  S.stu = auto || null;
+  $('#stu-selected').textContent = S.stu ? `✅ เลือกแล้ว: ${S.stu.no}. ${S.stu.name}` : '';
+  $('#stu-pick').innerHTML = S.stu ? '' :
+    (list.slice(0, 20).map(s =>
+      `<button type="button" class="chip w-full text-left" data-pick="${s.id}">${s.no}. ${esc(s.name)}</button>`
+    ).join('') || (q ? '<p class="text-sm opacity-70">ไม่พบชื่อ</p>' : ''));
 }
 $('#inp-stu-search').addEventListener('input', renderStudentPick);
 $('#stu-pick').addEventListener('click', e => {
-  const id = e.target.dataset.pick; if (!id) return;
-  S.stu = S.students.find(s => s.id === id);
-  $('#stu-selected').textContent = `เลือกแล้ว: ${S.stu.no}. ${S.stu.name}`;
-  msgLogin('');
+  const id = e.target.closest('[data-pick]')?.dataset.pick;
+  if (!id) return;
+  const s = S.students.find(x => x.id === id);
+  $('#inp-stu-search').value = String(s.no);   // ใส่เลขที่ แล้วให้ระบบเลือกให้
   renderStudentPick();
 });
 
@@ -824,6 +800,11 @@ function timeUp() {
   SFX.bad();
   showFeedback(false, '⏰ หมดเวลาร้านแล้ว!', 'เก่งมากที่ช่วยกันทำออเดอร์ ดูผลรวมกันเลย');
 }
+
+const dishIcon = m => m.img
+  ? `<img src="${esc(m.img)}" alt="" class="dish-img" onerror="this.outerHTML='<span class=dish-emoji>${m.emoji}</span>'">`
+  : `<span class="dish-emoji">${m.emoji}</span>`;
+  
 function nextRound() {
   S.round = S.rounds[S.idx];
   S.stage = 'total'; S.input = ''; S.locked = false;
@@ -831,7 +812,7 @@ function nextRound() {
   $('#cust-face').classList.remove('cust-enter'); void $('#cust-face').offsetWidth; $('#cust-face').classList.add('cust-enter');
   $('#cust-name').textContent = S.round.cust.name;
   $('#order').innerHTML = S.round.items.map(m =>
-    `<div class="dish"><span class="dish-emoji">${m.emoji}</span><span class="dish-name">${esc(m.name)}</span><span class="price-tag">${m.price} ฿</span></div>`
+    `<div class="dish">${dishIcon(m)}<span class="dish-name">${esc(m.name)}</span><span class="price-tag">${m.price} ฿</span></div>`
   ).join('');
   $('#bill-area').classList.add('hidden');
   $('#prompt').textContent = 'ลูกค้าต้องจ่ายทั้งหมดกี่บาท?';
@@ -1491,7 +1472,7 @@ function renderMenus() {
   const cid = $('#menu-class').value;
   $('#menu-list').innerHTML = S.menus.filter(m => m.classroom === cid).map(m => `
     <li class="chip flex justify-between items-center gap-2" style="background:#fff8ea">
-      <span>${m.emoji} ${esc(m.name)} — <b>${m.price} ฿</b>${m.img ? ' 🖼' : ''}</span>
+      <span class="flex items-center gap-2">${dishIcon(m)} ${esc(m.name)} — <b>${m.price} ฿</b>${m.img ? ' 🖼' : ''}</span>
       <span class="flex gap-1"><button class="chip" data-edit-menu="${m.id}">✏️</button><button class="chip" data-del-menu="${m.id}">🗑</button></span>
     </li>`).join('') || '<li class="opacity-70">ยังไม่มีเมนูในห้องนี้</li>';
 }
