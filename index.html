@@ -14,14 +14,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&family=Sarabun:wght@400;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
-  :root { --cream:#fff4e0; --coral:#ff7f61; --coralDark:#c9513a; --brown:#6b4423; }
+  :root { --cream:#fff4e0; --coral:#ff7f61; --coralDark:#c9513a; --brown:#6b4423; --vh:1vh; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; font-family:'Sarabun',sans-serif; font-size:16px; color:var(--brown);
+  html, body { margin:0; height:100%; font-family:'Sarabun',sans-serif; font-size:16px; color:var(--brown);
     background-color:var(--cream); background-image:repeating-conic-gradient(#ffe2b8 0% 25%, transparent 0% 50%);
-    background-size:56px 56px; overscroll-behavior:none; }
-  body { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    background-size:56px 56px; overscroll-behavior:none; overflow:hidden; }
   h1,h2,h3,.btn,.chip,.key,.price-tag { font-family:'Prompt',sans-serif; }
+  #s-admin, #s-admin *, #tab-rank, #tab-rank *, #stu-pick .chip, #stu-selected, .dish-name, #cust-name { font-family:'Noto Sans Thai',sans-serif !important; }
   input, select, textarea { font-family:inherit; font-size:16px; }
+
   .card { background:#fffdf7; border-radius:26px; box-shadow:0 8px 0 #f0c98f, 0 14px 26px rgba(107,68,35,.18); }
   .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; background:var(--coral); color:#fff; font-weight:800;
     border-radius:20px; box-shadow:0 6px 0 var(--coralDark); padding:12px 20px; font-size:clamp(16px,2.2vw,22px); cursor:pointer; transition:transform .08s, box-shadow .08s; }
@@ -31,15 +32,18 @@
   .btn-danger { background:#e5484d; box-shadow:0 6px 0 #a83237; }
   .chip { border-radius:16px; padding:8px 12px; background:#fff; box-shadow:0 4px 0 #e0b98a; font-weight:600; cursor:pointer; white-space:nowrap; }
   .chip.active { background:#3ecf9b; color:#fff; box-shadow:0 4px 0 #228c69; }
+
   .key { background:linear-gradient(#ffffff,#ffe9c7); border-radius:18px; box-shadow:0 6px 0 #e0a46b, 0 8px 12px rgba(0,0,0,.12);
-    font-size:clamp(22px,4.5vh,38px); font-weight:800; color:var(--brown); min-height:clamp(44px,8vh,72px); transition:transform .07s, box-shadow .07s; }
+    font-size:clamp(22px,4vh,38px); font-weight:800; color:var(--brown); min-height:44px; transition:transform .07s, box-shadow .07s; }
   .key:active, .key.pressed { transform:translateY(4px); box-shadow:0 2px 0 #e0a46b; }
   .key-ok { background:linear-gradient(#7ff0bd,#3ecf9b); color:#fff; box-shadow:0 6px 0 #228c69, 0 8px 12px rgba(0,0,0,.12); }
   .key-ok:active { box-shadow:0 2px 0 #228c69; }
   .key-del { background:linear-gradient(#ffd0c6,#ff9e8a); color:#fff; box-shadow:0 6px 0 #c9513a, 0 8px 12px rgba(0,0,0,.12); }
   .key-del:active { box-shadow:0 2px 0 #c9513a; }
+
   .dish { display:flex; align-items:center; gap:8px; background:#fff; border-radius:16px; padding:6px 10px; box-shadow:0 4px 0 #f0c98f; }
   .dish-emoji { font-size:clamp(24px,4vh,36px); }
+  .dish-img { width:clamp(40px,6vh,56px); height:clamp(40px,6vh,56px); object-fit:cover; border-radius:12px; flex:none; }
   .dish-name { flex:1; font-weight:600; font-size:clamp(14px,2vh,18px); }
   .price-tag { background:#ffe27a; color:var(--brown); font-weight:800; border-radius:12px; padding:3px 9px; font-size:clamp(14px,2vh,18px); transform:rotate(-3deg); }
   .bill { width:clamp(110px,22vw,160px); height:clamp(56px,10vh,80px); border-radius:12px; color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:clamp(22px,3.5vh,32px); box-shadow:0 6px 0 rgba(0,0,0,.18); border:3px dashed rgba(255,255,255,.7); }
@@ -65,57 +69,40 @@
   @keyframes fall { to { transform:translateY(110vh) rotate(720deg); } }
   body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation:none !important; transition:none !important; }
 
-  /* ---- ระบบหน้าจอ: ทุกหน้าเต็มจอ ---- */
-.screen { position:fixed; inset:0; width:100%; height:100dvh; overflow:auto; display:flex; align-items:center; justify-content:center; padding:12px; }
-.screen.hidden { display:none !important; }
-#s-splash { z-index:90; flex-direction:column; text-align:center; }
-#s-login { z-index:10; }
-#s-result { z-index:10; }
-#s-admin { z-index:10; display:block; padding:12px; overflow:auto; }
-#s-admin.hidden { display:none !important; }
-#s-admin, #s-admin *, #tab-rank, #tab-rank * { font-family:'Noto Sans Thai',sans-serif !important; }
+  /* ---------- ระบบหน้าจอ: ซ่อนด้วย hidden เท่านั้น ---------- */
+  .screen { position:fixed; inset:0; height:calc(var(--vh) * 100); overflow:auto; padding:12px;
+    display:flex; align-items:center; justify-content:center; }
+  .screen.hidden { display:none !important; }
+  #s-splash { z-index:90; flex-direction:column; text-align:center; }
+  #s-login  { z-index:10; }
+  #s-result { z-index:10; }
+  #s-admin  { z-index:10; display:block; overflow:auto; }
+  #s-admin.hidden { display:none !important; }
 
-/* หน้าเกม: เต็มจอ ไม่เลื่อน */
-#s-game { display:flex !important; flex-direction:column; padding:0; overflow:hidden; z-index:10; }
-#g-main { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding:0 10px; }
-#g-left { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; }
-#g-right { flex:none; display:flex; flex-direction:column; gap:8px; padding:0 0 10px; }
-#order-card { flex:1; min-height:0; overflow:auto; }
-#cust-face { font-size:clamp(40px,7vh,96px); line-height:1; }
-#pad { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(6px,1.2vh,10px); }
-.key { min-height:clamp(40px,7.5vh,72px); }
+  /* ---------- หน้าเกม ---------- */
+  #s-game { z-index:10; flex-direction:column; align-items:stretch; justify-content:flex-start; padding:0; overflow:hidden; }
+  #g-main { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding:0 10px; }
+  #g-left { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; min-width:0; }
+  #g-right { flex:none; display:flex; flex-direction:column; gap:8px; padding:0 0 10px; }
+  #order-card { flex:1; min-height:0; overflow:auto; }
+  #cust-face { font-size:clamp(40px,7vh,96px); line-height:1; }
+  #pad { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(6px,1.2vh,10px); }
 
-@media (max-width:640px) {
-  .card { border-radius:22px; }
-  .btn { padding:10px 14px; }
-  .chip { padding:6px 10px; }
-}
-  #stu-pick .chip, #stu-selected, .dish-name, #cust-name { font-family:'Noto Sans Thai',sans-serif !important; }
-  .dish-img { width:clamp(40px,6vh,56px); height:clamp(40px,6vh,56px); object-fit:cover; border-radius:12px; flex:none; }
-  #s-splash {
-  background-color: var(--cream);
-  background-image: linear-gradient(rgba(255,244,224,.55), rgba(255,244,224,.55)), url(https://i.postimg.cc/C5HPVjhG/krxb-khafe-n-xy-tho-nx-n-hwan.png);
-  background-size: cover;
-  background-position: center;
-}
-  body.play-bg {
-  background-color: var(--cream);
-  background-image: linear-gradient(rgba(255,244,224,.4), rgba(255,244,224,.4)), url(https://i.postimg.cc/SNk1ftd6/ph-nhl-ng-khafe-khnm-phas-the-ln-ar-k.png);
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-}
-  
-/* หน้าเกม: แนวตั้ง = บน/ล่าง, แนวนอน = ซ้าย/ขวา (ดูจากอัตราส่วนจอ ไม่ใช่ความกว้างอย่างเดียว) */
-#pad { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(6px,1.2vh,10px); }
+  /* แนวนอนของจอ: ซ้าย-ขวา / แนวตั้ง: บน-ล่าง */
+  @media (orientation:landscape) and (min-aspect-ratio: 4/3) {
+    #g-main { flex-direction:row; gap:16px; }
+    #g-left { flex:1 1 0; }
+    #g-right { flex:0 0 42%; justify-content:center; }
+  }
+  @media (max-width:640px) {
+    .card { border-radius:22px; }
+    .btn { padding:10px 14px; }
+    .chip { padding:6px 10px; }
+  }
 
-@media (orientation:landscape) and (min-aspect-ratio: 4/3) {
-  #g-main { flex-direction:row; gap:16px; }
-  #g-left { flex:1 1 0; min-width:0; }
-  #g-right { flex:0 0 42%; justify-content:center; }
-}
-  .screen.hidden, section.hidden { display:none !important; }
-  .screen, #s-game { height: calc(var(--vh, 1vh) * 100); }
+  /* ---------- พื้นหลัง ---------- */
+  #s-splash { background-color:var(--cream); background-image:linear-gradient(rgba(255,244,224,.55),rgba(255,244,224,.55)), url(https://i.postimg.cc/C5HPVjhG/krxb-khafe-n-xy-tho-nx-n-hwan.png); background-size:cover; background-position:center; }
+  body.play-bg { background-color:var(--cream); background-image:linear-gradient(rgba(255,244,224,.4),rgba(255,244,224,.4)), url(https://i.postimg.cc/SNk1ftd6/ph-nhl-ng-khafe-khnm-phas-the-ln-ar-k.png); background-size:cover; background-position:center; background-attachment:fixed; }
 </style>
 </head>
 <body>
@@ -496,13 +483,8 @@ const msgLogin = t => {
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const show = id => {
-  $$('.screen').forEach(el => {
-    el.classList.add('hidden');
-    el.style.display = 'none';
-  });
-  const el = $('#' + id);
-  el.classList.remove('hidden');
-  el.style.display = id === 's-game' ? 'flex' : (id === 's-admin' ? 'block' : 'flex');
+  $$('.screen').forEach(el => el.classList.add('hidden'));
+  $('#' + id).classList.remove('hidden');
   const withHelp = id === 's-login' || id === 's-admin';
   $('#help').classList.toggle('hidden', !withHelp);
   $('#help-login').classList.toggle('hidden', id !== 's-login');
