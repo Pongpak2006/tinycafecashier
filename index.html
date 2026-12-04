@@ -84,12 +84,7 @@
 #cust-face { font-size:clamp(40px,7vh,96px); line-height:1; }
 #pad { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(6px,1.2vh,10px); }
 .key { min-height:clamp(40px,7.5vh,72px); }
-/* แนวนอนจอกว้าง: ซ้าย-ขวา */
-@media (min-width:900px) and (orientation:landscape) {
-  #g-main { flex-direction:row; gap:16px; }
-  #g-left { width:58%; }
-  #g-right { width:42%; justify-content:center; }
-}
+
 @media (max-width:640px) {
   .card { border-radius:22px; }
   .btn { padding:10px 14px; }
@@ -97,23 +92,30 @@
 }
   #stu-pick .chip, #stu-selected, .dish-name, #cust-name { font-family:'Noto Sans Thai',sans-serif !important; }
   .dish-img { width:clamp(40px,6vh,56px); height:clamp(40px,6vh,56px); object-fit:cover; border-radius:12px; flex:none; }
-  #s-splash { background:linear-gradient(rgba(255,244,224,.55),rgba(255,244,224,.55)), url(https://i.postimg.cc/C5HPVjhG/krxb-khafe-n-xy-tho-nx-n-hwan.png) center/cover no-repeat; }
-  body.play-bg { background:linear-gradient(rgba(255,244,224,.4),rgba(255,244,224,.4)), url(https://i.postimg.cc/SNk1ftd6/ph-nhl-ng-khafe-khnm-phas-the-ln-ar-k.png) center/cover no-repeat fixed; }
+  #s-splash {
+  background-color: var(--cream);
+  background-image: linear-gradient(rgba(255,244,224,.55), rgba(255,244,224,.55)), url(https://i.postimg.cc/C5HPVjhG/krxb-khafe-n-xy-tho-nx-n-hwan.png);
+  background-size: cover;
+  background-position: center;
+}
+  body.play-bg {
+  background-color: var(--cream);
+  background-image: linear-gradient(rgba(255,244,224,.4), rgba(255,244,224,.4)), url(https://i.postimg.cc/SNk1ftd6/ph-nhl-ng-khafe-khnm-phas-the-ln-ar-k.png);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+  
+/* หน้าเกม: แนวตั้ง = บน/ล่าง, แนวนอน = ซ้าย/ขวา (ดูจากอัตราส่วนจอ ไม่ใช่ความกว้างอย่างเดียว) */
+#pad { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(6px,1.2vh,10px); }
 
-  /* แก้หน้าเกมบนจอกว้างให้ไม่ทับกัน */
-#s-game { position:fixed; inset:0; display:flex !important; flex-direction:column; }
-#s-game.hidden { display:none !important; }
-#s-login.hidden, #s-result.hidden, #s-admin.hidden, #s-splash.hidden { display:none !important; }
-#g-main { flex:1; min-height:0; width:100%; display:flex; flex-direction:column; gap:8px; padding:0 10px; box-sizing:border-box; }
-#g-left { flex:1; min-height:0; width:100%; display:flex; flex-direction:column; gap:8px; }
-#g-right { flex:none; width:100%; display:flex; flex-direction:column; gap:8px; padding:0 0 10px; }
-#order-card { flex:1; min-height:0; width:100%; overflow:auto; }
-@media (min-width:900px) and (orientation:landscape) {
+@media (orientation:landscape) and (min-aspect-ratio: 4/3) {
   #g-main { flex-direction:row; gap:16px; }
-  #g-left { width:55%; flex:none; }
-  #g-right { width:45%; flex:none; justify-content:center; }
+  #g-left { flex:1 1 0; min-width:0; }
+  #g-right { flex:0 0 42%; justify-content:center; }
 }
   .screen.hidden, section.hidden { display:none !important; }
+  .screen, #s-game { height: calc(var(--vh, 1vh) * 100); }
 </style>
 </head>
 <body>
@@ -509,6 +511,14 @@ const show = id => {
   document.body.classList.toggle('play-bg', id === 's-login' || id === 's-game');
 };
 
+  // ปรับความสูงจริงของหน้าจอทุกครั้งที่หมุน (แก้ปัญหาไอแพด Safari/Chrome คำนวณค้าง)
+function fixViewport() {
+  document.documentElement.style.setProperty('--vh', window.innerHeight * 0.01 + 'px');
+}
+fixViewport();
+window.addEventListener('resize', fixViewport);
+window.addEventListener('orientationchange', () => setTimeout(fixViewport, 300));
+  
 // ---------- กล่องยืนยันในแอป (แทน confirm / prompt / alert) ----------
 function dialog(o) {
   return new Promise(resolve => {
