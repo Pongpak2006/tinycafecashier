@@ -8,6 +8,12 @@
 <link rel="icon" href="https://i.postimg.cc/mk9vwq7T/th-n-khafe-khaech-che-yr-sawn-xyr-ank-wyte-yw.png" />
 <link rel="apple-touch-icon" href="https://i.postimg.cc/mk9vwq7T/th-n-khafe-khaech-che-yr-sawn-xyr-ank-wyte-yw.png" />
 <title>Tiny Café Cashier</title>
+<meta name="description" content="แคชเชียร์ร้านอาหารจิ๋ว เกมฝึกคิดเลขและทอนเงินสำหรับนักเรียนประถม ป.1–ป.3 โดยครู" />
+<meta property="og:title" content="Tiny Café Cashier" />
+<meta property="og:description" content="เกมฝึกคิดเลขและทอนเงินสำหรับนักเรียนประถม ป.1–ป.3" />
+<meta property="og:image" content="https://i.postimg.cc/mk9vwq7T/th-n-khafe-khaech-che-yr-sawn-xyr-ank-wyte-yw.png" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -456,7 +462,8 @@ const firebaseConfig = {
   messagingSenderId: "1052220137696",
   appId: "1:1052220137696:web:71402d24814b0a622ff085"
 };
-const APPS_SCRIPT_URL = "";   // ว่างไว้ได้
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw4a3oGnu-RePus5-4hms9WyjzUe1VkumujIrfth49srivuI2QLRzwUw8i916HDM9cx/exec";   // ว่างไว้ได้
+const APPS_SCRIPT_SECRET = "tc-9xK2-mP7q-2026";
 // ==================================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -695,7 +702,7 @@ function syncSheet(action, table, payload) {
   if (!APPS_SCRIPT_URL) return;
   fetch(APPS_SCRIPT_URL, { method:'POST', mode:'no-cors',
     headers:{ 'Content-Type':'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, table, payload }) }).catch(() => {});
+    body: JSON.stringify({ secret: APPS_SCRIPT_SECRET, action, table, payload }) }).catch(() => {});
 }
 async function fetchScores(cid) {
   if (!db) return DEMO.Scores.filter(s => s.classroom === cid);
