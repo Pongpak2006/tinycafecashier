@@ -99,6 +99,21 @@
   .dish-img { width:clamp(40px,6vh,56px); height:clamp(40px,6vh,56px); object-fit:cover; border-radius:12px; flex:none; }
   #s-splash { background:linear-gradient(rgba(255,244,224,.55),rgba(255,244,224,.55)), url(https://i.postimg.cc/C5HPVjhG/krxb-khafe-n-xy-tho-nx-n-hwan.png) center/cover no-repeat; }
   body.play-bg { background:linear-gradient(rgba(255,244,224,.4),rgba(255,244,224,.4)), url(https://i.postimg.cc/SNk1ftd6/ph-nhl-ng-khafe-khnm-phas-the-ln-ar-k.png) center/cover no-repeat fixed; }
+
+  /* แก้หน้าเกมบนจอกว้างให้ไม่ทับกัน */
+#s-game { position:fixed; inset:0; display:flex !important; flex-direction:column; }
+#s-game.hidden { display:none !important; }
+#s-login.hidden, #s-result.hidden, #s-admin.hidden, #s-splash.hidden { display:none !important; }
+#g-main { flex:1; min-height:0; width:100%; display:flex; flex-direction:column; gap:8px; padding:0 10px; box-sizing:border-box; }
+#g-left { flex:1; min-height:0; width:100%; display:flex; flex-direction:column; gap:8px; }
+#g-right { flex:none; width:100%; display:flex; flex-direction:column; gap:8px; padding:0 0 10px; }
+#order-card { flex:1; min-height:0; width:100%; overflow:auto; }
+@media (min-width:900px) and (orientation:landscape) {
+  #g-main { flex-direction:row; gap:16px; }
+  #g-left { width:55%; flex:none; }
+  #g-right { width:45%; flex:none; justify-content:center; }
+}
+  .screen.hidden, section.hidden { display:none !important; }
 </style>
 </head>
 <body>
@@ -479,8 +494,13 @@ const msgLogin = t => {
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const show = id => {
-  $$('.screen').forEach(el => el.classList.add('hidden'));
-  $('#' + id).classList.remove('hidden');
+  $$('.screen').forEach(el => {
+    el.classList.add('hidden');
+    el.style.display = 'none';
+  });
+  const el = $('#' + id);
+  el.classList.remove('hidden');
+  el.style.display = id === 's-game' ? 'flex' : (id === 's-admin' ? 'block' : 'flex');
   const withHelp = id === 's-login' || id === 's-admin';
   $('#help').classList.toggle('hidden', !withHelp);
   $('#help-login').classList.toggle('hidden', id !== 's-login');
