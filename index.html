@@ -165,6 +165,12 @@ background-image:repeating-linear-gradient(45deg, rgba(217,56,47,.05) 0 14px, tr
   margin-top:14px; padding:12px; text-align:center; border-radius:18px;
   background:linear-gradient(90deg,#ffe27a,#ffd34d); font-weight:800; color:var(--brown);
 }
+
+body.play-bg::before {
+  content:''; position:fixed; inset:0; z-index:-1;
+  background:linear-gradient(rgba(255,244,224,.4),rgba(255,244,224,.4)), url(assets/bg-play.webp) center / cover no-repeat;
+}
+body.play-bg { background-image:none; background-attachment:scroll; }
 </style>
 </head>
 <body>
