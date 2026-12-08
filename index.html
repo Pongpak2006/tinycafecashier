@@ -111,6 +111,31 @@
   /* ---------- พื้นหลัง ---------- */
   #s-splash { background-color:#fffaf0; background-image:radial-gradient(circle at center, rgba(255,255,255,.95) 0%, rgba(255,244,224,.6) 60%, rgba(255,226,184,.5) 100%); background-size:cover; background-position:center; }
   body.play-bg { background-color:var(--cream); background-image:linear-gradient(rgba(255,244,224,.4),rgba(255,244,224,.4)), url(https://i.postimg.cc/SNk1ftd6/ph-nhl-ng-khafe-khnm-phas-the-ln-ar-k.png); background-size:cover; background-position:center; background-attachment:fixed; }
+
+  /* มือถือแนวตั้ง: ใช้ภาพเบลอเป็นพื้นหลัง การ์ดจะเด่นขึ้น */
+@media (max-width:820px) and (orientation:portrait) {
+  body.play-bg { background-image:none; background-color:#fbeed6; }
+  body.play-bg::before {
+    content:''; position:fixed; inset:-20px; z-index:-1;
+    background:linear-gradient(rgba(255,244,224,.35), rgba(255,244,224,.6)),
+      url(https://i.postimg.cc/SNk1ftd6/ph-nhl-ng-khafe-khnm-phas-the-ln-ar-k.png) 20% center / cover no-repeat;
+    filter:blur(3px);
+  }
+}
+#snow { position:fixed; inset:0; pointer-events:none; z-index:95; overflow:hidden; }
+#snow span { position:absolute; top:-10%; color:#fff; text-shadow:0 0 4px rgba(0,0,0,.25); animation:snowfall linear infinite; }
+@keyframes snowfall { to { transform:translateY(110vh); } }
+
+:root { --coral:#d9382f; --coralDark:#9b1f1a; --brown:#4a2a18; --cream:#fdf5e6; }
+.chip.active { background:#2e7d32; box-shadow:0 4px 0 #1b5e20; }
+#s-login .card::before, #s-teacher .card::before { content:'🎄'; display:block; font-size:28px; }
+
+body.xmas-admin { background-color:#fdf5e6;
+background-image:repeating-linear-gradient(45deg, rgba(217,56,47,.05) 0 14px, transparent 14px 28px); }
+#s-admin .card { border-top:6px solid #2e7d32; }
+#s-admin h1::before { content:'🎄 '; }
+
+.rank-expanded { position:fixed !important; inset:0; z-index:40; overflow:auto; border-radius:0; padding:20px; background:var(--cream); }
 </style>
 </head>
 <body>
@@ -122,10 +147,39 @@
   <p class="text-lg opacity-80 mt-1">แคชเชียร์ร้านอาหารจิ๋ว</p>
   <div id="splash-start" class="mt-8">
     <button id="btn-splash" class="btn"> 🎮 แตะเพื่อเข้าเกม</button>
+    <button id="btn-teacher-splash" class="btn btn-sec mt-3 w-full max-w-xs">🧑‍🏫 แตะเพื่อเข้าสู่ระบบ / สมัคร</button>
   </div>
   <div id="splash-load" class="hidden w-64 mt-8">
     <div class="patience"><div id="splash-bar" class="patience-fill" style="width:0%;transition:width 2.2s linear"></div></div>
     <p class="text-sm mt-2 opacity-80">กำลังเตรียมร้าน...</p>
+  </div>
+</section>
+
+  <section id="s-teacher" class="screen hidden">
+  <div class="card w-full max-w-md p-5 md:p-8 space-y-3">
+    <div class="flex justify-between items-center">
+      <h2 class="text-2xl font-extrabold">🧑‍🏫 ระบบครู</h2>
+      <button id="t-back" class="chip">⬅ กลับ</button>
+    </div>
+    <div class="flex gap-2">
+      <button id="tab-login" class="chip active flex-1">เข้าสู่ระบบ</button>
+      <button id="tab-signup" class="chip flex-1">สมัครครู</button>
+    </div>
+    <label class="block text-sm font-semibold">อีเมล
+      <input id="t-email" type="email" class="w-full mt-1 rounded-2xl p-2.5 bg-white shadow-inner" />
+    </label>
+    <label class="block text-sm font-semibold">รหัสผ่าน (อย่างน้อย 6 ตัว)
+      <div class="relative mt-1">
+        <input id="t-pass" type="password" class="w-full rounded-2xl p-2.5 pr-12 bg-white shadow-inner" />
+        <button type="button" id="btn-eye" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 text-xl">👁</button>
+      </div>
+    </label>
+    <label id="t-name-wrap" class="hidden block text-sm font-semibold">ชื่อ-นามสกุลครู
+      <input id="t-name" class="w-full mt-1 rounded-2xl p-2.5 bg-white shadow-inner" />
+    </label>
+    <button id="btn-auth-submit" class="btn w-full">เข้าสู่ระบบ</button>
+    <button id="btn-auth-reset" class="text-sm underline w-full">ลืมรหัสผ่าน</button>
+    <p id="auth-msg" class="text-sm text-center"></p>
   </div>
 </section>
 
@@ -158,32 +212,24 @@
     </div>
 
     <button id="btn-start" class="btn w-full">🚪 เปิดร้านเลย!</button>
-    <button id="btn-admin-open" class="btn btn-sec w-full hidden">🧑‍🏫 แดชบอร์ดครู</button>
-    <button id="btn-teacher" class="btn btn-sec w-full">🧑‍🏫 ครูเข้าระบบ / สมัคร</button>
-
-    <div id="teacher-auth" class="hidden p-3 space-y-2 rounded-3xl" style="background:#fff8ea">
-      <div class="flex gap-2">
-        <button id="tab-login" class="chip active flex-1">เข้าสู่ระบบ</button>
-        <button id="tab-signup" class="chip flex-1">สมัครครู</button>
-      </div>
-      <label class="block text-sm font-semibold">อีเมล
-        <input id="t-email" type="email" class="w-full mt-1 rounded-2xl p-2.5 bg-white shadow-inner" />
-      </label>
-      <label class="block text-sm font-semibold">รหัสผ่าน (อย่างน้อย 6 ตัว)
-        <div class="relative mt-1">
-          <input id="t-pass" type="password" class="w-full rounded-2xl p-2.5 pr-12 bg-white shadow-inner" />
-          <button type="button" id="btn-eye" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 text-xl">👁</button>
-        </div>
-      </label>
-      <label id="t-name-wrap" class="hidden block text-sm font-semibold">ชื่อ-นามสกุลครู
-        <input id="t-name" class="w-full mt-1 rounded-2xl p-2.5 bg-white shadow-inner" />
-      </label>
-      <button id="btn-auth-submit" class="btn w-full">เข้าสู่ระบบ</button>
-      <button id="btn-auth-reset" class="text-sm underline w-full">ลืมรหัสผ่าน</button>
-      <p id="auth-msg" class="text-sm text-center"></p>
-    </div>
 
     <p id="login-msg" class="text-sm opacity-70 text-center"></p>
+  </div>
+</section>
+
+  <section id="s-howto" class="screen hidden">
+  <div class="card w-full max-w-lg p-6 text-center space-y-3">
+    <div class="text-4xl">🎄🎁🎅</div>
+    <h2 class="text-2xl font-extrabold">วิธีเล่น Tiny Café Cashier</h2>
+    <p id="howto-level" class="font-bold text-sm opacity-80"></p>
+    <ol class="text-left space-y-2 list-decimal list-inside">
+      <li>ดูออเดอร์ของลูกค้า แล้วคิดยอดรวมทั้งหมด</li>
+      <li>กดตัวเลขบนแป้น แล้วกด ✔ เพื่อส่งคำตอบ</li>
+      <li>ระดับ 2–3 ลูกค้าจ่ายด้วยธนบัตร ให้คิดเงินทอนต่อ</li>
+      <li>ตอบถูกติดกันจะได้คอมโบ ทำให้ได้เหรียญเพิ่ม 🔥</li>
+    </ol>
+    <button id="btn-howto-go" class="btn w-full">🎁 เริ่มเล่นเลย!</button>
+    <button id="btn-howto-back" class="btn btn-sec w-full">⬅ กลับ</button>
   </div>
 </section>
 
@@ -364,18 +410,17 @@
     </div>
 
     <!-- อันดับ (ขยายเต็มหน้าจอ) -->
-    <div id="tab-rank" class="hidden fixed inset-0 z-40 overflow-auto p-4 md:p-8" style="background:var(--cream)">
-      <div class="max-w-3xl mx-auto space-y-5">
-        <div class="flex justify-between items-center gap-2 flex-wrap">
-          <h2 class="text-2xl font-extrabold">🏆 อันดับห้องเรียน</h2>
-          <div class="flex gap-2 items-center">
-            <select id="rank-class" class="rounded-2xl p-3 bg-white shadow-inner"></select>
-            <button id="btn-rank-close" class="btn btn-sec">✖ ปิด</button>
-          </div>
-        </div>
-        <div id="podium" class="flex gap-3 justify-center items-end flex-wrap"></div>
-        <ul id="rank-list" class="space-y-2"></ul>
-      </div>
+    <div id="tab-rank" class="card p-5 space-y-4 hidden">
+  <div class="flex justify-between items-center gap-2 flex-wrap">
+    <h2 class="text-2xl font-extrabold">🏆 อันดับห้องเรียน</h2>
+    <div class="flex gap-2 items-center">
+      <select id="rank-class" class="rounded-2xl p-3 bg-white shadow-inner"></select>
+      <button id="btn-rank-expand" class="btn btn-sec">⛶ ขยาย</button>
+    </div>
+  </div>
+  <div id="podium" class="flex gap-3 justify-center items-end flex-wrap"></div>
+  <ul id="rank-list" class="space-y-2"></ul>
+</div>
     </div>
   </div>
 
@@ -500,6 +545,7 @@ const show = id => {
   $('#help-admin').classList.toggle('hidden', id !== 's-admin');
   if (!withHelp) $('#help-panel').classList.add('hidden');
   document.body.classList.toggle('play-bg', id === 's-login' || id === 's-game');
+  document.body.classList.toggle('xmas-admin', id === 's-admin');
 };
 
   // ปรับความสูงจริงของหน้าจอทุกครั้งที่หมุน (แก้ปัญหาไอแพด Safari/Chrome คำนวณค้าง)
@@ -617,8 +663,9 @@ const SFX = {
 };
 
 // เพลงประกอบหน้าโลโก้และหน้าเข้าเล่น (หยุดเมื่อเริ่มร้าน)
-const MELODY = [523, 659, 784, 659, 523, 587, 698, 587, 523, 659, 784, 880, 784, 659, 587, 523];
-const BASS   = [131, 131, 165, 165, 147, 147, 196, 196];
+const MELODY = [659,659,659,0, 659,659,659,0, 659,784,523,587,659,0,0,0,
+                698,698,698,698, 698,659,659,659, 659,587,587,659, 587,784,0,0];
+const BASS = [131,131,165,165,147,147,196,196];
 let musicTimer = null, musicNext = 0, musicStep = 0;
 function playNote(f, t, type, vol, dur) {
   const c = audio(), o = c.createOscillator(), g = c.createGain();
@@ -635,7 +682,8 @@ function startMusic() {
   musicNext = c.currentTime + 0.1; musicStep = 0;
   musicTimer = setInterval(() => {
     while (musicNext < c.currentTime + 0.6) {
-      playNote(MELODY[musicStep % MELODY.length], musicNext, 'triangle', 0.07, 0.28);
+      const f = MELODY[musicStep % MELODY.length];
+      if (f) playNote(f, musicNext, 'triangle', 0.07, 0.28);
       if (musicStep % 2 === 0) playNote(BASS[(musicStep / 2) % BASS.length], musicNext, 'sine', 0.06, 0.55);
       musicNext += 0.3; musicStep++;
     }
@@ -722,6 +770,22 @@ async function newClassCode() {
     if (!(await findClassByCode(c))) return c;
   }
   throw new Error('สร้างรหัสไม่สำเร็จ');
+}
+
+function startSnow() {
+  if (document.getElementById('snow')) return;
+  const box = document.createElement('div');
+  box.id = 'snow';
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement('span');
+    s.textContent = pick(['❄', '✦', '❅', '🎄']);
+    s.style.left = Math.random() * 100 + '%';
+    s.style.fontSize = (10 + Math.random() * 14) + 'px';
+    s.style.animationDuration = (7 + Math.random() * 9) + 's';
+    s.style.animationDelay = (-Math.random() * 12) + 's';
+    box.appendChild(s);
+  }
+  document.body.appendChild(box);
 }
 
 // ---------- หน้าโลโก้ ----------
@@ -1016,6 +1080,17 @@ $('#btn-quit').addEventListener('click', async () => {
 });
 
 let starting = false;
+const RULES = {
+  1: 'ระดับ 1: คิดยอดรวมอย่างเดียว',
+  2: 'ระดับ 2: คิดยอดรวม แล้วทอนจากธนบัตร 100 / 500',
+  3: 'ระดับ 3: คิดยอดรวม แล้วทอนจากธนบัตร 1,000 (มีเวลารอ 30 วินาทีต่อข้อ)'
+};
+function openHowto() {
+  $('#howto-level').textContent = RULES[S.cls.level || 1];
+  show('s-howto');
+}
+$('#btn-howto-go').addEventListener('click', () => startGame());
+$('#btn-howto-back').addEventListener('click', () => show('s-login'));
 $('#btn-start').addEventListener('click', async () => {
   if (starting) return;
   if (!S.cls) return msgLogin('กรุณากรอกรหัสห้องและกดตรวจรหัสก่อนนะ');
@@ -1029,7 +1104,7 @@ $('#btn-start').addEventListener('click', async () => {
       if (used >= max) return msgLogin(`คุณเล่นครบ ${max} ครั้งแล้วค่ะ`);
     }
     msgLogin('');
-    await startGame();
+    openHowto();
   } catch (e) {
     console.error(e);
     msgLogin('เปิดร้านไม่สำเร็จ ลองอีกครั้ง หรือเช็คอินเทอร์เน็ต');
@@ -1051,26 +1126,27 @@ $('#help-fab').addEventListener('click', () => $('#help-panel').classList.toggle
 $('#help-close').addEventListener('click', () => $('#help-panel').classList.add('hidden'));
 
 // ==================================================================
-// 🧑‍🏫 ครู: สมัคร / เข้าสู่ระบบ
+// 🧑‍🏫 ครู: หน้าเข้าสู่ระบบแยกต่างหาก
 // ==================================================================
 function refreshTeacher(u) {
   S.me = u;
   S.isAdmin = !!u && u.emailVerified === true;
-  $('#btn-admin-open').classList.toggle('hidden', !S.isAdmin);
-  $('#btn-teacher').textContent = S.isAdmin ? '🔓 ' + (u.displayName || u.email) + ' · เข้าแดชบอร์ด' : '🧑‍🏫 ครูเข้าระบบ / สมัคร';
+  $('#btn-teacher-splash').textContent = S.isAdmin
+    ? '🔓 ' + (u.displayName || u.email) + ' · เข้าแดชบอร์ด'
+    : '🧑‍🏫 แตะเพื่อเข้าสู่ระบบ / สมัคร';
 }
 if (db) onAuthStateChanged(auth, refreshTeacher);
-else {
-  S.isAdmin = true;
-  $('#btn-admin-open').classList.remove('hidden');
-  $('#btn-teacher').textContent = '🧑‍🏫 (โหมดทดสอบ)';
-}
+else { S.isAdmin = true; $('#btn-teacher-splash').textContent = '🧑‍🏫 (โหมดทดสอบ)'; }
+
+$('#btn-teacher-splash').addEventListener('click', () => {
+  audio();
+  if (S.isAdmin) return openAdmin();   // ล็อกอินอยู่แล้ว เข้าแดชบอร์ดเลย
+  show('s-teacher');
+  setAuthMode('login');
+});
+$('#t-back').addEventListener('click', () => show('s-splash'));
 
 let authMode = 'login';
-$('#btn-teacher').addEventListener('click', () => {
-  if (S.isAdmin) return openAdmin();
-  $('#teacher-auth').classList.toggle('hidden');
-});
 $('#tab-login').addEventListener('click', () => setAuthMode('login'));
 $('#tab-signup').addEventListener('click', () => setAuthMode('signup'));
 function setAuthMode(m) {
@@ -1084,11 +1160,11 @@ function setAuthMode(m) {
 $('#btn-auth-submit').addEventListener('click', async () => {
   if (!auth) return $('#auth-msg').textContent = 'โหมดทดสอบ ไม่ต้องสมัคร';
   const email = $('#t-email').value.trim(), pass = $('#t-pass').value;
-  const msg = t => $('#auth-msg').textContent = t;
+  const amsg = t => $('#auth-msg').textContent = t;
   try {
     if (authMode === 'signup') {
       const name = $('#t-name').value.trim();
-      if (!name) return msg('กรุณากรอกชื่อ-นามสกุลครู');
+      if (!name) return amsg('กรุณากรอกชื่อ-นามสกุลครู');
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       await updateProfile(cred.user, { displayName: name });
       await sendEmailVerification(cred.user);
@@ -1102,15 +1178,12 @@ $('#btn-auth-submit').addEventListener('click', async () => {
       if (!cred.user.emailVerified) {
         await sendEmailVerification(cred.user);
         await signOut(auth);
-        return msg('ยังไม่ได้ยืนยันอีเมล ระบบส่งลิงก์ยืนยันใหม่ให้แล้ว');
+        return amsg('ยังไม่ได้ยืนยันอีเมล ระบบส่งลิงก์ยืนยันใหม่ให้แล้ว');
       }
       refreshTeacher(cred.user);
-      msg('เข้าสู่ระบบสำเร็จ ✅');
-      await openAdmin();
+      await openAdmin();          // ล็อกอินสำเร็จ เข้าแดชบอร์ดทันที
     }
-  } catch (e) {
-    msg(errText(e.code));
-  }
+  } catch (e) { amsg(errText(e.code)); }
 });
 $('#btn-auth-reset').addEventListener('click', async () => {
   if (!auth) return;
@@ -1119,10 +1192,7 @@ $('#btn-auth-reset').addEventListener('click', async () => {
   await sendPasswordResetEmail(auth, email).catch(() => {});
   $('#auth-msg').textContent = 'ถ้าอีเมลนี้มีบัญชี ระบบส่งลิงก์ตั้งรหัสใหม่ให้แล้ว';
 });
-$('#btn-eye').addEventListener('click', () => {
-  const p = $('#t-pass');
-  p.type = p.type === 'password' ? 'text' : 'password';
-});
+$('#btn-eye').addEventListener('click', () => { const p = $('#t-pass'); p.type = p.type === 'password' ? 'text' : 'password'; });
 function errText(code) {
   return ({
     'auth/email-already-in-use': 'อีเมลนี้สมัครแล้ว ลองเข้าสู่ระบบ',
@@ -1135,13 +1205,11 @@ function errText(code) {
     'auth/network-request-failed': 'เชื่อมต่ออินเทอร์เน็ตไม่ได้'
   })[code] || 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
 }
-
-$('#btn-admin-open').addEventListener('click', openAdmin);
 $('#btn-admin-back').addEventListener('click', () => show('s-login'));
 $('#btn-signout').addEventListener('click', async () => {
   if (!await dialog({ title:'ออกจากระบบ?', okText:'ออกจากระบบ' })) return;
   if (auth) await signOut(auth);
-  S.isAdmin = false; show('s-login');
+  S.isAdmin = false; show('s-splash');
 });
 
 // ==================================================================
@@ -1185,7 +1253,10 @@ function setTab(name) {
   if (name === 'menus') renderMenus();
 }
 $$('.admin-tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
-$('#btn-rank-close').addEventListener('click', () => setTab('classes'));
+$('#btn-rank-expand').addEventListener('click', () => {
+  const on = $('#tab-rank').classList.toggle('rank-expanded');
+  $('#btn-rank-expand').textContent = on ? '✖ ย่อ' : '⛶ ขยาย';
+});
 
 function fillClassSelects() {
   const opts = S.classes.map(c => `<option value="${c.id}">${esc(c.classroom_name)}</option>`).join('');
@@ -1444,15 +1515,23 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#mo
 $('#btn-export').addEventListener('click', () => {
   const { scores, students } = dashRows();
   const head = ['เลขที่','ชื่อ-นามสกุล','จำนวนครั้ง','ยอดสูงสุด','แม่นการบวก(%)','แม่นการทอน(%)','เวลาเฉลี่ย(วินาที)'];
-  const lines = students.map(s => {
+  const rows = students.map(s => {
     const st = studentStats(scores.filter(x => x.student_id === s.id));
     return [s.no, s.name, st.played, st.best, st.add ?? '', st.chg ?? '', st.avgTime];
   });
-  const csv = '\uFEFF' + [head, ...lines].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv' }));
-  a.download = `scores_${$('#dash-class').selectedOptions[0]?.textContent || 'class'}.csv`;
-  a.click();
+  const detail = [
+    ['วันที่','เลขที่','ชื่อ-นามสกุล','ระดับ','ยอดขาย','บวกถูก','บวกผิด','ทอนถูก','ทอนผิด','เวลาที่ใช้(วินาที)','คอมโบสูงสุด'],
+    ...scores.map(x => [new Date(x.timestamp).toLocaleString('th-TH'), x.no, x.name, x.level, x.total_sales,
+      x.add_correct, x.add_wrong, x.change_correct, x.change_wrong, x.duration, x.max_combo])
+  ];
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet([head, ...rows]);
+  ws1['!cols'] = [{wch:8},{wch:24},{wch:12},{wch:12},{wch:14},{wch:14},{wch:16}];
+  const ws2 = XLSX.utils.aoa_to_sheet(detail);
+  XLSX.utils.book_append_sheet(wb, ws1, 'สรุปรายคน');
+  XLSX.utils.book_append_sheet(wb, ws2, 'รายละเอียดทุกครั้ง');
+  const cls = $('#dash-class').selectedOptions[0]?.textContent || 'class';
+  XLSX.writeFile(wb, `คะแนน_${cls}.xlsx`);
 });
 
 // ---------- อันดับ (ขยายเต็มหน้าจอ) ----------
