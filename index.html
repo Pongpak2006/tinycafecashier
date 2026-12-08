@@ -143,14 +143,8 @@ background-image:repeating-linear-gradient(45deg, rgba(217,56,47,.05) 0 14px, tr
 }
 #btn-teacher-splash { position:absolute; bottom:44px; left:50%; transform:translateX(-50%); }
 #s-splash { position:relative; }
-
-.credit-box { margin-top:12px; text-align:left; font-size:14px; background:#fff8ea; border-radius:16px; padding:10px 14px; }
-.credit-box summary { cursor:pointer; font-weight:700; font-family:'Prompt',sans-serif; color:var(--brown); }
-.credit-box ul { margin:8px 0 0; padding-left:18px; line-height:1.7; }
-.credit-box .advisor { margin-top:8px; font-weight:600; }
-
-.credit-box { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); width:min(90%,300px); margin:0; opacity:.6; font-size:12px; padding:4px 10px; box-shadow:none; background:transparent; }
-.credit-box summary { font-size:12px; font-weight:600; }
+  
+.credit-link { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); background:none; border:0; color:var(--brown); opacity:.6; font-size:12px; cursor:pointer; padding:6px 10px; }
 </style>
 </head>
 <body>
@@ -169,20 +163,9 @@ background-image:repeating-linear-gradient(45deg, rgba(217,56,47,.05) 0 14px, tr
     <div class="patience"><div id="splash-bar" class="patience-fill" style="width:0%;transition:width 2.2s linear"></div></div>
     <p class="text-sm mt-2 opacity-80">กำลังเตรียมร้าน...</p>
   </div>
-
-    <details class="credit-box" style="max-width:360px; width:90%;">
-    <summary>👥 ผู้จัดทำ (กดเพื่อดูรายชื่อ)</summary>
-    <ul>
-      <li>นายทู ไม่มีนามสกุล — รหัสนักศึกษา 6204009606</li>
-      <li>นางสาวตัสนีม ดือราแม — รหัสนักศึกษา 6604018496</li>
-      <li>นายพงศ์ภัค โชครักษ์ — รหัสนักศึกษา 6704001889 (ผู้พัฒนาเกม)</li>
-      <li>นายกิตติธัช สาระพันธ์ — รหัสนักศึกษา 6704014130</li>
-      <li>นางสาวปิรัชญา สุขเจริญ — รหัสนักศึกษา 6704017398</li>
-      <li>นางสาวปัญจภรณ์ ท่วมเพ็ชร — รหัสนักศึกษา 6804018791</li>
-    </ul>
-    <p class="advisor">เสนอ อาจารย์ประภาพร วิชญศาสตรา</p>
-  </details>
+  
   <button id="btn-teacher-splash" class="teacher-link">🧑‍🏫 เข้าสู่ระบบ / สมัครครู</button>
+  <button id="btn-credit" class="credit-link">👥 ผู้จัดทำ</button>
 </section>
 
   <section id="s-teacher" class="screen hidden">
@@ -213,6 +196,22 @@ background-image:repeating-linear-gradient(45deg, rgba(217,56,47,.05) 0 14px, tr
   </div>
 </section>
 
+  <section id="s-credit" class="screen hidden">
+  <div class="card w-full max-w-md p-5 md:p-8 space-y-3">
+    <div class="flex justify-between items-center">
+      <h2 class="text-2xl font-extrabold">👥 ผู้จัดทำ</h2>
+      <button id="c-back" class="chip">⬅ กลับ</button>
+    </div>
+    <p>นายทู ไม่มีนามสกุล · 6204009606</p>
+    <p>นางสาวตัสนีม ดือราแม · 6604018496</p>
+    <p>นายพงศ์ภัค โชครักษ์ · 6704001889 (ผู้พัฒนาเกม)</p>
+    <p>นายกิตติธัช สาระพันธ์ · 6704014130</p>
+    <p>นางสาวปิรัชญา สุขเจริญ · 6704017398</p>
+    <p>นางสาวปัญจภรณ์ ท่วมเพ็ชร · 6804018791</p>
+    <p class="font-semibold pt-2">เสนอ อาจารย์ประภาพร วิชญศาสตรา</p>
+  </div>
+</section>
+  
 <!-- ============ หน้าเข้าเล่น ============ -->
 <section id="s-login" class="screen hidden">
   <div class="card w-full max-w-md p-5 md:p-8 space-y-3">
@@ -1644,6 +1643,9 @@ $('#btn-add-menu').addEventListener('click', async () => {
   ['#inp-menu-name', '#inp-menu-price', '#inp-menu-emoji', '#inp-menu-img'].forEach(s => $(s).value = '');
   await loadAll(); renderMenus();
 });
+
+$('#btn-credit').addEventListener('click', () => show('s-credit'));
+$('#c-back').addEventListener('click', () => show('s-splash'));
 
 startSnow();
 show('s-splash');
