@@ -8,6 +8,7 @@
 <link rel="icon" href="https://i.postimg.cc/mk9vwq7T/th-n-khafe-khaech-che-yr-sawn-xyr-ank-wyte-yw.png" />
 <link rel="apple-touch-icon" href="https://i.postimg.cc/mk9vwq7T/th-n-khafe-khaech-che-yr-sawn-xyr-ank-wyte-yw.png" />
 <title>Tiny Café Cashier</title>
+<link rel="preload" as="image" href="https://i.postimg.cc/mk9vwq7T/th-n-khafe-khaech-che-yr-sawn-xyr-ank-wyte-yw.png" />
 <meta name="description" content="แคชเชียร์ร้านอาหารจิ๋ว เกมฝึกคิดเลขและทอนเงินสำหรับนักเรียนประถม ป.1–ป.3 โดยครู" />
 <meta property="og:title" content="Tiny Café Cashier" />
 <meta property="og:description" content="เกมฝึกคิดเลขและทอนเงินสำหรับนักเรียนประถม ป.1–ป.3" />
@@ -128,7 +129,6 @@
 
 :root { --coral:#d9382f; --coralDark:#9b1f1a; --brown:#4a2a18; --cream:#fdf5e6; }
 .chip.active { background:#2e7d32; box-shadow:0 4px 0 #1b5e20; }
-#s-login .card::before, #s-teacher .card::before { content:'🎄'; display:block; font-size:28px; }
 
 body.xmas-admin { background-color:#fdf5e6;
 background-image:repeating-linear-gradient(45deg, rgba(217,56,47,.05) 0 14px, transparent 14px 28px); }
@@ -136,6 +136,11 @@ background-image:repeating-linear-gradient(45deg, rgba(217,56,47,.05) 0 14px, tr
 #s-admin h1::before { content:'🎄 '; }
 
 .rank-expanded { position:fixed !important; inset:0; z-index:40; overflow:auto; border-radius:0; padding:20px; background:var(--cream); }
+
+.teacher-link {
+  background:none; border:0; box-shadow:none; color:var(--brown); opacity:.75;
+  font-size:15px; text-decoration:underline; text-underline-offset:4px; padding:10px; cursor:pointer;
+}
 </style>
 </head>
 <body>
@@ -147,7 +152,7 @@ background-image:repeating-linear-gradient(45deg, rgba(217,56,47,.05) 0 14px, tr
   <p class="text-lg opacity-80 mt-1">แคชเชียร์ร้านอาหารจิ๋ว</p>
   <div id="splash-start" class="mt-8">
     <button id="btn-splash" class="btn"> 🎮 แตะเพื่อเข้าเกม</button>
-    <button id="btn-teacher-splash" class="btn btn-sec mt-3 w-full max-w-xs">🧑‍🏫 แตะเพื่อเข้าสู่ระบบ / สมัคร</button>
+    <button id="btn-teacher-splash" class="teacher-link mt-2">🧑‍🏫 เข้าสู่ระบบ / สมัครครู</button>
   </div>
   <div id="splash-load" class="hidden w-64 mt-8">
     <div class="patience"><div id="splash-bar" class="patience-fill" style="width:0%;transition:width 2.2s linear"></div></div>
@@ -1614,6 +1619,9 @@ $('#btn-add-menu').addEventListener('click', async () => {
   ['#inp-menu-name', '#inp-menu-price', '#inp-menu-emoji', '#inp-menu-img'].forEach(s => $(s).value = '');
   await loadAll(); renderMenus();
 });
+
+startSnow();
+show('s-splash');
 
 // ---------- เริ่มต้น ----------
 (async function init() {
