@@ -573,7 +573,7 @@ const show = id => {
   $('#help-login').classList.toggle('hidden', id !== 's-login');
   $('#help-admin').classList.toggle('hidden', id !== 's-admin');
   if (!withHelp) $('#help-panel').classList.add('hidden');
-  document.body.classList.toggle('play-bg', id === 's-login' || id === 's-game' || id === 's-howto');
+  document.body.classList.toggle('play-bg', ['s-login','s-game','s-howto','s-teacher','s-credit'].includes(id));
   document.body.classList.toggle('xmas-admin', id === 's-admin');
 };
 
