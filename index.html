@@ -141,23 +141,28 @@ background-image:repeating-linear-gradient(45deg, rgba(217,56,47,.05) 0 14px, tr
   background:none; border:0; box-shadow:none; color:var(--brown); opacity:.75;
   font-size:15px; text-decoration:underline; text-underline-offset:4px; padding:10px; cursor:pointer;
 }
+#btn-teacher-splash { position:absolute; bottom:24px; left:50%; transform:translateX(-50%); }
+#s-splash { position:relative; }
 </style>
 </head>
 <body>
 
 <!-- ============ หน้าโลโก้ (Splash) ============ -->
-  <section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col">
+<section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col">
   <img src="assets/logo.webp" alt="Tiny Café Cashier" class="logo-pop w-40 h-40 md:w-56 md:h-56 object-contain mx-auto" />
   <h1 class="text-4xl md:text-5xl font-extrabold mt-2" style="letter-spacing:.5px">Tiny Café Cashier</h1>
   <p class="text-lg opacity-80 mt-1">แคชเชียร์ร้านอาหารจิ๋ว</p>
+
   <div id="splash-start" class="mt-8">
-    <button id="btn-splash" class="btn"> 🎮 แตะเพื่อเข้าเกม</button>
-    <button id="btn-teacher-splash" class="teacher-link mt-2">🧑‍🏫 เข้าสู่ระบบ / สมัครครู</button>
+    <button id="btn-splash" class="btn">🎮 แตะเพื่อเข้าเกม</button>
   </div>
+
   <div id="splash-load" class="hidden w-64 mt-8">
     <div class="patience"><div id="splash-bar" class="patience-fill" style="width:0%;transition:width 2.2s linear"></div></div>
     <p class="text-sm mt-2 opacity-80">กำลังเตรียมร้าน...</p>
   </div>
+
+  <button id="btn-teacher-splash" class="teacher-link">🧑‍🏫 เข้าสู่ระบบ / สมัครครู</button>
 </section>
 
   <section id="s-teacher" class="screen hidden">
@@ -783,7 +788,7 @@ function startSnow() {
   box.id = 'snow';
   for (let i = 0; i < 22; i++) {
     const s = document.createElement('span');
-    s.textContent = pick(['❄', '✦', '❅', '🎄']);
+    s.textContent = pick(['❄', '✦', '❅']);
     s.style.left = Math.random() * 100 + '%';
     s.style.fontSize = (10 + Math.random() * 14) + 'px';
     s.style.animationDuration = (7 + Math.random() * 9) + 's';
