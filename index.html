@@ -284,6 +284,7 @@ body.play-bg::after {
     <input id="live-name" placeholder="พิมพ์ชื่อหรือเลขที่" class="w-full rounded-2xl p-3 bg-white shadow-inner" />
     <div id="live-pick" class="grid grid-cols-2 gap-2 max-h-[50vh] overflow-auto"></div>
     <p id="live-join-msg" class="text-sm opacity-80"></p>
+<button id="live-next" class="btn w-full" disabled>ถัดไป ➜</button>
 <button id="live-exit" class="btn btn-sec w-full">⬅ ออก</button>
   </div>
 </section>
@@ -677,7 +678,6 @@ body.play-bg::after {
     <button id="help-fab" class="btn btn-sec px-4 py-2">📖 คู่มือ</button>
   </div>
 </div>
-
 <script type="module">
 // ==================================================================
 // ⚙️ ตั้งค่าตรงนี้
@@ -721,6 +721,7 @@ let LIVE_PENDING = null;
 const show = id => {
   $$('.screen').forEach(el => el.classList.add('hidden'));
   $('#' + id).classList.remove('hidden');
+  if (id !== 's-game') stopAmbient();
   const withHelp = id === 's-login' || id === 's-admin';
   $('#help').classList.toggle('hidden', !withHelp);
   $('#help-login').classList.toggle('hidden', id !== 's-login');
@@ -834,13 +835,34 @@ function tone(freq, dur = 0.12, type = 'sine', vol = 0.15, when = 0) {
   o.connect(g).connect(c.destination);
   o.start(c.currentTime + when); o.stop(c.currentTime + when + dur + 0.02);
 }
+// ช่วงเล่นไม่มีเสียงกดปุ่ม/เฉลยทั่วไป เหลือเสียงตอบถูก-ผิด และเสียงคลอเบาๆ
 const SFX = {
-  press: () => tone(520, 0.06, 'triangle', 0.12),
+  press: () => {},
+  tick:  () => tone(520, 0.06, 'triangle', 0.12),
   ok:    () => { tone(880, 0.12, 'sine', 0.2); tone(1320, 0.18, 'sine', 0.2, 0.1); },
   bad:   () => tone(180, 0.25, 'sawtooth', 0.12),
   cash:  () => { tone(1200, 0.08, 'square', 0.08); tone(1600, 0.12, 'square', 0.08, 0.08); },
-  win:   () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.2, i * 0.12))
+  win:   () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.2, i * 0.12)),
+  // เสียงฝั่งครู (ฟีลเกมแข่ง)
+  join:  () => { tone(660, 0.08, 'triangle', 0.15); tone(990, 0.12, 'triangle', 0.15, 0.08); },
+  start: () => [523, 659, 784].forEach((f, i) => tone(f, 0.18, 'square', 0.1, i * 0.1)),
+  coin:  () => { tone(1320, 0.08, 'square', 0.1); tone(1760, 0.14, 'square', 0.1, 0.07); },
+  swoosh:() => { tone(300, 0.25, 'sawtooth', 0.08); tone(900, 0.25, 'triangle', 0.08, 0.12); },
+  lead:  () => [660, 880, 1100, 1320].forEach((f, i) => tone(f, 0.15, 'triangle', 0.15, i * 0.08))
 };
+
+// เสียงคลอเบาๆ ระหว่างทำข้อ
+const AMB = [262, 330, 392, 330, 294, 349, 440, 349];
+let ambTimer = null, ambStep = 0;
+function startAmbient() {
+  if (ambTimer || !S.soundOn) return;
+  ambTimer = setInterval(() => {
+    if (!S.soundOn) return;
+    tone(AMB[ambStep++ % AMB.length], 1.6, 'sine', 0.02);
+  }, 900);
+}
+function stopAmbient() { clearInterval(ambTimer); ambTimer = null; }
+
 const MELODY = [659,659,659,0, 659,659,659,0, 659,784,523,587,659,0,0,0,
                 698,698,698,698, 698,659,659,659, 659,587,587,659, 587,784,0,0];
 const BASS = [131,131,165,165,147,147,196,196];
@@ -1026,22 +1048,42 @@ $('#stu-pick').addEventListener('click', e => {
   renderStudentPick();
 });
 
-// ---------- สร้างโจทย์อัตโนมัติจากเมนู ----------
+// ---------- สร้างโจทย์: บวกราคาเมนูทุกระดับ + ประมาณ 1 ใน 10 ข้อคืนเมนู 1 อย่าง ----------
 function makeRound(lv, cls = S.cls) {
   const c = LEVELS[lv], max = cls.maxTotal || c.max;
   const pool = S.menus.filter(m => m.classroom === cls.id && m.price > 0);
+  const minus = Math.random() < 0.1;
   const bad = t => t > max || t < c.min || (c.change && !c.bills.some(b => b > t));
-  let items, total, tries = 0;
-  do {
+  let best = null;
+  for (let tries = 0; tries < 300 && !best; tries++) {
     const n = rand(c.n[0], c.n[1]);
-    items = Array.from({ length: n }, () => pick(pool));
-    total = items.reduce((a, b) => a + b.price, 0);
-    tries++;
-  } while (bad(total) && tries < 300);
-  if (bad(total)) { items = [pick(pool)]; total = items[0].price; }
-  const bill = c.change ? c.bills.find(b => b > total) : null;
-  return { items, total, bill, change: bill ? bill - total : 0, cust: pick(CUSTOMERS) };
+    const items = Array.from({ length: n }, () => ({ ...pick(pool), gone: false }));
+    const sum = items.reduce((a, m) => a + m.price, 0);
+    let removed = null, total = sum;
+    if (minus && n >= 2) { removed = pick(items); removed.gone = true; total = sum - removed.price; }
+    if (!bad(total)) best = { items, sum, removed, total };
+    else items.forEach(m => m.gone = false);
+  }
+  if (!best) {
+    const it = { ...pick(pool), gone: false };
+    best = { items: [it], sum: it.price, removed: null, total: it.price };
+  }
+  const bill = c.change ? c.bills.find(b => b > best.total) : null;
+  return { ...best, bill: bill ?? null, change: bill ? bill - best.total : 0, cust: pick(CUSTOMERS) };
 }
+function promptFor(r, stage) {
+  if (stage === 'change') return 'ลูกค้าจ่ายมาแล้ว ทอนเท่าไร?';
+  return r.removed ? `ลูกค้าคืน${r.removed.name} เหลือยอดรวมกี่บาท?` : 'ลูกค้าต้องจ่ายทั้งหมดกี่บาท?';
+}
+function explainTotal(r) {
+  const base = `${r.items.map(m => m.price).join(' + ')} = ${r.sum}`;
+  return r.removed
+    ? `${base} แล้วคืน ${r.removed.price} → ${r.sum} − ${r.removed.price} = ${r.total} บาทนะ!`
+    : `${base} บาทนะ!`;
+}
+const orderHtml = items => items.map(m =>
+  `<div class="dish" style="${m.gone ? 'opacity:.5' : ''}">${dishIcon(m)}<span class="dish-name" style="${m.gone ? 'text-decoration:line-through' : ''}">${esc(m.name)}${m.gone ? ' (คืน)' : ''}</span><span class="price-tag">${m.price} ฿</span></div>`
+).join('');
 
 // ---------- เกมปกติ ----------
 async function startGame() {
@@ -1056,6 +1098,7 @@ async function startGame() {
   S.limitSec = (S.cls.minutes || 0) * 60;
   S.startedAt = Date.now();
   show('s-game');
+  startAmbient();
   $('#g-combo').style.visibility = '';
   $('#g-level').textContent = '⭐'.repeat(S.level) + ' ' + LEVELS[S.level].label;
   nextRound();
@@ -1089,11 +1132,9 @@ function nextRound() {
   $('#cust-face').textContent = S.round.cust.face;
   $('#cust-face').classList.remove('cust-enter'); void $('#cust-face').offsetWidth; $('#cust-face').classList.add('cust-enter');
   $('#cust-name').textContent = S.round.cust.name;
-  $('#order').innerHTML = S.round.items.map(m =>
-    `<div class="dish">${dishIcon(m)}<span class="dish-name">${esc(m.name)}</span><span class="price-tag">${m.price} ฿</span></div>`
-  ).join('');
+  $('#order').innerHTML = orderHtml(S.round.items);
   $('#bill-area').classList.add('hidden');
-  $('#prompt').textContent = 'ลูกค้าต้องจ่ายทั้งหมดกี่บาท?';
+  $('#prompt').textContent = promptFor(S.round, 'total');
   $('#g-round').textContent = `รอบ ${S.idx + 1}/${S.total}`;
   setMood('wait');
   updateDisplay(); updateHud();
@@ -1126,12 +1167,11 @@ function startPatience() {
 $('#pad').addEventListener('click', e => {
   const b = e.target.closest('[data-k]');
   if (!b) return;
-  if (LIVE?.game) { SFX.press(); return liveKey(b.dataset.k); }
+  if (LIVE?.game) return liveKey(b.dataset.k);
   if (S.locked) return;
   pressKey(b.dataset.k, b);
 });
 function pressKey(k, el) {
-  SFX.press();
   if (el) { el.classList.add('pressed'); setTimeout(() => el.classList.remove('pressed'), 90); }
   if (/^\d$/.test(k)) { if (S.input.length < 6) S.input += k; }
   else if (k === 'back') S.input = S.input.slice(0, -1);
@@ -1159,11 +1199,11 @@ function submit() {
   if (S.stage === 'total') {
     const ok = val === r.total;
     if (ok) { S.stats.add_correct++; S.stats.total_sales += r.total; } else S.stats.add_wrong++;
-    if (!ok) return answer(false, 'total', `${r.items.map(m => m.price).join(' + ')} = ${r.total} บาทนะ! สู้ๆ คนต่อไปกันเลย`);
+    if (!ok) return answer(false, 'total', explainTotal(r));
     if (!LEVELS[S.level].change) return answer(true, 'total');
     gainCombo(); setMood('happy');
     S.stage = 'change'; S.input = '';
-    $('#prompt').textContent = 'ลูกค้าจ่ายมาแล้ว ทอนเท่าไร?';
+    $('#prompt').textContent = promptFor(r, 'change');
     showBill(r.bill);
     updateDisplay(); startPatience();
     return;
@@ -1205,7 +1245,7 @@ function timeout() {
   S.combo = 0; updateHud(); SFX.bad(); setMood('confused');
   const r = S.round;
   const explain = S.stage === 'total'
-    ? `${r.items.map(m => m.price).join(' + ')} = ${r.total} บาทนะ!`
+    ? explainTotal(r)
     : `${r.bill} − ${r.total} = ${r.change} บาทนะ!`;
   showFeedback(false, '⏰ ลูกค้ารอนานไปหน่อย', explain);
 }
@@ -1219,7 +1259,7 @@ function showFeedback(ok, title, body) {
 $('#fb-next').addEventListener('click', () => {
   $('#feedback').classList.add('hidden');
   if (LIVE?.phase === 'done') { LIVE.phase = 'ranked'; return showLiveRank(); }
-    if (LIVE?.phase === 'ranked') {
+  if (LIVE?.phase === 'ranked') {
     LIVE.unsub?.forEach(f => f());
     LIVE = null;
     $('#fb-card').classList.remove('max-w-2xl');
@@ -1233,7 +1273,7 @@ $('#fb-next').addEventListener('click', () => {
 });
 
 async function endGame() {
-  stopClock(); clearInterval(S.timer);
+  stopClock(); clearInterval(S.timer); stopAmbient();
   const st = S.stats;
   const attempts = st.add_correct + st.add_wrong + st.change_correct + st.change_wrong;
   const correct = st.add_correct + st.change_correct;
@@ -1320,7 +1360,7 @@ $('#btn-start').addEventListener('click', async () => {
 
 function toggleSound() {
   S.soundOn = !S.soundOn;
-  if (!S.soundOn) stopMusic();
+  if (!S.soundOn) { stopMusic(); stopAmbient(); }
   ['#btn-sound-login', '#btn-sound-game'].forEach(id => $(id).textContent = S.soundOn ? '🔊' : '🔇');
 }
 $('#btn-sound-login').addEventListener('click', toggleSound);
@@ -1826,7 +1866,9 @@ const liveRef = code => doc(db, 'LiveGames', code);
 function liveQuestion(cls, lv) {
   const q = makeRound(lv, cls);
   return {
-    items: q.items.map(m => ({ name: m.name, price: m.price, emoji: m.emoji || '', img: m.img || '' })),
+    items: q.items.map(m => ({ name: m.name, price: m.price, emoji: m.emoji || '', img: m.img || '', gone: m.gone })),
+    sum: q.sum,
+    removed: q.removed ? { name: q.removed.name, price: q.removed.price } : null,
     total: q.total, bill: q.bill ?? 0, change: q.change ?? 0,
     mode: lv === 1 ? 'total' : 'change',
     answer: lv === 1 ? q.total : q.change,
@@ -1853,7 +1895,8 @@ async function createLiveGame() {
 
 function openLiveHost(code) {
   stopLiveHost();
-  liveHost = { code, game: null, players: [], answers: [], unsub: [], lastStatus: '' };
+  liveHost = { code, game: null, players: [], answers: [], unsub: [], lastStatus: '',
+               playersSeen: -1, correctSeen: 0, prevOrder: null };
   $('#lh-code').textContent = code;
   $('#lh-qr').innerHTML = '';
   new QRCode($('#lh-qr'), { text: `${location.origin}${location.pathname}?game=${code}`, width: 180, height: 180 });
@@ -1867,9 +1910,19 @@ function openLiveHost(code) {
   };
   liveHost.unsub.push(onSnapshot(liveRef(code), s => { liveHost.game = s.data(); renderLiveHost(); }));
   liveHost.unsub.push(onSnapshot(collection(db, 'LiveGames', code, 'players'), s => {
-    liveHost.players = s.docs.map(d => d.data()); renderLiveHost(); }));
+    const n = s.size;
+    if (liveHost.playersSeen >= 0 && n > liveHost.playersSeen) SFX.join();
+    liveHost.playersSeen = n;
+    liveHost.players = s.docs.map(d => d.data());
+    renderLiveHost();
+  }));
   liveHost.unsub.push(onSnapshot(collection(db, 'LiveGames', code, 'answers'), s => {
-    liveHost.answers = s.docs.map(d => d.data()); renderLiveHost(); }));
+    liveHost.answers = s.docs.map(d => d.data());
+    const c = liveHost.answers.filter(a => a.correct).length;
+    if (c > liveHost.correctSeen) SFX.coin();
+    liveHost.correctSeen = c;
+    renderLiveHost();
+  }));
 }
 function stopLiveHost() {
   if (!liveHost) return;
@@ -1895,6 +1948,11 @@ function renderLiveHost() {
   $('#lh-players').innerHTML = h.players.map(p =>
     `<li class="chip text-center">${esc(p.name)}</li>`).join('') || '<li class="opacity-70">รอนักเรียนสแกนคิวอาร์...</li>';
   const g = h.game;
+  if (h.lastStatus !== g.status) {
+    if (g.status === 'question') SFX.start();
+    if (g.status === 'done') SFX.win();
+    h.lastStatus = g.status;
+  }
   const label = { lobby:'รอผู้เล่นเข้าร่วม', question:'กำลังเล่น', done:'จบเกม' }[g.status];
   $('#lh-status').textContent = `${label} · ผู้เล่น ${h.players.length} คน`;
   const btn = $('#btn-live-main');
@@ -1914,6 +1972,12 @@ function renderLiveHost() {
 function renderLiveBoard(h, g) {
   const total = g.questions.length;
   const sorted = [...h.players].sort((a, b) => b.score - a.score || a.no - b.no);
+  const order = sorted.map(p => p.sid);
+  if (h.prevOrder && g.status !== 'lobby' && order.length) {
+    const moved = order.some((sid, i) => { const o = h.prevOrder.indexOf(sid); return o > -1 && i < o; });
+    if (moved) (order[0] !== h.prevOrder[0] ? SFX.lead : SFX.swoosh)();
+  }
+  h.prevOrder = order;
   const head = g.status === 'done'
     ? `<li class="list-none font-extrabold">🏁 สรุปเกม ระดับ ${g.level} · ${esc(g.className)}</li>` : '';
   $('#lh-board-full').innerHTML = head + (sorted.map((p, i) => {
@@ -1957,27 +2021,36 @@ async function startLiveJoin(code) {
   const snap = await getDoc(liveRef(code));
   if (!snap.exists()) return notice('ไม่พบเกมนี้', 'ลองสแกนคิวอาร์ใหม่ หรือถามครู');
   const g = snap.data();
-  LIVE = { code, cid: g.cid, game: null, sid: null, name: '', score: 0,
+  LIVE = { code, cid: g.cid, game: null, sid: null, name: '', score: 0, pick: null,
            qi: -1, phase: 'lobby', correctN: 0, qStart: 0, input: '',
-           timer: null, tmr: null, started: false };
+           timer: null, tmr: null, started: false, unsub: [] };
   $('#join-cls').textContent = `ห้อง ${g.className} · ระดับ ${g.level}`;
   show('s-join');
+  $('#live-name').value = '';
   renderLivePick();
+  setTimeout(() => $('#live-name').focus(), 100);
 }
 function renderLivePick() {
   const q = $('#live-name').value.trim().toLowerCase();
   const list = S.students.filter(s => s.classroom === LIVE.cid)
     .filter(s => !q || s.name.toLowerCase().includes(q) || String(s.no) === q)
     .sort((a, b) => a.no - b.no);
+  if (q && list.length === 1) LIVE.pick = list[0].id;
   $('#live-pick').innerHTML = list.map(s =>
-    `<button type="button" class="chip text-left" data-live-pick="${s.id}">${s.no}. ${esc(s.name)}</button>`).join('')
-    || '<p class="opacity-70 col-span-2">ไม่พบชื่อ</p>';
+    `<button type="button" class="chip text-left ${LIVE.pick === s.id ? 'active' : ''}" data-live-pick="${s.id}" style="font-family:'Sarabun',sans-serif;font-size:18px">${s.no}. ${esc(s.name)}</button>`
+  ).join('') || '<p class="opacity-70 col-span-2">ไม่พบชื่อ</p>';
+  $('#live-next').disabled = !LIVE.pick;
 }
-$('#live-name').addEventListener('input', renderLivePick);
+$('#live-name').addEventListener('input', () => { if (LIVE) { LIVE.pick = null; renderLivePick(); } });
 $('#live-pick').addEventListener('click', e => {
   const id = e.target.closest('[data-live-pick]')?.dataset.livePick;
-  if (id) joinLiveAs(id);
+  if (!id) return;
+  const s = S.students.find(x => x.id === id);
+  LIVE.pick = id;
+  $('#live-name').value = s.name;
+  renderLivePick();
 });
+$('#live-next').addEventListener('click', () => { if (LIVE?.pick) joinLiveAs(LIVE.pick); });
 
 async function joinLiveAs(sid) {
   const me = S.students.find(x => x.id === sid);
@@ -1990,7 +2063,6 @@ async function joinLiveAs(sid) {
   show('s-howto');
   $('#btn-howto-go').textContent = '⏳ รอครูกดเริ่มเกม';
   $('#btn-howto-go').disabled = true;
-  if (!LIVE.unsub) LIVE.unsub = [];
   if (!LIVE.unsub.length) LIVE.unsub.push(onSnapshot(liveRef(LIVE.code), s => {
     if (!s.exists()) return;
     LIVE.game = s.data();
@@ -2003,12 +2075,11 @@ async function runCountdown(waitUntil) {
   el.classList.remove('hidden');
   num.textContent = '…';
   const target = waitUntil && waitUntil > Date.now() - 60000 ? waitUntil : Date.now();
-  const wait = Math.max(0, target - Date.now());
-  await sleep(wait);
+  await sleep(Math.max(0, target - Date.now()));
   for (const n of [3, 2, 1]) {
     num.textContent = n;
     num.style.animation = 'none'; void num.offsetWidth; num.style.animation = '';
-    SFX.press();
+    SFX.tick();
     await sleep(1000);
   }
   el.classList.add('hidden');
@@ -2036,20 +2107,18 @@ function beginQuestion() {
   L.qStart = Date.now();
   const q = g.questions[L.qi];
   show('s-game');
+  startAmbient();
   $('#g-level').textContent = '⭐'.repeat(g.level) + ' ' + LEVELS[g.level].label;
   $('#g-score').textContent = '🪙 ' + fmt(L.score);
   $('#g-round').textContent = `ข้อ ${L.qi + 1}/${g.questions.length}`;
   $('#g-combo').style.visibility = 'hidden';
   $('#cust-face').textContent = q.cust.face;
   $('#cust-name').textContent = q.cust.name;
-  $('#order').innerHTML = q.items.map(m =>
-    `<div class="dish">${dishIcon(m)}<span class="dish-name">${esc(m.name)}</span><span class="price-tag">${m.price} ฿</span></div>`
-  ).join('');
+  $('#order').innerHTML = orderHtml(q.items);
   if (q.mode === 'change') showBill(q.bill);
   else $('#bill-area').classList.add('hidden');
   $('#display').textContent = '—';
-  $('#prompt').textContent = q.mode === 'change'
-    ? 'ลูกค้าจ่ายมาแล้ว ทอนเท่าไร?' : 'ลูกค้าต้องจ่ายทั้งหมดกี่บาท?';
+  $('#prompt').textContent = promptFor({ removed: q.removed }, q.mode === 'change' ? 'change' : 'total');
   clearTimeout(L.tmr);
   L.tmr = setTimeout(() => endQuestion(false, null, 0, g.limit * 1000), g.limit * 1000);
   startLiveClock();
@@ -2101,6 +2170,7 @@ async function finishGame() {
   L.phase = 'done';
   clearInterval(L.timer);
   clearTimeout(L.tmr);
+  stopAmbient();
   $('#g-clock').classList.add('hidden');
   setDoc(doc(db, 'LiveGames', L.code, 'players', L.sid),
     { done: true, score: L.score, correct: L.correctN }, { merge: true }).catch(console.error);
@@ -2145,7 +2215,7 @@ function renderLiveStudent() {
     }
     return;
   }
-    if (!L.started) {
+  if (!L.started) {
     if (g.status !== 'question') return;
     L.started = true;
     L.phase = 'countdown';
@@ -2169,7 +2239,6 @@ const LIVE_CODE = new URLSearchParams(location.search).get('game');
   if (LIVE_CODE && db) LIVE_PENDING = LIVE_CODE;
   show('s-splash');
 })();
-</script>
 </script>
 </body>
 </html>
