@@ -1080,7 +1080,7 @@ $('#stu-pick').addEventListener('click', e => {
 function makeRound(lv, cls = S.cls) {
   const c = LEVELS[lv], max = Math.min(1000, cls.maxTotal || c.max);
   const pool = S.menus.filter(m => m.classroom === cls.id && m.price > 0);
-  const minus = Math.random() < (lv === 3 ? 0.1 : 0.2) && Math.random() < 1;
+  const minus = Math.random() < 0.1;
   const bad = t => t > max || t < c.min || (c.change && !c.bills.some(b => b > t));
   let best = null;
   for (let tries = 0; tries < 300 && !best; tries++) {
