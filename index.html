@@ -21,6 +21,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&family=Sarabun:wght@400;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
@@ -44,7 +45,10 @@
   .chip.active { background:#3ecf9b; color:#fff; box-shadow:0 4px 0 #228c69; }
 
   .key { background:linear-gradient(#ffffff,#ffe9c7); border-radius:18px; box-shadow:0 6px 0 #e0a46b, 0 8px 12px rgba(0,0,0,.12);
-    font-size:clamp(22px,4vh,38px); font-weight:800; color:var(--brown); min-height:40px; height:min(12vh,88px); transition:transform .07s, box-shadow .07s; }
+  @media (max-width:640px) and (orientation:portrait) {
+  #pad { gap:6px; }
+  .key { height:min(9vh,62px); font-size:clamp(20px,3.2vh,28px); }
+  }
   .key:active, .key.pressed { transform:translateY(4px); box-shadow:0 2px 0 #e0a46b; }
   .key-ok { background:linear-gradient(#7ff0bd,#3ecf9b); color:#fff; box-shadow:0 6px 0 #228c69, 0 8px 12px rgba(0,0,0,.12); }
   .key-ok:active { box-shadow:0 2px 0 #228c69; }
@@ -217,6 +221,8 @@ body.play-bg::after {
 #countdown.hidden { display:none !important; }
 
 #countdown { z-index:999 !important; }
+.spinner { width:28px; height:28px; border:4px solid #f3dcc0; border-top-color:var(--coral); border-radius:50%; animation:spin .9s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
 
 #s-live { align-items:stretch; justify-content:flex-start; padding:0; }
 #s-live > .card { max-width:none; width:100%; min-height:100%; margin:0; border-radius:0; box-shadow:none; padding:12px 16px; display:flex; flex-direction:column; gap:10px; }
@@ -241,6 +247,7 @@ body.play-bg::after {
   <div id="splash-load" class="hidden w-64 mt-8">
     <div class="patience"><div id="splash-bar" class="patience-fill" style="width:0%;transition:width 2.2s linear"></div></div>
     <p class="text-sm mt-2 opacity-80">กำลังเตรียมร้าน...</p>
+    <div class="spinner mx-auto mt-3"></div>
   </div>
   
   <button id="btn-teacher-splash" class="teacher-link">🧑‍🏫 เข้าสู่ระบบ / สมัครครู</button>
@@ -446,6 +453,7 @@ body.play-bg::after {
       <ol id="res-top" class="space-y-1 list-decimal list-inside"></ol>
     </div>
     <p id="res-save" class="text-sm opacity-70"></p>
+    <button id="btn-save-img" class="btn btn-sec w-full">📸 บันทึกภาพผลการเล่น</button>
     <button id="btn-again" class="btn w-full">🔁 เล่นอีกรอบ</button>
     <button id="btn-logout-result" class="btn btn-sec w-full">👋 กลับหน้าเลือกชื่อ</button>
   </div>
@@ -1009,11 +1017,17 @@ function startSnow() {
 // ---------- หน้าโลโก้ ----------
 const dataReady = loadAll().catch(e => { console.error(e); return msgLogin('โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'); });
 $('#btn-splash').addEventListener('click', async () => {
-  audio(); startMusic();
+  audio();
   $('#splash-start').classList.add('hidden');
   $('#splash-load').classList.remove('hidden');
   requestAnimationFrame(() => $('#splash-bar').style.width = '100%');
-  await Promise.all([dataReady, sleep(2300)]);
+  const splashTimeout = sleep(8000).then(() => 'timeout');
+  const splashResult = await Promise.race([dataReady.then(() => 'ok'), splashTimeout]);
+  if (splashResult === 'timeout') {
+    $('#splash-load p').textContent = 'สัญญาณช้า กำลังลองใหม่...';
+    await dataReady;
+  }
+  await sleep(2300);
   if (isDemo) msgLogin('🧪 โหมดทดสอบ: ยังไม่ได้ตั้งค่า Firebase ข้อมูลจำลองใช้งานได้');
   if (LIVE_PENDING) { const c = LIVE_PENDING; LIVE_PENDING = null; return startLiveJoin(c); }
   show('s-login');
@@ -1066,7 +1080,7 @@ $('#stu-pick').addEventListener('click', e => {
 function makeRound(lv, cls = S.cls) {
   const c = LEVELS[lv], max = Math.min(1000, cls.maxTotal || c.max);
   const pool = S.menus.filter(m => m.classroom === cls.id && m.price > 0);
-  const minus = Math.random() < (lv === 3 ? 0.1 : 0.2);
+  const minus = Math.random() < (lv === 3 ? 0.1 : 0.2) && Math.random() < 1;
   const bad = t => t > max || t < c.min || (c.change && !c.bills.some(b => b > t));
   let best = null;
   for (let tries = 0; tries < 300 && !best; tries++) {
@@ -1331,11 +1345,31 @@ async function endGame() {
 const stat = (k, v) => `<div class="card p-2" style="box-shadow:none;background:#fff8ea"><div class="text-xs opacity-70">${k}</div><div class="text-lg font-bold">${v}</div></div>`;
 
 $('#btn-again').addEventListener('click', () => startGame());
+$('#btn-save-img').addEventListener('click', async () => {
+  const card = $('#s-result .card');
+  const stamp = document.createElement('div');
+  stamp.className = 'text-sm opacity-70 mt-2';
+  stamp.textContent = `${S.stu?.name || ''} · ${S.cls?.classroom_name || ''} · ${new Date().toLocaleString('th-TH')}`;
+  card.appendChild(stamp);
+  const canvas = await html2canvas(card, { backgroundColor: '#fffdf7', scale: 2 });
+  stamp.remove();
+  const a = document.createElement('a');
+  a.download = `ผลเล่น_${S.stu?.name || 'student'}_${Date.now()}.png`;
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+});
 $('#btn-logout-result').addEventListener('click', () => show('s-login'));
 $('#btn-quit').addEventListener('click', async () => {
   if (LIVE?.game) { location.href = location.pathname; return; }
+  const elapsed = (Date.now() - S.startedAt) / 1000;
+  if (elapsed <= 30) {
+    stopClock(); clearInterval(S.timer); stopAmbient();
+    show('s-login');
+    msgLogin('⚠️ ออกระหว่างเล่นภายใน 30 วินาที คะแนนรอบนี้ไม่ถูกบันทึก ถ้าต้องการเล่นให้กดเริ่มใหม่ได้เลย');
+    return;
+  }
   if (await dialog({ title:'ออกจากร้านตอนนี้?', text:'คะแนนรอบนี้จะไม่ถูกบันทึก', okText:'ออกจากร้าน', danger:true })) {
-    stopClock(); clearInterval(S.timer); show('s-login');
+    stopClock(); clearInterval(S.timer); stopAmbient(); show('s-login');
   }
 });
 
