@@ -246,45 +246,60 @@ body.play-bg::after {
 #live-pad { max-width:520px; width:100%; margin:0 auto; }
 #live-display { font-size:clamp(28px,6vh,48px); }
 
-/* ========== ระบบธีม (เปลี่ยนสีและของตกแต่งอัตโนมัติตาม ACTIVE_THEME) ========== */
+/* ========== ระบบธีม (คลุมหน้าหลัก แอดมิน อันดับ และเกมสด) ========== */
 :root, [data-theme="default"] {
   --coral:#ff7f61; --coralDark:#c9513a; --brown:#6b4423; --cream:#fff4e0;
   --accent:#3ecf9b; --accentDark:#228c69; --theme-icon:'☕ ';
+  --board-bg:linear-gradient(135deg, #1f4fa8, #0f2c6b);
+  --stripe:rgba(255,127,97,.05);
 }
 [data-theme="christmas"] {
   --coral:#d9382f; --coralDark:#9b1f1a; --brown:#4a2a18; --cream:#fdf5e6;
   --accent:#2e7d32; --accentDark:#1b5e20; --theme-icon:'🎄 ';
+  --board-bg:linear-gradient(135deg, #b91c1c 0%, #7f1d1d 45%, #14532d 100%);
+  --stripe:rgba(217,56,47,.05);
 }
 [data-theme="newyear"] {
   --coral:#e85d04; --coralDark:#9d0208; --brown:#3d2c2e; --cream:#fff8e7;
   --accent:#1d4ed8; --accentDark:#1e3a8a; --theme-icon:'🎉 ';
+  --board-bg:linear-gradient(135deg, #c2410c, #1e3a8a);
+  --stripe:rgba(232,93,4,.05);
 }
 [data-theme="songkran"] {
   --coral:#0284c7; --coralDark:#0369a1; --brown:#1e3a5f; --cream:#f0f9ff;
   --accent:#0d9488; --accentDark:#115e59; --theme-icon:'💦 ';
+  --board-bg:linear-gradient(135deg, #0369a1, #0f766e);
+  --stripe:rgba(2,132,199,.05);
 }
 
 .chip.active { background:var(--accent); box-shadow:0 4px 0 var(--accentDark); }
-#s-admin .card { border-top:6px solid var(--accent); }
-#s-admin h1::before { content:var(--theme-icon); }
+body.xmas-admin {
+  background-color:var(--cream);
+  background-image:repeating-linear-gradient(45deg, var(--stripe) 0 14px, transparent 14px 28px);
+}
+#s-admin .card, #s-hostlive .card { border-top:6px solid var(--accent); }
+#s-admin h1::before, #s-join h2::before { content:var(--theme-icon); }
+#tab-rank, #lh-top { background:var(--board-bg) !important; }
 
 /* ตกแต่งพิเศษเฉพาะธีมคริสต์มาส */
 [data-theme="christmas"] #s-login .card,
 [data-theme="christmas"] #s-howto .card,
-[data-theme="christmas"] #s-result .card {
+[data-theme="christmas"] #s-result .card,
+[data-theme="christmas"] #s-join .card,
+[data-theme="christmas"] #s-teacher .card {
   border-top: 8px solid transparent;
   background:
     linear-gradient(#fffdf7, #fffdf7) padding-box,
     repeating-linear-gradient(-45deg, #d9382f 0 12px, #fffdf7 12px 24px, #2e7d32 24px 36px, #fffdf7 36px 48px) border-box;
 }
-.theme-badge {
-  display:inline-flex; align-items:center; gap:6px;
-  padding:4px 14px; border-radius:999px; font-size:13px; font-weight:700;
-  background:linear-gradient(90deg, #d9382f, #2e7d32); color:#fff;
-  box-shadow:0 3px 8px rgba(0,0,0,.15);
+[data-theme="christmas"] #lh-top {
+  border: 3px solid #ffe27a;
+  box-shadow: 0 8px 20px rgba(127,29,29,.25);
 }
-[data-theme="newyear"] .theme-badge { background:linear-gradient(90deg, #e85d04, #1d4ed8); }
-[data-theme="songkran"] .theme-badge { background:linear-gradient(90deg, #0284c7, #0d9488); }
+[data-theme="christmas"] #s-hostlive {
+  background-color: var(--cream);
+  background-image: repeating-linear-gradient(45deg, rgba(46,125,50,.04) 0 14px, transparent 14px 28px);
+}
 
 /* ไฟประดับด้านบนหน้าจอ (ไม่บังการกด) */
 #theme-lights {
@@ -307,7 +322,6 @@ body.play-bg::after {
 
 <!-- ============ หน้าโลโก้ (Splash) ============ -->
 <section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col">
-  <div id="splash-badge" class="hidden theme-badge mb-2"></div>
   <img src="assets/logo.webp" alt="Tiny Café Cashier" class="logo-pop w-40 h-40 md:w-56 md:h-56 object-contain mx-auto" />
   <h1 class="text-4xl md:text-5xl font-extrabold mt-2" style="letter-spacing:.5px">Tiny Café Cashier</h1>
   <p class="text-lg opacity-80 mt-1">แคชเชียร์ร้านอาหารจิ๋ว</p>
@@ -1200,13 +1214,6 @@ async function newClassCode() {
 
 function applyTheme() {
   document.documentElement.dataset.theme = ACTIVE_THEME;
-
-  // ป้ายเทศกาลหน้าแรก
-  const badge = $('#splash-badge');
-  if (badge) {
-    badge.textContent = THEME.badge || '';
-    badge.classList.toggle('hidden', !THEME.badge);
-  }
 
   // ข้อความปุ่มและไอคอนตามธีม
   if ($('#howto-icons')) $('#howto-icons').textContent = THEME.howtoIcons;
