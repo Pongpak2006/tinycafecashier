@@ -362,6 +362,7 @@ body.play-bg::after {
     </div>
 
     <button id="btn-start" class="btn w-full">🚪 เปิดร้านเลย!</button>
+    <button id="btn-trial" class="btn btn-sec w-full">🧪 ทดลองเล่น (ไม่ต้องใส่รหัสห้อง)</button>
 
     <p id="login-msg" class="text-sm opacity-70 text-center"></p>
   </div>
@@ -830,7 +831,7 @@ const S = {
   stats: { total_sales:0, add_correct:0, add_wrong:0, change_correct:0, change_wrong:0 },
   timer: null, patience: 1,
   clock: null, startedAt: 0, limitSec: 0, timeUp: false,
-  me: null, isAdmin: false, soundOn: true,
+  me: null, isAdmin: false, soundOn: true, trial: false,
   reduce: matchMedia('(prefers-reduced-motion: reduce)').matches
 };
 const LEVELS = {
@@ -1331,13 +1332,16 @@ async function endGame() {
     duration, timeup: S.timeUp, time_limit: S.limitSec,
     timestamp: new Date().toISOString()
   };
-  $('#res-save').textContent = 'กำลังบันทึกคะแนน...';
+    $('#res-save').textContent = 'กำลังบันทึกคะแนน...';
   try {
+    if (S.trial) { $('#res-save').textContent = '🧪 โหมดทดลองเล่น ไม่บันทึกคะแนน'; throw 'trial'; }
     await putDoc('Scores', 'r' + Date.now() + rand(100, 999), rec, false);
     $('#res-save').textContent = '✅ บันทึกคะแนนแล้ว';
-  } catch (err) {
-    console.error(err);
-    $('#res-save').textContent = '⚠️ บันทึกไม่สำเร็จ ลองเชื่อมต่ออินเทอร์เน็ตแล้วเล่นใหม่';
+    } catch (err) {
+    if (err !== 'trial') {
+      console.error(err);
+      $('#res-save').textContent = '⚠️ บันทึกไม่สำเร็จ ลองเชื่อมต่ออินเทอร์เน็ตแล้วเล่นใหม่';
+    }
   }
   const all = await fetchScores(S.cls.id).catch(() => []);
   const top = [...all].sort((a, b) => b.total_sales - a.total_sales).slice(0, 5);
@@ -1393,6 +1397,7 @@ $('#btn-start').addEventListener('click', async () => {
   if (!S.cls) return msgLogin('กรุณากรอกรหัสห้องและกดตรวจรหัสก่อนนะ');
   if (!S.stu) return msgLogin('กรุณาแตะชื่อของหนู/ผมในรายการก่อนนะ');
   if (!S.menus.some(m => m.classroom === S.cls.id)) return msgLogin('ห้องนี้ยังไม่มีเมนู ให้ครูเปิดแดชบอร์ดก่อนนะ');
+  S.trial = false;
   starting = true;
   try {
     const max = S.cls.maxPlays ?? 1;
@@ -1408,6 +1413,20 @@ $('#btn-start').addEventListener('click', async () => {
   } finally {
     starting = false;
   }
+});
+
+$('#btn-trial').addEventListener('click', () => {
+  const name = $('#inp-stu-search').value.trim();
+  if (!name) return msgLogin('พิมพ์ชื่อของหนู/ผมในช่องค้นหาก่อนนะ');
+  if (!DEMO.Menus.length) return msgLogin('ยังไม่มีเมนูทดลอง');
+  S.trial = true;
+  S.cls = { id: 'trial', classroom_name: 'ทดลองเล่น', level: 1, minutes: 0,
+            questionCount: 8, bankSize: 15, maxPlays: 0, maxTotal: 1000 };
+  S.stu = { id: 'trial_' + Date.now(), classroom: 'trial', no: 0, name };
+  S.menus = [...S.menus.filter(m => m.classroom !== 'trial'),
+    ...DEMO.Menus.map(m => ({ ...m, id: 'trial_' + m.id, classroom: 'trial' }))];
+  msgLogin('');
+  openHowto();
 });
 
 function toggleSound() {
@@ -1916,7 +1935,7 @@ const newLiveCode = () => String(rand(100000, 999999));
 const liveRef = code => doc(db, 'LiveGames', code);
 
 function liveQuestion(cls, lv) {
-  const q = makeRound(lv, cls);
+  const q = liveAddOnly(cls, lv);
   return {
     items: q.items.map(m => ({ name: m.name, price: m.price, emoji: m.emoji || '', img: m.img || '', gone: m.gone })),
     sum: q.sum,
@@ -1926,6 +1945,26 @@ function liveQuestion(cls, lv) {
     answer: lv === 1 ? q.total : q.change,
     cust: q.cust
   };
+}
+
+function liveAddOnly(cls, lv) {
+  const c = LEVELS[lv], max = Math.min(1000, cls.maxTotal || c.max);
+  const pool = S.menus.filter(m => m.classroom === cls.id && m.price > 0);
+  const withMinus = Math.random() < 0.1;
+  for (let tries = 0; tries < 300; tries++) {
+    const n = rand(c.n[0], c.n[1]);
+    const items = Array.from({ length: n }, () => ({ ...pick(pool), gone: false }));
+    const sum = items.reduce((a, m) => a + m.price, 0);
+    let removed = null, total = sum;
+    if (withMinus && n >= 2) {
+      removed = pick(items); removed.gone = true; total = sum - removed.price;
+    }
+    const bill = c.change ? c.bills.find(b => b > total) : null;
+    const ok = total <= max && total >= c.min && (!c.change || bill);
+    if (ok) return { items, sum, removed, total, bill: bill ?? null, change: bill ? bill - total : 0, cust: pick(CUSTOMERS) };
+  }
+  const it = { ...pick(pool), gone: false };
+  return { items: [it], sum: it.price, removed: null, total: it.price, bill: null, change: 0, cust: pick(CUSTOMERS) };
 }
 
 async function createLiveGame() {
@@ -2080,11 +2119,6 @@ async function startLiveJoin(code) {
   show('s-join');
   $('#live-name').value = '';
   renderLivePick();
-    LIVE.unsub.push(onSnapshot(liveRef(code), s => {
-    if (!s.exists()) return;
-    LIVE.game = s.data();
-    renderLiveStudent();
-  }));
   setTimeout(() => $('#live-name').focus(), 100);
 }
 function renderLivePick() {
@@ -2110,13 +2144,19 @@ $('#live-pick').addEventListener('click', e => {
 $('#live-next').addEventListener('click', () => { if (LIVE?.pick) joinLiveAs(LIVE.pick); });
 
 async function joinLiveAs(sid) {
+  if (LIVE.unsub.length) LIVE.unsub.forEach(f => f()), LIVE.unsub = [];
   const me = S.students.find(x => x.id === sid);
   LIVE.sid = me.id; LIVE.name = me.name;
   const pref = doc(db, 'LiveGames', LIVE.code, 'players', me.id);
   const ex = await getDoc(pref);
   if (ex.exists()) LIVE.score = ex.data().score || 0;
   else await setDoc(pref, { sid: me.id, name: me.name, no: me.no, score: 0 });
-  try { await syncClock(); } catch (e) { console.error(e); LIVE.offset = 0; }
+    try { await syncClock(); } catch (e) { console.error(e); LIVE.offset = 0; }
+  LIVE.unsub.push(onSnapshot(liveRef(LIVE.code), s => {
+    if (!s.exists()) return;
+    LIVE.game = s.data();
+    renderLiveStudent();
+  }));
   $('#howto-level').textContent = RULES[LIVE.level] || '';
   show('s-howto');
   $('#btn-howto-go').textContent = '⏳ รอครูกดเริ่มเกม';
@@ -2273,15 +2313,15 @@ async function showLiveRank() {
 function renderLiveStudent() {
   const L = LIVE, g = L?.game;
   if (!g) return;
-  if (g.status === 'lobby') {
-    if (!L.started) {
+    if (g.status === 'lobby') {
+    if (!L.started && L.sid) {
       $('#howto-level').textContent = RULES[g.level] + '\n\n👋 ' + L.name;
       if ($('#s-howto').classList.contains('hidden')) show('s-howto');
     }
     return;
   }
- if (!L.started) {
-    if (g.status !== 'question' || !g.startAt) return;
+  if (!L.started) {
+    if (!L.sid || g.status !== 'question' || !g.startAt) return;
     L.started = true;
     L.phase = 'countdown';
     runCountdown(g.startAt).then(beginQuestion);
