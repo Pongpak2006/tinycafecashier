@@ -2171,15 +2171,36 @@ async function startLiveJoin(code) {
   renderLivePick();
   setTimeout(() => $('#live-name').focus(), 100);
 }
+const stripPrefix = s => String(s || '').trim()
+  .replace(/^(เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.|นางสาว|น\.ส\.|นาย|นาง)\s*/i, '').trim();
+
 function renderLivePick() {
-  const q = $('#live-name').value.trim().toLowerCase();
-  const list = S.students.filter(s => s.classroom === LIVE.cid)
-    .filter(s => !q || s.name.toLowerCase().includes(q) || String(s.no) === q)
-    .sort((a, b) => a.no - b.no);
-  if (q && list.length === 1) LIVE.pick = list[0].id;
+  const raw = $('#live-name').value.trim();
+  const isNum = /^\d+$/.test(raw);
+  const q = stripPrefix(raw).toLowerCase();
+  const all = S.students.filter(s => s.classroom === LIVE.cid).sort((a, b) => a.no - b.no);
+
+  let list = [];
+  if (isNum) {
+    list = all.filter(s => String(s.no) === raw);
+  } else if (q.length >= 5) {
+    list = all.filter(s => stripPrefix(s.name).toLowerCase().includes(q));
+  } else if (q.length >= 2) {
+    // เผื่อคนชื่อจริงสั้นกว่า 5 ตัวอักษร เช่น แพร, บีม (ต้องพิมพ์ตรงชื่อจริงเป๊ะๆ)
+    list = all.filter(s => stripPrefix(s.name).split(/\s+/)[0].toLowerCase() === q);
+  }
+
+  if (!list.length) {
+    $('#live-pick').innerHTML = (isNum || q.length >= 5)
+      ? '<p class="opacity-70 col-span-2">ไม่พบชื่อ</p>'
+      : '';
+    $('#live-next').disabled = !LIVE.pick;
+    return;
+  }
+
   $('#live-pick').innerHTML = list.map(s =>
     `<button type="button" class="chip text-left ${LIVE.pick === s.id ? 'active' : ''}" data-live-pick="${s.id}" style="font-family:'Sarabun',sans-serif;font-size:18px">${s.no}. ${esc(s.name)}</button>`
-  ).join('') || '<p class="opacity-70 col-span-2">ไม่พบชื่อ</p>';
+  ).join('');
   $('#live-next').disabled = !LIVE.pick;
 }
 $('#live-name').addEventListener('input', () => { if (LIVE) { LIVE.pick = null; renderLivePick(); } });
@@ -2206,6 +2227,17 @@ async function joinLiveAs(sid) {
     const pref = doc(db, 'LiveGames', LIVE.code, 'players', me.id);
     const ex = await getDoc(pref);
     if (ex.exists()) {
+      const ok = await dialog({
+        title: '⚠️ ชื่อนี้เข้าห้องไปแล้ว',
+        text: `"${me.name}" อยู่ในห้องแล้ว\nถ้าไม่ใช่ชื่อตัวเอง กดยกเลิกแล้วพิมพ์ใหม่นะ\n(ถ้าเครื่องเดิมหลุดแล้วเข้าใหม่ กดเข้าต่อได้)`,
+        okText: 'เข้าต่อด้วยชื่อนี้',
+        danger: true
+      });
+      if (!ok) {
+        LIVE.pick = null;
+        renderLivePick();
+        return;
+      }
       LIVE.score = ex.data().score || 0;
       LIVE.correctN = ex.data().correct || 0;
     } else {
