@@ -245,12 +245,69 @@ body.play-bg::after {
 #live-play { flex:1; display:flex; flex-direction:column; gap:10px; }
 #live-pad { max-width:520px; width:100%; margin:0 auto; }
 #live-display { font-size:clamp(28px,6vh,48px); }
+
+/* ========== ระบบธีม (เปลี่ยนสีและของตกแต่งอัตโนมัติตาม ACTIVE_THEME) ========== */
+:root, [data-theme="default"] {
+  --coral:#ff7f61; --coralDark:#c9513a; --brown:#6b4423; --cream:#fff4e0;
+  --accent:#3ecf9b; --accentDark:#228c69; --theme-icon:'☕ ';
+}
+[data-theme="christmas"] {
+  --coral:#d9382f; --coralDark:#9b1f1a; --brown:#4a2a18; --cream:#fdf5e6;
+  --accent:#2e7d32; --accentDark:#1b5e20; --theme-icon:'🎄 ';
+}
+[data-theme="newyear"] {
+  --coral:#e85d04; --coralDark:#9d0208; --brown:#3d2c2e; --cream:#fff8e7;
+  --accent:#1d4ed8; --accentDark:#1e3a8a; --theme-icon:'🎉 ';
+}
+[data-theme="songkran"] {
+  --coral:#0284c7; --coralDark:#0369a1; --brown:#1e3a5f; --cream:#f0f9ff;
+  --accent:#0d9488; --accentDark:#115e59; --theme-icon:'💦 ';
+}
+
+.chip.active { background:var(--accent); box-shadow:0 4px 0 var(--accentDark); }
+#s-admin .card { border-top:6px solid var(--accent); }
+#s-admin h1::before { content:var(--theme-icon); }
+
+/* ตกแต่งพิเศษเฉพาะธีมคริสต์มาส */
+[data-theme="christmas"] #s-login .card,
+[data-theme="christmas"] #s-howto .card,
+[data-theme="christmas"] #s-result .card {
+  border-top: 8px solid transparent;
+  background:
+    linear-gradient(#fffdf7, #fffdf7) padding-box,
+    repeating-linear-gradient(-45deg, #d9382f 0 12px, #fffdf7 12px 24px, #2e7d32 24px 36px, #fffdf7 36px 48px) border-box;
+}
+.theme-badge {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:4px 14px; border-radius:999px; font-size:13px; font-weight:700;
+  background:linear-gradient(90deg, #d9382f, #2e7d32); color:#fff;
+  box-shadow:0 3px 8px rgba(0,0,0,.15);
+}
+[data-theme="newyear"] .theme-badge { background:linear-gradient(90deg, #e85d04, #1d4ed8); }
+[data-theme="songkran"] .theme-badge { background:linear-gradient(90deg, #0284c7, #0d9488); }
+
+/* ไฟประดับด้านบนหน้าจอ (ไม่บังการกด) */
+#theme-lights {
+  position:fixed; top:0; left:0; right:0; height:22px; z-index:88;
+  pointer-events:none; display:flex; justify-content:space-around; align-items:flex-start;
+  overflow:hidden;
+}
+#theme-lights i {
+  width:10px; height:14px; border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;
+  margin-top:-2px; animation:bulbGlow 1.6s ease-in-out infinite alternate;
+}
+#theme-lights i:nth-child(4n+1) { background:#ff4d4d; box-shadow:0 2px 8px #ff4d4d; }
+#theme-lights i:nth-child(4n+2) { background:#ffd60a; box-shadow:0 2px 8px #ffd60a; animation-delay:.4s; }
+#theme-lights i:nth-child(4n+3) { background:#4ade80; box-shadow:0 2px 8px #4ade80; animation-delay:.8s; }
+#theme-lights i:nth-child(4n+4) { background:#60a5fa; box-shadow:0 2px 8px #60a5fa; animation-delay:1.2s; }
+@keyframes bulbGlow { from { opacity:.55; transform:scale(.92); } to { opacity:1; transform:scale(1.08); } }
 </style>
 </head>
 <body>
 
 <!-- ============ หน้าโลโก้ (Splash) ============ -->
 <section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col">
+  <div id="splash-badge" class="hidden theme-badge mb-2"></div>
   <img src="assets/logo.webp" alt="Tiny Café Cashier" class="logo-pop w-40 h-40 md:w-56 md:h-56 object-contain mx-auto" />
   <h1 class="text-4xl md:text-5xl font-extrabold mt-2" style="letter-spacing:.5px">Tiny Café Cashier</h1>
   <p class="text-lg opacity-80 mt-1">แคชเชียร์ร้านอาหารจิ๋ว</p>
@@ -418,7 +475,7 @@ body.play-bg::after {
 
   <section id="s-howto" class="screen hidden">
   <div class="card w-full max-w-lg p-6 text-center space-y-3">
-    <div class="text-4xl">🎄🎁🎅</div>
+    <div id="howto-icons" class="text-4xl">🎄🎁🎅</div>
     <h2 class="text-2xl font-extrabold">วิธีเล่น Tiny Café Cashier</h2>
     <p id="howto-level" class="font-bold text-sm opacity-80"></p>
     <ol class="text-left space-y-2 list-decimal list-inside">
@@ -789,6 +846,70 @@ const firebaseConfig = {
 };
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw4a3oGnu-RePus5-4hms9WyjzUe1VkumujIrfth49srivuI2QLRzwUw8i916HDM9cx/exec";
 const APPS_SCRIPT_SECRET = "tc-9xK2-mP7q-2026";
+
+// 🎨 เลือกธีมตรงนี้ได้เลยในอนาคต: 'christmas' | 'default' | 'newyear' | 'songkran'
+const ACTIVE_THEME = 'christmas';
+
+const THEMES = {
+  christmas: {
+    badge: '🎅 Merry Christmas Edition 🎄',
+    lights: true,
+    particles: ['❄', '❅', '✨', '🎄'],
+    howtoIcons: '🎄🎁🎅',
+    startBtn: '🎅 เปิดร้านวันคริสต์มาส!',
+    trialTitle: '🎁 ทดลองเล่นฟรี!',
+    howtoGoBtn: '🎁 เริ่มเล่นเลย!',
+    music: 'jingle',
+    customers: [
+      { face:'🎅', name:'คุณลุงซานต้า' }, { face:'🦌', name:'น้องกวางเรนเดียร์' },
+      { face:'⛄', name:'พี่ตุ๊กตาหิมะ' }, { face:'🧝', name:'น้องเอลฟ์' },
+      { face:'🐻', name:'น้องหมี' }, { face:'🐰', name:'น้องกระต่าย' }
+    ]
+  },
+  default: {
+    badge: '',
+    lights: false,
+    particles: [],
+    howtoIcons: '🍰☕🧁',
+    startBtn: '🚪 เปิดร้านเลย!',
+    trialTitle: '🎮 ทดลองเล่นฟรี!',
+    howtoGoBtn: '🚀 เริ่มเล่นเลย!',
+    music: 'cafe',
+    customers: [
+      { face:'🐻', name:'น้องหมี' }, { face:'🐱', name:'น้องแมว' }, { face:'🧒', name:'เด็กนักเรียน' },
+      { face:'👴', name:'คุณลุง' }, { face:'🧑‍🚀', name:'นักบินอวกาศ' }, { face:'🐰', name:'น้องกระต่าย' }
+    ]
+  },
+  newyear: {
+    badge: '🎉 Happy New Year & Children’s Day 🎈',
+    lights: true,
+    particles: ['✨', '🎈', '⭐', '🎊'],
+    howtoIcons: '🎉🎈🎁',
+    startBtn: '🎉 เปิดร้านรับปีใหม่!',
+    trialTitle: '🎈 ทดลองเล่นฟรี!',
+    howtoGoBtn: '🚀 เริ่มเล่นเลย!',
+    music: 'jingle',
+    customers: [
+      { face:'🐻', name:'น้องหมี' }, { face:'🐱', name:'น้องแมว' }, { face:'🧒', name:'เด็กนักเรียน' },
+      { face:'🧑‍🚀', name:'นักบินอวกาศ' }, { face:'🦄', name:'น้องยูนิคอร์น' }, { face:'🐰', name:'น้องกระต่าย' }
+    ]
+  },
+  songkran: {
+    badge: '💦 สุขสันต์วันสงกรานต์ 🌸',
+    lights: false,
+    particles: ['💦', '🌸', '🌼', '💧'],
+    howtoIcons: '💦🌸🥥',
+    startBtn: '💦 เปิดร้านรับสงกรานต์!',
+    trialTitle: '🌸 ทดลองเล่นฟรี!',
+    howtoGoBtn: '💦 เริ่มเล่นเลย!',
+    music: 'cafe',
+    customers: [
+      { face:'🐘', name:'น้องช้าง' }, { face:'🐻', name:'น้องหมี' }, { face:'🐱', name:'น้องแมว' },
+      { face:'🧒', name:'เด็กนักเรียน' }, { face:'👴', name:'คุณลุง' }, { face:'🐰', name:'น้องกระต่าย' }
+    ]
+  }
+};
+const THEME = THEMES[ACTIVE_THEME] || THEMES.default;
 // ==================================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -913,10 +1034,7 @@ const LEVELS = {
   2: { n:[2,3], min:20, max:480,  change:true,  bills:[100,500], patience:0,  label:'ระดับ 2 (กลาง)' },
   3: { n:[3,4], min:0,  max:990,  change:true,  bills:[1000],    patience:30, label:'ระดับ 3 (ยาก)' }
 };
-const CUSTOMERS = [
-  { face:'🐻', name:'น้องหมี' }, { face:'🐱', name:'น้องแมว' }, { face:'🧒', name:'เด็กนักเรียน' },
-  { face:'👴', name:'คุณลุง' }, { face:'🧑‍🚀', name:'นักบินอวกาศ' }, { face:'🐰', name:'น้องกระต่าย' }
-];
+const CUSTOMERS = THEME.customers;
 if (S.reduce) document.body.classList.add('reduce-motion');
 
 // ---------- เสียง ----------
@@ -963,8 +1081,12 @@ function startAmbient() {
 }
 function stopAmbient() { clearInterval(ambTimer); ambTimer = null; }
 
-const MELODY = [659,659,659,0, 659,659,659,0, 659,784,523,587,659,0,0,0,
-                698,698,698,698, 698,659,659,659, 659,587,587,659, 587,784,0,0];
+const MELODIES = {
+  jingle: [659,659,659,0, 659,659,659,0, 659,784,523,587,659,0,0,0,
+           698,698,698,698, 698,659,659,659, 659,587,587,659, 587,784,0,0],
+  cafe:   [523,659,784,659, 587,698,880,698, 659,784,1047,784, 587,659,523,0]
+};
+const MELODY = MELODIES[THEME.music] || MELODIES.cafe;
 const BASS = [131,131,165,165,147,147,196,196];
 let musicTimer = null, musicNext = 0, musicStep = 0;
 function playNote(f, t, type, vol, dur) {
@@ -1076,20 +1198,48 @@ async function newClassCode() {
   throw new Error('สร้างรหัสไม่สำเร็จ');
 }
 
-function startSnow() {
-  if (document.getElementById('snow')) return;
-  const box = document.createElement('div');
-  box.id = 'snow';
-  for (let i = 0; i < 22; i++) {
-    const s = document.createElement('span');
-    s.textContent = pick(['❄', '✦', '❅']);
-    s.style.left = Math.random() * 100 + '%';
-    s.style.fontSize = (10 + Math.random() * 14) + 'px';
-    s.style.animationDuration = (7 + Math.random() * 9) + 's';
-    s.style.animationDelay = (-Math.random() * 12) + 's';
-    box.appendChild(s);
+function applyTheme() {
+  document.documentElement.dataset.theme = ACTIVE_THEME;
+
+  // ป้ายเทศกาลหน้าแรก
+  const badge = $('#splash-badge');
+  if (badge) {
+    badge.textContent = THEME.badge || '';
+    badge.classList.toggle('hidden', !THEME.badge);
   }
-  document.body.appendChild(box);
+
+  // ข้อความปุ่มและไอคอนตามธีม
+  if ($('#howto-icons')) $('#howto-icons').textContent = THEME.howtoIcons;
+  if ($('#btn-start')) $('#btn-start').textContent = THEME.startBtn;
+  if ($('#btn-trial span:first-child')) $('#btn-trial span:first-child').textContent = THEME.trialTitle;
+  if ($('#btn-howto-go')) $('#btn-howto-go').textContent = THEME.howtoGoBtn;
+
+  // ไฟประดับด้านบนหน้าจอ
+  document.getElementById('theme-lights')?.remove();
+  if (THEME.lights && !S.reduce) {
+    const lights = document.createElement('div');
+    lights.id = 'theme-lights';
+    const count = Math.min(24, Math.max(10, Math.floor(window.innerWidth / 55)));
+    lights.innerHTML = '<i></i>'.repeat(count);
+    document.body.appendChild(lights);
+  }
+
+  // ของตกพื้นหลัง (หิมะ / ดอกไม้ / ลูกโป่ง)
+  document.getElementById('snow')?.remove();
+  if (THEME.particles?.length && !S.reduce) {
+    const box = document.createElement('div');
+    box.id = 'snow';
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.textContent = pick(THEME.particles);
+      s.style.left = Math.random() * 100 + '%';
+      s.style.fontSize = (11 + Math.random() * 13) + 'px';
+      s.style.animationDuration = (7 + Math.random() * 9) + 's';
+      s.style.animationDelay = (-Math.random() * 12) + 's';
+      box.appendChild(s);
+    }
+    document.body.appendChild(box);
+  }
 }
 
 // ---------- หน้าโลโก้ ----------
@@ -2625,7 +2775,7 @@ function renderLiveStudent() {
 $('#live-exit').addEventListener('click', () => location.href = location.pathname);
 $('#live-exit2').addEventListener('click', () => location.href = location.pathname);
 
-startSnow();
+applyTheme();
 show('s-splash');
 
 // ---------- เริ่มต้น ----------
