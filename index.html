@@ -297,6 +297,24 @@ body.play-bg::after {
     </label>
     <button id="btn-auth-submit" class="btn w-full">เข้าสู่ระบบ</button>
     <button id="btn-auth-reset" class="text-sm underline w-full">ลืมรหัสผ่าน</button>
+
+    <div class="flex items-center gap-2 opacity-60 text-xs pt-1">
+      <div class="flex-1 border-t border-[#d8b48a]"></div>
+      <span>หรือดำเนินการต่อด้วย</span>
+      <div class="flex-1 border-t border-[#d8b48a]"></div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <button type="button" id="btn-auth-google" class="btn btn-sec w-full text-sm py-2.5">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/><path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/></svg>
+        <span>Google</span>
+      </button>
+      <button type="button" id="btn-auth-ms" class="btn btn-sec w-full text-sm py-2.5">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 21 21"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
+        <span>Microsoft</span>
+      </button>
+    </div>
+
     <p id="auth-msg" class="text-sm text-center"></p>
   </div>
 </section>
@@ -777,7 +795,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getFirestore, collection, getDocs, getDoc, doc, setDoc, deleteDoc, query, where, limit, onSnapshot, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-         sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged, updateProfile }
+         sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged, updateProfile,
+         GoogleAuthProvider, OAuthProvider, signInWithPopup }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // ---------- Utils ----------
@@ -1621,7 +1640,8 @@ $$('.btn-copy-email').forEach(btn => btn.addEventListener('click', async () => {
 // ==================================================================
 function refreshTeacher(u) {
   S.me = u;
-  S.isAdmin = !!u && u.emailVerified === true;
+  const isOAuth = !!u && u.providerData?.some(p => p.providerId !== 'password');
+  S.isAdmin = !!u && (u.emailVerified === true || isOAuth);
   $('#btn-teacher-splash').textContent = S.isAdmin
     ? '🔓 ' + (u.displayName || u.email) + ' · เข้าแดชบอร์ด'
     : '🧑‍🏫 แตะเพื่อเข้าสู่ระบบ / สมัคร';
@@ -1684,6 +1704,36 @@ $('#btn-auth-reset').addEventListener('click', async () => {
   $('#auth-msg').textContent = 'ถ้าอีเมลนี้มีบัญชี ระบบส่งลิงก์ตั้งรหัสใหม่ให้แล้ว';
 });
 $('#btn-eye').addEventListener('click', () => { const p = $('#t-pass'); p.type = p.type === 'password' ? 'text' : 'password'; });
+
+async function loginWithProvider(provider) {
+  if (!auth) return $('#auth-msg').textContent = 'โหมดทดสอบ ไม่ต้องเข้าสู่ระบบ';
+  $('#auth-msg').textContent = 'กำลังเชื่อมต่อบัญชี...';
+  try {
+    const cred = await signInWithPopup(auth, provider);
+    refreshTeacher(cred.user);
+    $('#auth-msg').textContent = '';
+    await openAdmin();
+  } catch (e) {
+    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') {
+      $('#auth-msg').textContent = '';
+      return;
+    }
+    $('#auth-msg').textContent = errText(e.code);
+  }
+}
+
+$('#btn-auth-google').addEventListener('click', () => {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  loginWithProvider(provider);
+});
+
+$('#btn-auth-ms').addEventListener('click', () => {
+  const provider = new OAuthProvider('microsoft.com');
+  provider.setCustomParameters({ prompt: 'select_account' });
+  loginWithProvider(provider);
+});
+
 function errText(code) {
   return ({
     'auth/email-already-in-use': 'อีเมลนี้สมัครแล้ว ลองเข้าสู่ระบบ',
@@ -1692,6 +1742,9 @@ function errText(code) {
     'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
     'auth/wrong-password': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
     'auth/user-not-found': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+    'auth/account-exists-with-different-credential': 'อีเมลนี้เคยสมัครด้วยวิธีอื่นแล้ว กรุณาเข้าสู่ระบบด้วยวิธีเดิม',
+    'auth/popup-blocked': 'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน กรุณาอนุญาตป๊อปอัปแล้วลองใหม่',
+    'auth/unauthorized-domain': 'โดเมนนี้ยังไม่ได้เพิ่มใน Firebase Authorized Domains',
     'auth/too-many-requests': 'พยายามหลายครั้งเกินไป กรุณารอสักครู่',
     'auth/network-request-failed': 'เชื่อมต่ออินเทอร์เน็ตไม่ได้'
   })[code] || 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
