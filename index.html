@@ -27,11 +27,24 @@
 <style>
   :root { --cream:#fff4e0; --coral:#ff7f61; --coralDark:#c9513a; --brown:#6b4423; --vh:1vh; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; height:100%; font-family:'Sarabun',sans-serif; font-size:16px; color:var(--brown);
+  html, body { margin:0; height:100%; font-family:'Sarabun','Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; font-size:16px; color:var(--brown);
     background-color:var(--cream); background-image:repeating-conic-gradient(#ffe2b8 0% 25%, transparent 0% 50%);
     background-size:56px 56px; overscroll-behavior:none; overflow:hidden; }
-  h1,h2,h3,.btn,.chip,.key,.price-tag { font-family:'Prompt',sans-serif; }
-  #s-admin, #s-admin *, #tab-rank, #tab-rank *, #stu-pick .chip, #stu-selected, .dish-name, #cust-name { font-family:'Noto Sans Thai',sans-serif !important; }
+  h1,h2,h3,.btn,.chip,.key,.price-tag { font-family:'Prompt','Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; }
+  #s-admin, #s-admin *, #tab-rank, #tab-rank *, #stu-pick .chip, #stu-selected, .dish-name, #cust-name { font-family:'Noto Sans Thai','Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif !important; }
+
+  .btn-trial {
+    background: linear-gradient(180deg, #fff9df 0%, #ffe38e 100%);
+    color: var(--brown);
+    border: 2px dashed #e09f5a;
+    box-shadow: 0 5px 0 #d99648;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 16px;
+    line-height: 1.25;
+  }
+  .btn-trial:hover { transform: translateY(-2px); filter: brightness(1.02); }
+  .btn-trial:active { transform: translateY(3px); box-shadow: 0 2px 0 #d99648; }
   input, select, textarea { font-family:inherit; font-size:16px; }
 
   .card { background:#fffdf7; border-radius:26px; box-shadow:0 8px 0 #f0c98f, 0 14px 26px rgba(107,68,35,.18); }
@@ -341,14 +354,15 @@ body.play-bg::after {
 <!-- ============ หน้าเข้าเล่น ============ -->
 <section id="s-login" class="screen hidden">
   <div class="card w-full max-w-md p-5 md:p-8 space-y-3">
-    <div class="flex justify-between items-center gap-2">
-      <div>
-        <h1 class="text-2xl md:text-4xl font-extrabold leading-tight flex items-center gap-2">
-            <img src="assets/logo.webp" alt="" class="w-10 h-10 md:w-14 md:h-14 object-contain" /> Tiny Café Cashier
-        </h1>
-        <p class="text-sm opacity-80">แคชเชียร์ร้านอาหารจิ๋ว · คณิตศาสตร์ ป.1 – ป.3</p>
+    <div class="flex justify-between items-center gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="assets/logo.webp" alt="Tiny Café Cashier" class="w-14 h-14 md:w-16 md:h-16 object-contain shrink-0 drop-shadow-sm" />
+        <div class="min-w-0">
+          <h1 class="text-2xl md:text-3xl font-extrabold leading-tight">Tiny Café Cashier</h1>
+          <p class="text-xs md:text-sm opacity-80 mt-0.5">แคชเชียร์ร้านอาหารจิ๋ว · คณิตศาสตร์ ป.1 – ป.3</p>
+        </div>
       </div>
-      <button id="btn-sound-login" class="chip text-lg" title="เปิด/ปิดเสียง">🔊</button>
+      <button id="btn-sound-login" class="chip w-11 h-11 flex items-center justify-center text-2xl shrink-0" title="เปิด/ปิดเสียง">🔊</button>
     </div>
 
     <div>
@@ -357,6 +371,7 @@ body.play-bg::after {
         <input id="inp-code" inputmode="numeric" maxlength="4" placeholder="4821" class="flex-1 min-w-0 rounded-2xl p-2.5 bg-white shadow-inner text-center text-xl tracking-widest" />
         <button id="btn-code" class="btn btn-sec">ตรวจรหัส</button>
       </div>
+      <p id="code-status" class="text-sm font-semibold mt-1.5"></p>
     </div>
 
     <div>
@@ -367,7 +382,17 @@ body.play-bg::after {
     </div>
 
     <button id="btn-start" class="btn w-full">🚪 เปิดร้านเลย!</button>
-    <button id="btn-trial" class="btn btn-sec w-full">🧪 ทดลองเล่น (ไม่ต้องใส่รหัสห้อง)</button>
+
+    <div class="flex items-center gap-2 opacity-50 text-xs pt-1">
+      <div class="flex-1 border-t border-[#d8b48a]"></div>
+      <span>หรือ</span>
+      <div class="flex-1 border-t border-[#d8b48a]"></div>
+    </div>
+
+    <button id="btn-trial" class="btn btn-trial w-full">
+      <span class="text-base md:text-lg font-extrabold">🎮 ทดลองเล่นฟรี!</span>
+      <span class="text-xs font-semibold opacity-80">ไม่ต้องใส่รหัสห้อง · ลองเปิดร้านได้เลย</span>
+    </button>
 
     <p id="login-msg" class="text-sm opacity-70 text-center"></p>
   </div>
@@ -1092,17 +1117,71 @@ $('#btn-splash').addEventListener('click', async () => {
 });
 
 // ---------- หน้าเข้าเล่น: รหัสห้อง + ค้นหาชื่อ ----------
+function resetCodeStatus() {
+  const btn = $('#btn-code');
+  btn.textContent = 'ตรวจรหัส';
+  btn.style.background = '';
+  btn.style.color = '';
+  btn.style.boxShadow = '';
+  $('#code-status').textContent = '';
+}
+
+$('#inp-code').addEventListener('input', () => {
+  if (S.cls || $('#code-status').textContent) {
+    S.cls = null; S.stu = null;
+    resetCodeStatus();
+    renderStudentPick();
+  }
+});
+$('#inp-code').addEventListener('keydown', e => {
+  if (e.key === 'Enter') $('#btn-code').click();
+});
+
 $('#btn-code').addEventListener('click', async () => {
   const code = $('#inp-code').value.trim();
-  if (!code) return msgLogin('กรอกรหัสห้องก่อนนะ');
-  await loadAll();
-  const cls = await findClassByCode(code);
-  if (!cls) { S.cls = null; S.stu = null; return msgLogin('ไม่พบห้องนี้ ลองตรวจรหัสอีกครั้ง'); }
-  S.cls = cls; S.stu = null;
-  msgLogin('');
-  $('#stu-selected').textContent = '';
-  $('#inp-stu-search').value = '';
-  renderStudentPick();
+  const st = $('#code-status');
+  const btn = $('#btn-code');
+  if (!code) {
+    resetCodeStatus();
+    st.style.color = '#c9302c';
+    st.textContent = '⚠️ กรอกรหัสห้อง 4 หลักก่อนนะ';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'กำลังตรวจ...';
+  try {
+    await loadAll();
+    const cls = await findClassByCode(code);
+    if (!cls) {
+      S.cls = null; S.stu = null;
+      resetCodeStatus();
+      st.style.color = '#c9302c';
+      st.textContent = '❌ ไม่พบห้องนี้ ลองตรวจรหัสอีกครั้ง';
+      renderStudentPick();
+      return;
+    }
+    S.cls = cls; S.stu = null;
+    msgLogin('');
+    $('#stu-selected').textContent = '';
+    $('#inp-stu-search').value = '';
+    renderStudentPick();
+
+    const count = S.students.filter(s => s.classroom === cls.id).length;
+    btn.textContent = '✅ ตรวจแล้ว';
+    btn.style.background = '#2e7d32';
+    btn.style.color = '#fff';
+    btn.style.boxShadow = '0 5px 0 #1b5e20';
+    st.style.color = '#2e7d32';
+    st.textContent = `✅ พบห้องเรียน: ${cls.classroom_name} (${count} คน)`;
+    $('#inp-stu-search').focus();
+  } catch (e) {
+    console.error(e);
+    resetCodeStatus();
+    st.style.color = '#c9302c';
+    st.textContent = '⚠️ ตรวจสอบไม่สำเร็จ ลองเช็กอินเทอร์เน็ตอีกครั้ง';
+  } finally {
+    btn.disabled = false;
+  }
 });
 
 function renderStudentPick() {
