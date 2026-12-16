@@ -45,8 +45,9 @@
   .chip.active { background:#3ecf9b; color:#fff; box-shadow:0 4px 0 #228c69; }
 
   .key { background:linear-gradient(#ffffff,#ffe9c7); border-radius:18px; box-shadow:0 6px 0 #e0a46b, 0 8px 12px rgba(0,0,0,.12);
+    font-size:clamp(22px,4vh,38px); font-weight:800; color:var(--brown); min-height:40px; height:min(12vh,88px); transition:transform .07s, box-shadow .07s; }
   @media (max-width:640px) and (orientation:portrait) {
-  #pad { gap:6px; }
+    #pad { gap:6px; }
   .key { height:min(9vh,62px); font-size:clamp(20px,3.2vh,28px); }
   }
   .key:active, .key.pressed { transform:translateY(4px); box-shadow:0 2px 0 #e0a46b; }
