@@ -1112,25 +1112,49 @@ function renderStudentPick() {
     $('#stu-selected').textContent = '';
     return;
   }
-  const q = $('#inp-stu-search').value.trim().toLowerCase();
-  const list = S.students.filter(s => s.classroom === S.cls.id)
-    .filter(s => !q || s.name.toLowerCase().includes(q) || String(s.no) === q)
-    .sort((a, b) => a.no - b.no);
-  const exact = list.find(s => String(s.no) === q);
-  const auto = exact || (list.length === 1 ? list[0] : null);
-  S.stu = auto || null;
+  const cleanName = s => String(s || '').trim()
+    .replace(/^(เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.|นางสาว|น\.ส\.|นาย|นาง)\s*/i, '').trim();
+
+  const raw = $('#inp-stu-search').value.trim();
+  const isNum = /^\d+$/.test(raw);
+  const q = cleanName(raw).toLowerCase();
+  const all = S.students.filter(s => s.classroom === S.cls.id).sort((a, b) => a.no - b.no);
+
+  let list = [];
+  if (isNum) {
+    list = all.filter(s => String(s.no) === raw);
+  } else if (q.length >= 5) {
+    list = all.filter(s => cleanName(s.name).toLowerCase().includes(q));
+  } else if (q.length >= 2) {
+    list = all.filter(s => cleanName(s.name).split(/\s+/)[0].toLowerCase() === q);
+  }
+
   $('#stu-selected').textContent = S.stu ? `✅ เลือกแล้ว: ${S.stu.no}. ${S.stu.name}` : '';
-  $('#stu-pick').innerHTML = S.stu ? '' :
-    (list.slice(0, 20).map(s =>
-      `<button type="button" class="chip w-full text-left" data-pick="${s.id}">${s.no}. ${esc(s.name)}</button>`
-    ).join('') || (q ? '<p class="text-sm opacity-70">ไม่พบชื่อ</p>' : ''));
+  if (S.stu) {
+    $('#stu-pick').innerHTML = '';
+    return;
+  }
+  if (!list.length) {
+    $('#stu-pick').innerHTML = (isNum || q.length >= 5)
+      ? '<p class="text-sm opacity-70">ไม่พบชื่อ</p>'
+      : '';
+    return;
+  }
+  $('#stu-pick').innerHTML = list.map(s =>
+    `<button type="button" class="chip w-full text-left" data-pick="${s.id}">${s.no}. ${esc(s.name)}</button>`
+  ).join('');
 }
-$('#inp-stu-search').addEventListener('input', renderStudentPick);
+$('#inp-stu-search').addEventListener('input', () => {
+  S.stu = null;
+  renderStudentPick();
+});
 $('#stu-pick').addEventListener('click', e => {
   const id = e.target.closest('[data-pick]')?.dataset.pick;
   if (!id) return;
   const s = S.students.find(x => x.id === id);
-  $('#inp-stu-search').value = String(s.no);
+  if (!s) return;
+  S.stu = s;
+  $('#inp-stu-search').value = s.name;
   renderStudentPick();
 });
 
