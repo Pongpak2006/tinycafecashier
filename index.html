@@ -18,10 +18,10 @@
 <meta name="description" content="เกมฝึกการบวก ลบ และทอนเงิน สำหรับนักเรียน ป.1–ป.3 ตามหลักสูตรคณิตศาสตร์ขั้นพื้นฐาน พ.ศ. 2551" />
 <meta property="og:description" content="ฝึกบวก ลบ จำนวนไม่เกิน 10,000 และการทอนเงินผ่านเกมร้านอาหาร สำหรับนักเรียนประถม ป.1–ป.3" />
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&family=Sarabun:wght@400;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
@@ -2005,11 +2005,14 @@ async function createLiveGame() {
     ...Array(n - changeCount).fill('total')
   ]);
   const questions = modes.map(mode => liveQuestion(cls, lv, mode));
+  const students = S.students
+    .filter(s => s.classroom === cls.id)
+    .map(s => ({ id: s.id, no: s.no, name: s.name }));
   const code = newLiveCode();
   await setDoc(liveRef(code), {
     code, cid: cls.id, className: cls.classroom_name, teacherUid: S.me.uid,
     level: lv, limit, status: 'lobby', qIndex: -1, qStartedAt: 0,
-    questions, createdAt: new Date().toISOString()
+    questions, students, createdAt: new Date().toISOString()
   });
   openLiveHost(code);
 }
@@ -2029,20 +2032,25 @@ function openLiveHost(code) {
       : '';
     $('#qr-zoom').classList.remove('hidden');
   };
+  let renderTmr = null, lastSfxAt = 0;
+  const scheduleRender = () => {
+    if (renderTmr) return;
+    renderTmr = setTimeout(() => { renderTmr = null; renderLiveHost(); }, 350);
+  };
+  const playSafeSfx = fn => {
+    const now = Date.now();
+    if (now - lastSfxAt > 250) { lastSfxAt = now; fn(); }
+  };
   liveHost.unsub.push(onSnapshot(liveRef(code), s => { liveHost.game = s.data(); renderLiveHost(); }));
   liveHost.unsub.push(onSnapshot(collection(db, 'LiveGames', code, 'players'), s => {
-    const n = s.size;
-    if (liveHost.playersSeen >= 0 && n > liveHost.playersSeen) SFX.join();
-    liveHost.playersSeen = n;
-    liveHost.players = s.docs.map(d => d.data());
-    renderLiveHost();
-  }));
-  liveHost.unsub.push(onSnapshot(collection(db, 'LiveGames', code, 'answers'), s => {
-    liveHost.answers = s.docs.map(d => d.data());
-    const c = liveHost.answers.filter(a => a.correct).length;
-    if (c > liveHost.correctSeen) SFX.coin();
-    liveHost.correctSeen = c;
-    renderLiveHost();
+    const list = s.docs.map(d => d.data());
+    if (liveHost.playersSeen >= 0 && list.length > liveHost.playersSeen) playSafeSfx(SFX.join);
+    liveHost.playersSeen = list.length;
+    const totalOk = list.reduce((a, p) => a + (p.correct || 0), 0);
+    if (totalOk > liveHost.correctSeen) playSafeSfx(SFX.coin);
+    liveHost.correctSeen = totalOk;
+    liveHost.players = list;
+    scheduleRender();
   }));
 }
 function stopLiveHost() {
@@ -2147,8 +2155,10 @@ async function startLiveJoin(code) {
     return notice('ไม่พบเกมนี้', 'ลองสแกนคิวอาร์ใหม่ หรือถามครู');
   }
   const g = snap.data();
-  // โหลดเฉพาะนักเรียนของห้องนี้ ไม่ต้องโหลดทั้งโรงเรียน
-  if (!S.students.some(s => s.classroom === g.cid)) {
+  // ใช้รายชื่อที่ครูแนบมากับห้องเกมสดเลย (ไม่ต้องยิงโหลดซ้ำ 60 เครื่อง)
+  if (Array.isArray(g.students) && g.students.length) {
+    S.students = g.students.map(s => ({ ...s, classroom: g.cid }));
+  } else if (!S.students.some(s => s.classroom === g.cid)) {
     const stuSnap = await getDocs(query(collection(db, 'Students'), where('classroom', '==', g.cid)));
     S.students = stuSnap.docs.map(d => ({ id: d.id, ...d.data() }));
   }
