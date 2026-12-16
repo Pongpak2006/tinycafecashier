@@ -718,7 +718,7 @@ const APPS_SCRIPT_SECRET = "tc-9xK2-mP7q-2026";
 // ==================================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, getDocs, getDoc, doc, setDoc, deleteDoc, query, where, limit, onSnapshot }
+import { getFirestore, collection, getDocs, getDoc, doc, setDoc, deleteDoc, query, where, limit, onSnapshot, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
          sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged, updateProfile }
@@ -1983,7 +1983,7 @@ function stopLiveHost() {
 }
 async function liveStartGame() {
   await setDoc(liveRef(liveHost.code),
-    { status: 'question', countdownAt: Date.now() + 5000 }, { merge: true });
+    { status: 'question', startAt: Date.now() + 5000, startedBy: 'teacher' }, { merge: true });
 }
 async function liveEnd() { await setDoc(liveRef(liveHost.code), { status: 'done' }, { merge: true }); }
 
@@ -2080,6 +2080,11 @@ async function startLiveJoin(code) {
   show('s-join');
   $('#live-name').value = '';
   renderLivePick();
+    LIVE.unsub.push(onSnapshot(liveRef(code), s => {
+    if (!s.exists()) return;
+    LIVE.game = s.data();
+    renderLiveStudent();
+  }));
   setTimeout(() => $('#live-name').focus(), 100);
 }
 function renderLivePick() {
@@ -2111,23 +2116,19 @@ async function joinLiveAs(sid) {
   const ex = await getDoc(pref);
   if (ex.exists()) LIVE.score = ex.data().score || 0;
   else await setDoc(pref, { sid: me.id, name: me.name, no: me.no, score: 0 });
+  try { await syncClock(); } catch (e) { console.error(e); LIVE.offset = 0; }
   $('#howto-level').textContent = RULES[LIVE.level] || '';
   show('s-howto');
   $('#btn-howto-go').textContent = '⏳ รอครูกดเริ่มเกม';
   $('#btn-howto-go').disabled = true;
-  if (!LIVE.unsub.length) LIVE.unsub.push(onSnapshot(liveRef(LIVE.code), s => {
-    if (!s.exists()) return;
-    LIVE.game = s.data();
-    renderLiveStudent();
-  }));
 }
 
-async function runCountdown(waitUntil) {
+async function runCountdown(startAt) {
   const el = $('#countdown'), num = $('#countdown-num');
   el.classList.remove('hidden');
   num.textContent = '…';
-  const target = waitUntil && waitUntil > Date.now() - 60000 ? waitUntil : Date.now();
-  await sleep(Math.max(0, target - Date.now()));
+  const now = () => Date.now() + (LIVE?.offset || 0);
+  await sleep(Math.max(0, startAt - now()));
   for (const n of [3, 2, 1]) {
     num.textContent = n;
     num.style.animation = 'none'; void num.offsetWidth; num.style.animation = '';
@@ -2137,6 +2138,16 @@ async function runCountdown(waitUntil) {
   el.classList.add('hidden');
 }
 
+async function syncClock() {
+  const ref = doc(db, 'LiveGames', LIVE.code, 'clock', LIVE.sid);
+  const t0 = Date.now();
+  await setDoc(ref, { t: serverTimestamp() });
+  const snap = await getDoc(ref);
+  const t1 = Date.now();
+  const serverMs = snap.data().t?.toMillis?.() ?? t1;
+  LIVE.offset = serverMs - (t0 + t1) / 2;
+}
+  
 function startLiveClock() {
   const L = LIVE;
   clearInterval(L.timer);
@@ -2269,11 +2280,11 @@ function renderLiveStudent() {
     }
     return;
   }
-  if (!L.started) {
-    if (g.status !== 'question') return;
+ if (!L.started) {
+    if (g.status !== 'question' || !g.startAt) return;
     L.started = true;
     L.phase = 'countdown';
-    runCountdown(g.countdownAt).then(beginQuestion);
+    runCountdown(g.startAt).then(beginQuestion);
     return;
   }
   if (L.phase === 'countdown') return;
