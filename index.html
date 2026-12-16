@@ -745,6 +745,8 @@ const show = id => {
   $$('.screen').forEach(el => el.classList.add('hidden'));
   $('#' + id).classList.remove('hidden');
   if (id !== 's-game') stopAmbient();
+  if (id === 's-game') stopMusic();
+  else if (['s-login','s-howto','s-join'].includes(id) && S.soundOn) startMusic();
   const withHelp = id === 's-login' || id === 's-admin';
   $('#help').classList.toggle('hidden', !withHelp);
   $('#help-login').classList.toggle('hidden', id !== 's-login');
@@ -1018,7 +1020,7 @@ function startSnow() {
 // ---------- หน้าโลโก้ ----------
 const dataReady = loadAll().catch(e => { console.error(e); return msgLogin('โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'); });
 $('#btn-splash').addEventListener('click', async () => {
-  audio();
+  audio(); startMusic();
   $('#splash-start').classList.add('hidden');
   $('#splash-load').classList.remove('hidden');
   requestAnimationFrame(() => $('#splash-bar').style.width = '100%');
@@ -2156,6 +2158,7 @@ function beginQuestion() {
   L.input = '';
   L.qStart = Date.now();
   const q = g.questions[L.qi];
+  stopMusic();
   show('s-game');
   startAmbient();
   $('#g-level').textContent = '⭐'.repeat(g.level) + ' ' + LEVELS[g.level].label;
