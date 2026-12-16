@@ -1326,7 +1326,6 @@ $('#btn-code').addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = 'กำลังตรวจ...';
   try {
-    await loadAll();
     const cls = await findClassByCode(code);
     if (!cls) {
       S.cls = null; S.stu = null;
@@ -1335,6 +1334,16 @@ $('#btn-code').addEventListener('click', async () => {
       st.textContent = '❌ ไม่พบห้องนี้ ลองตรวจรหัสอีกครั้ง';
       renderStudentPick();
       return;
+    }
+    if (db) {
+      const [sSnap, mSnap] = await Promise.all([
+        getDocs(query(collection(db, 'Students'), where('classroom', '==', cls.id))),
+        getDocs(query(collection(db, 'Menus'), where('classroom', '==', cls.id)))
+      ]);
+      S.students = sSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      S.menus = mSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    } else {
+      await loadAll();
     }
     S.cls = cls; S.stu = null;
     msgLogin('');
