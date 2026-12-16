@@ -1019,9 +1019,22 @@ function startSnow() {
 }
 
 // ---------- หน้าโลโก้ ----------
-const dataReady = loadAll().catch(e => { console.error(e); return msgLogin('โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'); });
+const LIVE_CODE = new URLSearchParams(location.search).get('game');
+if (LIVE_CODE && db) LIVE_PENDING = LIVE_CODE;
+const dataReady = LIVE_PENDING
+  ? Promise.resolve()
+  : loadAll().catch(e => { console.error(e); return msgLogin('โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'); });
+
 $('#btn-splash').addEventListener('click', async () => {
   audio(); startMusic();
+  if (LIVE_PENDING) {
+    const c = LIVE_PENDING; LIVE_PENDING = null;
+    $('#splash-start').classList.add('hidden');
+    $('#splash-load').classList.remove('hidden');
+    $('#splash-load p').textContent = 'กำลังเข้าห้องเกมสด...';
+    $('#splash-bar').style.width = '100%';
+    return startLiveJoin(c);
+  }
   $('#splash-start').classList.add('hidden');
   $('#splash-load').classList.remove('hidden');
   requestAnimationFrame(() => $('#splash-bar').style.width = '100%');
@@ -1033,7 +1046,6 @@ $('#btn-splash').addEventListener('click', async () => {
   }
   await sleep(2300);
   if (isDemo) msgLogin('🧪 โหมดทดสอบ: ยังไม่ได้ตั้งค่า Firebase ข้อมูลจำลองใช้งานได้');
-  if (LIVE_PENDING) { const c = LIVE_PENDING; LIVE_PENDING = null; return startLiveJoin(c); }
   show('s-login');
 });
 
@@ -1934,37 +1946,37 @@ let LIVE = null;
 const newLiveCode = () => String(rand(100000, 999999));
 const liveRef = code => doc(db, 'LiveGames', code);
 
-function liveQuestion(cls, lv) {
-  const q = liveAddOnly(cls, lv);
+function liveQuestion(cls, lv, wantMode = 'total') {
+  const q = liveAddOnly(cls, lv, wantMode);
+  const mode = (wantMode === 'change' && q.bill) ? 'change' : 'total';
   return {
-    items: q.items.map(m => ({ name: m.name, price: m.price, emoji: m.emoji || '', img: m.img || '', gone: m.gone })),
+    items: q.items.map(m => ({ name: m.name, price: m.price, emoji: m.emoji || '', img: m.img || '', gone: false })),
     sum: q.sum,
-    removed: q.removed ? { name: q.removed.name, price: q.removed.price } : null,
-    total: q.total, bill: q.bill ?? 0, change: q.change ?? 0,
-    mode: lv === 1 ? 'total' : 'change',
-    answer: lv === 1 ? q.total : q.change,
+    removed: null,
+    total: q.total,
+    bill: mode === 'change' ? q.bill : 0,
+    change: mode === 'change' ? q.change : 0,
+    mode,
+    answer: mode === 'change' ? q.change : q.total,
     cust: q.cust
   };
 }
 
-function liveAddOnly(cls, lv) {
+function liveAddOnly(cls, lv, wantMode = 'total') {
   const c = LEVELS[lv], max = Math.min(1000, cls.maxTotal || c.max);
   const pool = S.menus.filter(m => m.classroom === cls.id && m.price > 0);
-  const withMinus = Math.random() < 0.1;
+  const needBill = wantMode === 'change' && c.change;
   for (let tries = 0; tries < 300; tries++) {
     const n = rand(c.n[0], c.n[1]);
     const items = Array.from({ length: n }, () => ({ ...pick(pool), gone: false }));
-    const sum = items.reduce((a, m) => a + m.price, 0);
-    let removed = null, total = sum;
-    if (withMinus && n >= 2) {
-      removed = pick(items); removed.gone = true; total = sum - removed.price;
-    }
-    const bill = c.change ? c.bills.find(b => b > total) : null;
-    const ok = total <= max && total >= c.min && (!c.change || bill);
-    if (ok) return { items, sum, removed, total, bill: bill ?? null, change: bill ? bill - total : 0, cust: pick(CUSTOMERS) };
+    const total = items.reduce((a, m) => a + m.price, 0);
+    const bill = needBill ? c.bills.find(b => b > total) : null;
+    const ok = total <= max && total >= c.min && (!needBill || bill);
+    if (ok) return { items, sum: total, removed: null, total, bill: bill ?? null, change: bill ? bill - total : 0, cust: pick(CUSTOMERS) };
   }
   const it = { ...pick(pool), gone: false };
-  return { items: [it], sum: it.price, removed: null, total: it.price, bill: null, change: 0, cust: pick(CUSTOMERS) };
+  const bill = needBill ? c.bills.find(b => b > it.price) : null;
+  return { items: [it], sum: it.price, removed: null, total: it.price, bill: bill ?? null, change: bill ? bill - it.price : 0, cust: pick(CUSTOMERS) };
 }
 
 async function createLiveGame() {
@@ -1974,7 +1986,13 @@ async function createLiveGame() {
   if (!S.menus.some(m => m.classroom === cls.id)) return notice('ห้องนี้ยังไม่มีเมนู');
   const lv = Number($('#live-level').value), limit = Number($('#live-time').value);
   const n = Math.max(1, cls.questionCount ?? 8);
-  const questions = Array.from({ length: n }, () => liveQuestion(cls, lv));
+  // ระดับ 1 บวกล้วน, ระดับ 2-3 มีทอนเงินแค่ 1-2 ข้อ ที่เหลือบวกล้วน
+  const changeCount = lv === 1 ? 0 : (n >= 8 ? 2 : n >= 3 ? 1 : 0);
+  const modes = shuffle([
+    ...Array(changeCount).fill('change'),
+    ...Array(n - changeCount).fill('total')
+  ]);
+  const questions = modes.map(mode => liveQuestion(cls, lv, mode));
   const code = newLiveCode();
   await setDoc(liveRef(code), {
     code, cid: cls.id, className: cls.classroom_name, teacherUid: S.me.uid,
@@ -2022,7 +2040,7 @@ function stopLiveHost() {
 }
 async function liveStartGame() {
   await setDoc(liveRef(liveHost.code),
-    { status: 'question', startAt: Date.now() + 5000, startedBy: 'teacher' }, { merge: true });
+    { status: 'question', startedAt: serverTimestamp(), startedBy: 'teacher' }, { merge: true });
 }
 async function liveEnd() { await setDoc(liveRef(liveHost.code), { status: 'done' }, { merge: true }); }
 
@@ -2110,11 +2128,21 @@ $('#btn-live-stop').addEventListener('click', async () => {
 // ==================================================================
 async function startLiveJoin(code) {
   const snap = await getDoc(liveRef(code));
-  if (!snap.exists()) return notice('ไม่พบเกมนี้', 'ลองสแกนคิวอาร์ใหม่ หรือถามครู');
+  if (!snap.exists()) {
+    $('#splash-start').classList.remove('hidden');
+    $('#splash-load').classList.add('hidden');
+    show('s-splash');
+    return notice('ไม่พบเกมนี้', 'ลองสแกนคิวอาร์ใหม่ หรือถามครู');
+  }
   const g = snap.data();
-  LIVE = { code, cid: g.cid, game: null, sid: null, name: '', score: 0, pick: null,
+  // โหลดเฉพาะนักเรียนของห้องนี้ ไม่ต้องโหลดทั้งโรงเรียน
+  if (!S.students.some(s => s.classroom === g.cid)) {
+    const stuSnap = await getDocs(query(collection(db, 'Students'), where('classroom', '==', g.cid)));
+    S.students = stuSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  }
+  LIVE = { code, cid: g.cid, level: g.level, game: g, sid: null, name: '', score: 0, pick: null,
            qi: -1, phase: 'lobby', correctN: 0, qStart: 0, input: '',
-           timer: null, tmr: null, started: false, unsub: [] };
+           timer: null, tmr: null, started: false, joining: false, unsub: [] };
   $('#join-cls').textContent = `ห้อง ${g.className} · ระดับ ${g.level}`;
   show('s-join');
   $('#live-name').value = '';
@@ -2144,31 +2172,45 @@ $('#live-pick').addEventListener('click', e => {
 $('#live-next').addEventListener('click', () => { if (LIVE?.pick) joinLiveAs(LIVE.pick); });
 
 async function joinLiveAs(sid) {
-  if (LIVE.unsub.length) LIVE.unsub.forEach(f => f()), LIVE.unsub = [];
-  const me = S.students.find(x => x.id === sid);
-  LIVE.sid = me.id; LIVE.name = me.name;
-  const pref = doc(db, 'LiveGames', LIVE.code, 'players', me.id);
-  const ex = await getDoc(pref);
-  if (ex.exists()) LIVE.score = ex.data().score || 0;
-  else await setDoc(pref, { sid: me.id, name: me.name, no: me.no, score: 0 });
-    try { await syncClock(); } catch (e) { console.error(e); LIVE.offset = 0; }
-  LIVE.unsub.push(onSnapshot(liveRef(LIVE.code), s => {
-    if (!s.exists()) return;
-    LIVE.game = s.data();
-    renderLiveStudent();
-  }));
-  $('#howto-level').textContent = RULES[LIVE.level] || '';
-  show('s-howto');
-  $('#btn-howto-go').textContent = '⏳ รอครูกดเริ่มเกม';
-  $('#btn-howto-go').disabled = true;
+  if (!LIVE || LIVE.joining) return;
+  LIVE.joining = true;
+  $('#live-next').disabled = true;
+  $('#live-next').textContent = 'กำลังเข้าห้อง...';
+  $('#live-join-msg').textContent = '';
+  try {
+    if (LIVE.unsub.length) LIVE.unsub.forEach(f => f()), LIVE.unsub = [];
+    const me = S.students.find(x => x.id === sid);
+    LIVE.sid = me.id; LIVE.name = me.name;
+    const pref = doc(db, 'LiveGames', LIVE.code, 'players', me.id);
+    const ex = await getDoc(pref);
+    if (ex.exists()) {
+      LIVE.score = ex.data().score || 0;
+      LIVE.correctN = ex.data().correct || 0;
+    } else {
+      await setDoc(pref, { sid: me.id, name: me.name, no: me.no, score: 0, correct: 0, qi: 0 });
+    }
+    $('#howto-level').textContent = (RULES[LIVE.level] || '') + '\n\n👋 ' + LIVE.name;
+    $('#btn-howto-go').textContent = '⏳ รอครูกดเริ่มเกม';
+    $('#btn-howto-go').disabled = true;
+    show('s-howto');
+    LIVE.unsub.push(onSnapshot(liveRef(LIVE.code), s => {
+      if (!s.exists()) return;
+      LIVE.game = s.data();
+      renderLiveStudent();
+    }));
+  } catch (e) {
+    console.error(e);
+    $('#live-join-msg').textContent = 'เข้าห้องไม่สำเร็จ ลองกดถัดไปอีกครั้ง';
+    $('#live-next').disabled = false;
+  } finally {
+    LIVE.joining = false;
+    $('#live-next').textContent = 'ถัดไป ➜';
+  }
 }
 
-async function runCountdown(startAt) {
+async function runCountdown() {
   const el = $('#countdown'), num = $('#countdown-num');
   el.classList.remove('hidden');
-  num.textContent = '…';
-  const now = () => Date.now() + (LIVE?.offset || 0);
-  await sleep(Math.max(0, startAt - now()));
   for (const n of [3, 2, 1]) {
     num.textContent = n;
     num.style.animation = 'none'; void num.offsetWidth; num.style.animation = '';
@@ -2176,16 +2218,6 @@ async function runCountdown(startAt) {
     await sleep(1000);
   }
   el.classList.add('hidden');
-}
-
-async function syncClock() {
-  const ref = doc(db, 'LiveGames', LIVE.code, 'clock', LIVE.sid);
-  const t0 = Date.now();
-  await setDoc(ref, { t: serverTimestamp() });
-  const snap = await getDoc(ref);
-  const t1 = Date.now();
-  const serverMs = snap.data().t?.toMillis?.() ?? t1;
-  LIVE.offset = serverMs - (t0 + t1) / 2;
 }
   
 function startLiveClock() {
@@ -2320,11 +2352,11 @@ function renderLiveStudent() {
     }
     return;
   }
-  if (!L.started) {
-    if (!L.sid || g.status !== 'question' || !g.startAt) return;
+ if (!L.started) {
+    if (!L.sid || g.status !== 'question') return;
     L.started = true;
     L.phase = 'countdown';
-    runCountdown(g.startAt).then(beginQuestion);
+    runCountdown().then(beginQuestion);
     return;
   }
   if (L.phase === 'countdown') return;
@@ -2338,12 +2370,7 @@ startSnow();
 show('s-splash');
 
 // ---------- เริ่มต้น ----------
-const LIVE_CODE = new URLSearchParams(location.search).get('game');
-(async function init() {
-  await dataReady;
-  if (LIVE_CODE && db) LIVE_PENDING = LIVE_CODE;
-  show('s-splash');
-})();
+show('s-splash');
 </script>
 </body>
 </html>
