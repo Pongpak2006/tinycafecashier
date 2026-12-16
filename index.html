@@ -1027,24 +1027,36 @@ const dataReady = LIVE_PENDING
 
 $('#btn-splash').addEventListener('click', async () => {
   audio(); startMusic();
-  if (LIVE_PENDING) {
-    const c = LIVE_PENDING; LIVE_PENDING = null;
-    $('#splash-start').classList.add('hidden');
-    $('#splash-load').classList.remove('hidden');
-    $('#splash-load p').textContent = 'กำลังเข้าห้องเกมสด...';
-    $('#splash-bar').style.width = '100%';
-    return startLiveJoin(c);
-  }
   $('#splash-start').classList.add('hidden');
   $('#splash-load').classList.remove('hidden');
-  requestAnimationFrame(() => $('#splash-bar').style.width = '100%');
+  $('#splash-bar').style.width = '0%';
+  void $('#splash-bar').offsetWidth; // บังคับให้แถบเริ่มวิ่งจาก 0% บน iOS/Safari
+  $('#splash-bar').style.width = '100%';
+
+  if (LIVE_PENDING) {
+    const c = LIVE_PENDING; LIVE_PENDING = null;
+    $('#splash-load p').textContent = 'กำลังเข้าห้องเกมสด...';
+    try {
+      await startLiveJoin(c);
+    } catch (e) {
+      console.error(e);
+      LIVE_PENDING = c;
+      $('#splash-start').classList.remove('hidden');
+      $('#splash-load').classList.add('hidden');
+      await notice('เชื่อมต่อไม่สำเร็จ', 'ลองกดเข้าเกมอีกครั้งนะ');
+    }
+    return;
+  }
+
   const splashTimeout = sleep(8000).then(() => 'timeout');
-  const splashResult = await Promise.race([dataReady.then(() => 'ok'), splashTimeout]);
+  const splashResult = await Promise.race([
+    Promise.all([dataReady, sleep(2200)]).then(() => 'ok'),
+    splashTimeout
+  ]);
   if (splashResult === 'timeout') {
     $('#splash-load p').textContent = 'สัญญาณช้า กำลังลองใหม่...';
     await dataReady;
   }
-  await sleep(2300);
   if (isDemo) msgLogin('🧪 โหมดทดสอบ: ยังไม่ได้ตั้งค่า Firebase ข้อมูลจำลองใช้งานได้');
   show('s-login');
 });
