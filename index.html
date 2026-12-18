@@ -559,7 +559,7 @@ body.xmas-admin {
     <ol class="text-left space-y-2 list-decimal list-inside">
       <li>ดูออเดอร์ของลูกค้า แล้วคิดยอดรวมทั้งหมด</li>
       <li>กดตัวเลขบนแป้น แล้วกด ✔ เพื่อส่งคำตอบ</li>
-      <li>ระดับ 2–3 ลูกค้าจ่ายด้วยธนบัตร ให้คิดเงินทอนต่อ</li>
+      <li>บางข้อลูกค้าจ่ายด้วยธนบัตร ให้คิดเงินทอนต่อ</li>
       <li>ตอบถูกติดกันจะได้คอมโบ ทำให้ได้เหรียญเพิ่ม 🔥</li>
     </ol>
             <!-- กล่องไมค์คุยระหว่างรอเพื่อน (แสดงเฉพาะเกมสดที่เปิดไมค์) -->
@@ -1143,9 +1143,9 @@ const S = {
   reduce: matchMedia('(prefers-reduced-motion: reduce)').matches
 };
 const LEVELS = {
-  1: { n:[2,3], min:0,  max:1000, change:false, bills:[],        patience:0,  label:'ระดับ 1 (ง่าย)' },
-  2: { n:[2,3], min:20, max:480,  change:true,  bills:[100,500], patience:0,  label:'ระดับ 2 (กลาง)' },
-  3: { n:[3,4], min:0,  max:990,  change:true,  bills:[1000],    patience:30, label:'ระดับ 3 (ยาก)' }
+  1: { n:[2,2], min:0,   max:200,  bills:[100,500],      patience:0, label:'ระดับ 1 (ง่าย)' },
+  2: { n:[2,3], min:50,  max:500,  bills:[100,500,1000], patience:0, label:'ระดับ 2 (ปานกลาง)' },
+  3: { n:[3,4], min:100, max:1000, bills:[500,1000],     patience:0, label:'ระดับ 3 (ยาก)' }
 };
 const CUSTOMERS = THEME.customers;
 if (S.reduce) document.body.classList.add('reduce-motion');
@@ -1521,29 +1521,39 @@ $('#stu-pick').addEventListener('click', e => {
   renderStudentPick();
 });
 
-// ---------- สร้างโจทย์: บวกราคาเมนูทุกระดับ + ประมาณ 1 ใน 10 ข้อคืนเมนู 1 อย่าง ----------
-function makeRound(lv, cls = S.cls) {
-  const c = LEVELS[lv], max = Math.min(1000, cls.maxTotal || c.max);
+// ---------- สร้างโจทย์ ป.2: บวกไม่เกิน 1,000 ทุกระดับ + ทอนเงินน้อย (สัดส่วน 4/14 ข้อ) ----------
+const calcChangeCount = n => n <= 1 ? 0 : Math.min(n - 1, Math.max(1, Math.round(n * 4 / 14)));
+
+function makeRound(lv, cls = S.cls, wantChange = false) {
+  const c = LEVELS[lv] || LEVELS[1];
+  const cap = Math.min(1000, cls.maxTotal || 1000);
+  const maxTotal = Math.min(cap, c.max);
   const pool = S.menus.filter(m => m.classroom === cls.id && m.price > 0);
-  const minus = Math.random() < 0.1;
-  const bad = t => t > max || t < c.min || (c.change && !c.bills.some(b => b > t));
-  let best = null;
-  for (let tries = 0; tries < 300 && !best; tries++) {
-    const n = rand(c.n[0], c.n[1]);
-    const items = Array.from({ length: n }, () => ({ ...pick(pool), gone: false }));
-    const sum = items.reduce((a, m) => a + m.price, 0);
-    let removed = null, total = sum;
-    if (minus && n >= 2) { removed = pick(items); removed.gone = true; total = sum - removed.price; }
-    if (!bad(total)) best = { items, sum, removed, total };
-    else items.forEach(m => m.gone = false);
-  }
+  const bills = c.bills?.length ? c.bills : [100, 500, 1000];
+  const pickBill = t => bills.find(b => b > t) || [100, 500, 1000].find(b => b > t) || null;
+
+  const tryBuild = (minT, maxT, tries) => {
+    for (let i = 0; i < tries; i++) {
+      const n = rand(c.n[0], c.n[1]);
+      const items = Array.from({ length: n }, () => ({ ...pick(pool), gone: false }));
+      const total = items.reduce((a, m) => a + m.price, 0);
+      const bill = wantChange ? pickBill(total) : null;
+      const ok = total <= maxT && total >= minT && (!wantChange || !!bill);
+      if (ok) return { items, sum: total, removed: null, total, bill, change: bill ? bill - total : 0, cust: pick(CUSTOMERS) };
+    }
+    return null;
+  };
+
+  const targetMax = wantChange ? Math.min(maxTotal, 999) : maxTotal;
+  let best = tryBuild(c.min, targetMax, 250) || tryBuild(1, wantChange ? Math.min(cap, 999) : cap, 200);
   if (!best) {
     const it = { ...pick(pool), gone: false };
-    best = { items: [it], sum: it.price, removed: null, total: it.price };
+    const bill = wantChange ? pickBill(it.price) : null;
+    best = { items: [it], sum: it.price, removed: null, total: it.price, bill, change: bill ? bill - it.price : 0, cust: pick(CUSTOMERS) };
   }
-  const bill = c.change ? c.bills.find(b => b > best.total) : null;
-  return { ...best, bill: bill ?? null, change: bill ? bill - best.total : 0, cust: pick(CUSTOMERS) };
+  return best;
 }
+
 function promptFor(r, stage) {
   if (stage === 'change') return 'ลูกค้าจ่ายมาแล้ว ทอนเท่าไร?';
   return r.removed ? `ลูกค้าคืน${r.removed.name} เหลือยอดรวมกี่บาท?` : 'ลูกค้าต้องจ่ายทั้งหมดกี่บาท?';
@@ -1563,9 +1573,13 @@ async function startGame() {
   audio(); stopMusic();
   S.level = S.cls.level || 1;
   const qCount = Math.max(1, S.cls.questionCount ?? 8);
-  const bankSize = Math.max(qCount, S.cls.bankSize ?? 15);
   S.total = qCount;
-  S.rounds = shuffle(Array.from({ length: bankSize }, () => makeRound(S.level))).slice(0, qCount);
+  const changeCount = calcChangeCount(qCount);
+  const modes = shuffle([
+    ...Array(changeCount).fill(true),
+    ...Array(qCount - changeCount).fill(false)
+  ]);
+  S.rounds = modes.map(wantChange => makeRound(S.level, S.cls, wantChange));
   S.stats = { total_sales:0, add_correct:0, add_wrong:0, change_correct:0, change_wrong:0 };
   S.combo = 0; S.maxCombo = 0; S.score = 0; S.idx = 0; S.timeUp = false;
   S.limitSec = (S.cls.minutes || 0) * 60;
@@ -1580,6 +1594,8 @@ async function startGame() {
 function startClock() {
   stopClock();
   const el = $('#g-clock');
+  el.style.background = '';
+  el.style.color = '';
   if (!S.limitSec) return el.classList.add('hidden');
   el.classList.remove('hidden');
   S.clock = setInterval(() => {
@@ -1588,6 +1604,7 @@ function startClock() {
     if (left <= 0) { stopClock(); timeUp(); }
   }, 500);
 }
+
 function stopClock() { clearInterval(S.clock); }
 function timeUp() {
   S.timeUp = true; S.locked = true; clearInterval(S.timer);
@@ -1674,7 +1691,7 @@ function submit() {
     const ok = val === r.total;
     if (ok) { S.stats.add_correct++; S.stats.total_sales += r.total; } else S.stats.add_wrong++;
     if (!ok) return answer(false, 'total', explainTotal(r));
-    if (!LEVELS[S.level].change) return answer(true, 'total');
+    if (!r.bill) return answer(true, 'total');
     gainCombo(); setMood('happy');
     S.stage = 'change'; S.input = '';
     $('#prompt').textContent = promptFor(r, 'change');
@@ -1701,10 +1718,11 @@ function showBill(v) {
 }
 function answer(ok, stage, explain = '') {
   S.locked = true;
+  const hasChange = !!S.round?.bill;
   if (ok) {
-    if (stage === 'change' || !LEVELS[S.level].change) gainCombo();
+    if (stage === 'change' || !hasChange) gainCombo();
     SFX.ok(); setMood('happy');
-    if (stage === 'change' || !LEVELS[S.level].change)
+    if (stage === 'change' || !hasChange)
       showFeedback(true, '🎉 เก่งมาก!', `คอมโบ x${S.combo} ได้รับ ${10 * comboMult()} เหรียญ`);
   } else {
     S.combo = 0; SFX.bad(); setMood('confused');
@@ -1713,6 +1731,7 @@ function answer(ok, stage, explain = '') {
   }
   updateHud();
 }
+
 function timeout() {
   S.locked = true;
   if (S.stage === 'total') S.stats.add_wrong++; else S.stats.change_wrong++;
@@ -1761,7 +1780,7 @@ async function endGame() {
   $('#res-stats').innerHTML = [
     stat('ยอดขายรวม', fmt(st.total_sales) + ' ฿'), stat('เหรียญที่ได้', '🪙 ' + fmt(S.score)),
     stat('แม่นการบวก', pctTxt(pctNum(st.add_correct, st.add_wrong))),
-    stat('แม่นการทอน', S.level === 1 ? '—' : pctTxt(pctNum(st.change_correct, st.change_wrong))),
+    stat('แม่นการทอน', pctTxt(pctNum(st.change_correct, st.change_wrong))),
     stat('เวลาที่ใช้', fmtTime(duration)), stat('คอมโบสูงสุด', `🔥 x${S.maxCombo}`)
   ].join('');
   confetti(); SFX.win();
@@ -1794,17 +1813,59 @@ const stat = (k, v) => `<div class="card p-2" style="box-shadow:none;background:
 
 $('#btn-again').addEventListener('click', () => startGame());
 $('#btn-save-img').addEventListener('click', async () => {
+  const btn = $('#btn-save-img');
+  if (btn.disabled) return;
+  if (!window.html2canvas) return notice('ยังไม่พร้อมบันทึกภาพ', 'ลองรีเฟรชหน้าแล้วกดใหม่อีกครั้ง');
+
+  const oldTxt = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ กำลังสร้างภาพ...';
+
   const card = $('#s-result .card');
   const stamp = document.createElement('div');
   stamp.className = 'text-sm opacity-70 mt-2';
   stamp.textContent = `${S.stu?.name || ''} · ${S.cls?.classroom_name || ''} · ${new Date().toLocaleString('th-TH')}`;
   card.appendChild(stamp);
-  const canvas = await html2canvas(card, { backgroundColor: '#fffdf7', scale: 2 });
-  stamp.remove();
-  const a = document.createElement('a');
-  a.download = `ผลเล่น_${S.stu?.name || 'student'}_${Date.now()}.png`;
-  a.href = canvas.toDataURL('image/png');
-  a.click();
+
+  try {
+    const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--coral').trim() || '#ff7f61';
+    const canvas = await html2canvas(card, {
+      backgroundColor: '#fffdf7',
+      scale: 2,
+      useCORS: true,
+      onclone: (clonedDoc, clonedCard) => {
+        // ล้างพื้นหลัง repeating-gradient เฉพาะตอนสร้างภาพ กัน html2canvas เออเร่อ
+        clonedDoc.documentElement.style.backgroundImage = 'none';
+        clonedDoc.body.style.backgroundImage = 'none';
+        clonedDoc.body.style.backgroundColor = '#fffdf7';
+        clonedCard.style.background = '#fffdf7';
+        clonedCard.style.borderTop = `8px solid ${accentColor}`;
+        // ซ่อนปุ่มกดออกเพื่อให้ภาพผลคะแนนดูสวยสะอาดตา
+        clonedCard.querySelectorAll('button').forEach(b => b.style.display = 'none');
+      }
+    });
+
+    const filename = `ผลเล่น_${(S.stu?.name || 'student').replace(/[\\/:*?"<>|]/g, '_')}_${Date.now()}.png`;
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    const url = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (blob) setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+    btn.textContent = '✅ บันทึกภาพแล้ว';
+    setTimeout(() => { btn.textContent = oldTxt; }, 1800);
+  } catch (e) {
+    console.error('save img err:', e);
+    await notice('บันทึกภาพไม่สำเร็จ', e.message || 'ลองแคปหน้าจอแทนก่อนนะ');
+    btn.textContent = oldTxt;
+  } finally {
+    stamp.remove();
+    btn.disabled = false;
+  }
 });
 $('#btn-logout-result').addEventListener('click', () => show('s-login'));
 $('#btn-quit').addEventListener('click', async () => {
@@ -1823,9 +1884,9 @@ $('#btn-quit').addEventListener('click', async () => {
 
 let starting = false;
 const RULES = {
-  1: 'ระดับ 1: คิดยอดรวมอย่างเดียว',
-  2: 'ระดับ 2: คิดยอดรวม แล้วทอนจากธนบัตร 100 / 500',
-  3: 'ระดับ 3: คิดยอดรวม แล้วทอนจากธนบัตร 1,000 (มีเวลารอ 30 วินาทีต่อข้อ)'
+  1: 'ระดับ 1 (ง่าย): บวก 2 รายการไม่เกิน 200 บาท (มีทอนเงินเล็กน้อย)',
+  2: 'ระดับ 2 (ปานกลาง): บวก 2–3 รายการไม่เกิน 500 บาท (มีทอนเงินเล็กน้อย)',
+  3: 'ระดับ 3 (ยาก · ป.2): บวก 3–4 รายการไม่เกิน 1,000 บาท (มีทอนเงินเล็กน้อย)'
 };
 function openHowto() {
   $('#stu-voice-box')?.classList.add('hidden');
@@ -2319,7 +2380,7 @@ function openHistory(studentId) {
   $('#modal-rows').innerHTML = mine.map(x => `<tr>
     <td>${new Date(x.timestamp).toLocaleString('th-TH')}</td><td>${x.level}</td><td>${fmt(x.total_sales)} ฿</td>
     <td>${x.add_correct}/${x.add_correct + x.add_wrong}</td>
-    <td>${x.level === 1 ? '—' : `${x.change_correct}/${x.change_correct + x.change_wrong}`}</td>
+    <td>${(x.change_correct + x.change_wrong) ? `${x.change_correct}/${x.change_correct + x.change_wrong}` : '—'}</td>
     <td>${x.duration ? fmtTime(x.duration) : '—'}${x.timeup ? ' ⏰' : ''}</td>
     <td>🔥 x${x.max_combo}</td></tr>`).join('') || `<tr><td colspan="7" class="opacity-70">ยังไม่เคยเล่น</td></tr>`;
   $('#modal').classList.remove('hidden');
@@ -2436,7 +2497,7 @@ const newLiveCode = () => String(rand(100000, 999999));
 const liveRef = code => doc(db, 'LiveGames', code);
 
 function liveQuestion(cls, lv, wantMode = 'total') {
-  const q = liveAddOnly(cls, lv, wantMode);
+  const q = makeRound(lv, cls, wantMode === 'change');
   const mode = (wantMode === 'change' && q.bill) ? 'change' : 'total';
   return {
     items: q.items.map(m => ({ name: m.name, price: m.price, emoji: m.emoji || '', img: m.img || '', gone: false })),
@@ -2449,23 +2510,6 @@ function liveQuestion(cls, lv, wantMode = 'total') {
     answer: mode === 'change' ? q.change : q.total,
     cust: q.cust
   };
-}
-
-function liveAddOnly(cls, lv, wantMode = 'total') {
-  const c = LEVELS[lv], max = Math.min(1000, cls.maxTotal || c.max);
-  const pool = S.menus.filter(m => m.classroom === cls.id && m.price > 0);
-  const needBill = wantMode === 'change' && c.change;
-  for (let tries = 0; tries < 300; tries++) {
-    const n = rand(c.n[0], c.n[1]);
-    const items = Array.from({ length: n }, () => ({ ...pick(pool), gone: false }));
-    const total = items.reduce((a, m) => a + m.price, 0);
-    const bill = needBill ? c.bills.find(b => b > total) : null;
-    const ok = total <= max && total >= c.min && (!needBill || bill);
-    if (ok) return { items, sum: total, removed: null, total, bill: bill ?? null, change: bill ? bill - total : 0, cust: pick(CUSTOMERS) };
-  }
-  const it = { ...pick(pool), gone: false };
-  const bill = needBill ? c.bills.find(b => b > it.price) : null;
-  return { items: [it], sum: it.price, removed: null, total: it.price, bill: bill ?? null, change: bill ? bill - it.price : 0, cust: pick(CUSTOMERS) };
 }
 
 let creatingLive = false;
@@ -2487,8 +2531,8 @@ async function createLiveGame() {
   try {
     const lv = Number($('#live-level').value), limit = Number($('#live-time').value);
     const n = Math.max(1, cls.questionCount ?? 8);
-    // ระดับ 1 บวกล้วน, ระดับ 2-3 มีทอนเงินแค่ 1-2 ข้อ ที่เหลือบวกล้วน
-    const changeCount = lv === 1 ? 0 : (n >= 8 ? 2 : n >= 3 ? 1 : 0);
+    // ทุกระดับมีข้อทอนเงินน้อยในสัดส่วน 4/14 (เช่น 14 ข้อ มีทอน 4 ข้อ)
+    const changeCount = calcChangeCount(n);
     const modes = shuffle([
       ...Array(changeCount).fill('change'),
       ...Array(n - changeCount).fill('total')
@@ -2799,22 +2843,34 @@ async function runCountdown() {
   el.classList.add('hidden');
 }
   
-function startLiveClock() {
+function startLiveClock(limitSec) {
   const L = LIVE;
   clearInterval(L.timer);
+  const totalMs = limitSec * 1000;
+  const wrap = $('#patience-wrap'), fill = $('#patience-fill'), clk = $('#g-clock');
+  wrap.classList.remove('hidden');
+  clk.classList.remove('hidden');
   const tick = () => {
-    const left = Math.max(0, Math.ceil((L.qStart + L.game.limit * 1000 - Date.now()) / 1000));
-    $('#g-clock').classList.remove('hidden');
-    $('#g-clock').textContent = '⏱ ' + left;
+    const leftMs = Math.max(0, L.qStart + totalMs - Date.now());
+    const leftSec = Math.ceil(leftMs / 1000);
+    clk.textContent = `⏱ ${leftSec} วิ`;
+    clk.style.background = leftSec <= 5 ? '#e5484d' : '';
+    clk.style.color = leftSec <= 5 ? '#fff' : '';
+    fill.style.width = (leftMs / totalMs * 100) + '%';
+    if (leftMs <= 0) {
+      clearInterval(L.timer);
+      endQuestion(false, null, 0, totalMs);
+    }
   };
   tick();
-  L.timer = setInterval(tick, 200);
+  L.timer = setInterval(tick, 100);
 }
 
 function beginQuestion() {
   const L = LIVE, g = L?.game;
   if (!g || L.phase === 'done' || L.phase === 'ranked') return;
   if (L.qi + 1 >= g.questions.length) return finishGame();
+  const limitSec = Math.max(5, Number(g.limit) || 20);
   L.qi++;
   L.phase = 'q';
   L.input = '';
@@ -2833,10 +2889,12 @@ function beginQuestion() {
   if (q.mode === 'change') showBill(q.bill);
   else $('#bill-area').classList.add('hidden');
   $('#display').textContent = '—';
-  $('#prompt').textContent = promptFor({ removed: q.removed }, q.mode === 'change' ? 'change' : 'total');
+  $('#prompt').textContent = q.mode === 'change'
+    ? 'คิดยอดรวมแล้ว ทอนจากธนบัตรกี่บาท?'
+    : 'ลูกค้าต้องจ่ายทั้งหมดกี่บาท?';
   clearTimeout(L.tmr);
-  L.tmr = setTimeout(() => endQuestion(false, null, 0, g.limit * 1000), g.limit * 1000);
-  startLiveClock();
+  L.tmr = setTimeout(() => endQuestion(false, null, 0, limitSec * 1000), limitSec * 1000);
+  startLiveClock(limitSec);
 }
 
 function endQuestion(correct, val, pts, ms) {
@@ -2848,7 +2906,10 @@ function endQuestion(correct, val, pts, ms) {
   if (correct) L.correctN++;
   L.score += pts;
   const q = g.questions[L.qi];
+  $('#patience-wrap').classList.add('hidden');
   $('#g-clock').classList.add('hidden');
+  $('#g-clock').style.background = '';
+  $('#g-clock').style.color = '';
   $('#g-score').textContent = '🪙 ' + fmt(L.score);
   $('#display').textContent = q.answer + ' ฿';
   $('#prompt').textContent = correct ? `✅ ถูก! +${pts} คะแนน` : `❌ เฉลย ${q.answer} ฿`;
@@ -2873,10 +2934,11 @@ function liveKey(k) {
 function liveSubmit() {
   const L = LIVE, g = L.game;
   if (!g || L.phase !== 'q' || L.input === '') return;
+  const limitSec = Math.max(5, Number(g.limit) || 20);
   const q = g.questions[L.qi], val = Number(L.input);
   const ms = Date.now() - L.qStart;
   const correct = val === q.answer;
-  const pts = correct ? Math.round(1000 - 500 * Math.min(1, ms / (g.limit * 1000))) : 0;
+  const pts = correct ? Math.round(1000 - 500 * Math.min(1, ms / (limitSec * 1000))) : 0;
   endQuestion(correct, val, pts, ms);
 }
 
@@ -2887,7 +2949,10 @@ async function finishGame() {
   clearInterval(L.timer);
   clearTimeout(L.tmr);
   stopAmbient();
+  $('#patience-wrap').classList.add('hidden');
   $('#g-clock').classList.add('hidden');
+  $('#g-clock').style.background = '';
+  $('#g-clock').style.color = '';
   setDoc(doc(db, 'LiveGames', L.code, 'players', L.sid),
     { done: true, score: L.score, correct: L.correctN }, { merge: true }).catch(console.error);
   const acc = L.correctN / g.questions.length;
