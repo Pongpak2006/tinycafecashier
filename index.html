@@ -22,6 +22,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script defer src="https://download.agora.io/sdk/release/AgoraRTC_N.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&family=Sarabun:wght@400;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
@@ -560,8 +561,8 @@ body.xmas-admin {
       <li>ระดับ 2–3 ลูกค้าจ่ายด้วยธนบัตร ให้คิดเงินทอนต่อ</li>
       <li>ตอบถูกติดกันจะได้คอมโบ ทำให้ได้เหรียญเพิ่ม 🔥</li>
     </ol>
-        <!-- กล่องไมค์คุยระหว่างรอเพื่อน (แสดงเฉพาะเกมสดที่เปิดไมค์) -->
-    <div id="stu-voice-box" class="voice-box space-y-2 text-center">
+            <!-- กล่องไมค์คุยระหว่างรอเพื่อน (แสดงเฉพาะเกมสดที่เปิดไมค์) -->
+    <div id="stu-voice-box" class="hidden voice-box space-y-2 text-center">
       <div class="flex items-center justify-between gap-2">
         <span id="stu-voice-mode" class="voice-badge">🎙 ไมค์ลอย (ดังหน้าห้อง)</span>
         <span id="stu-voice-timer" class="text-xs font-extrabold opacity-75"></span>
@@ -955,6 +956,10 @@ const firebaseConfig = {
 };
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw4a3oGnu-RePus5-4hms9WyjzUe1VkumujIrfth49srivuI2QLRzwUw8i916HDM9cx/exec";
 const APPS_SCRIPT_SECRET = "tc-9xK2-mP7q-2026";
+const AGORA_APP_ID = "b1916905e9384015add9e062517acb45";
+const AGORA_TEST_CHANNEL = "tc_test";
+const AGORA_HOST_TOKEN = "007eJxTYOg7tNc82ctqvVnjrKO27mv8Fm+59zs59akTV23t5t797YEKDEmGloZmlgamqZbGFiYGhqaJKSmWqQZmRqaG5onJSSamZ8JVsxsCGRkEj9qzMjEwgiGIz85QkhxfklpcwsDABBdkZDAEAGVRIVM=";
+const AGORA_STU_TOKEN  = "007eJxTYLg2p+XO2dzVflLuW00bD807XKpxYVOTwc+aV/qyLA+6j6QrMCQZWhqaWRqYploaW5gYGJompqRYphqYGZkamicmJ5mYHo1SzW4IZGR4bZvNwsTACIYgPjtDSXJ8SWpxCQMDE1yQkcEIAMSsIm8=";
 
 // 🎨 เลือกธีมตรงนี้ได้เลยในอนาคต: 'christmas' | 'default' | 'newyear' | 'songkran'
 const ACTIVE_THEME = 'christmas';
@@ -1022,7 +1027,7 @@ const THEME = THEMES[ACTIVE_THEME] || THEMES.default;
 // ==================================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, getDocs, getDoc, doc, setDoc, deleteDoc, query, where, limit, onSnapshot, serverTimestamp }
+import { getFirestore, collection, getDocs, getDoc, doc, setDoc, deleteDoc, query, where, limit, onSnapshot, serverTimestamp, runTransaction }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
          sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged, updateProfile,
@@ -1824,11 +1829,18 @@ const RULES = {
   3: 'ระดับ 3: คิดยอดรวม แล้วทอนจากธนบัตร 1,000 (มีเวลารอ 30 วินาทีต่อข้อ)'
 };
 function openHowto() {
+  $('#stu-voice-box')?.classList.add('hidden');
+  $('#btn-howto-go').disabled = false;
+  $('#btn-howto-go').textContent = THEME.howtoGoBtn;
   $('#howto-level').textContent = RULES[S.cls.level || 1];
   show('s-howto');
 }
 $('#btn-howto-go').addEventListener('click', () => { if (LIVE?.game) return; startGame(); });
-$('#btn-howto-back').addEventListener('click', () => show('s-login'));
+$('#btn-howto-back').addEventListener('click', () => {
+  leaveVoiceRoom();
+  if (LIVE?.game) { location.href = location.pathname; return; }
+  show('s-login');
+});
 $('#btn-start').addEventListener('click', async () => {
   if (starting) return;
   if (!S.cls) return msgLogin('กรุณากรอกรหัสห้องและกดตรวจรหัสก่อนนะ');
@@ -2474,12 +2486,16 @@ async function createLiveGame() {
   const students = S.students
     .filter(s => s.classroom === cls.id)
     .map(s => ({ id: s.id, no: s.no, name: s.name }));
+    const voiceMode = $('#live-voice')?.value || 'off';
   const code = newLiveCode();
   await setDoc(liveRef(code), {
     code, cid: cls.id, className: cls.classroom_name, teacherUid: S.me.uid,
-    level: lv, limit, status: 'lobby', qIndex: -1, qStartedAt: 0,
+    level: lv, limit, voiceMode, status: 'lobby', qIndex: -1, qStartedAt: 0,
     questions, students, createdAt: new Date().toISOString()
   });
+  if (voiceMode !== 'off') {
+    await setDoc(doc(db, 'LiveGames', code, 'voice', 'state'), { mutedAll: false, speaker: null });
+  }
   openLiveHost(code);
 }
 
@@ -2507,7 +2523,13 @@ function openLiveHost(code) {
     const now = Date.now();
     if (now - lastSfxAt > 250) { lastSfxAt = now; fn(); }
   };
-  liveHost.unsub.push(onSnapshot(liveRef(code), s => { liveHost.game = s.data(); renderLiveHost(); }));
+    liveHost.unsub.push(onSnapshot(liveRef(code), s => {
+    liveHost.game = s.data();
+    if (liveHost.game?.status === 'lobby' && liveHost.game.voiceMode && liveHost.game.voiceMode !== 'off' && !VOICE) {
+      initHostVoice(code, liveHost.game.voiceMode);
+    }
+    renderLiveHost();
+  }));
   liveHost.unsub.push(onSnapshot(collection(db, 'LiveGames', code, 'players'), s => {
     const list = s.docs.map(d => d.data());
     if (liveHost.playersSeen >= 0 && list.length > liveHost.playersSeen) playSafeSfx(SFX.join);
@@ -2520,11 +2542,13 @@ function openLiveHost(code) {
   }));
 }
 function stopLiveHost() {
+  leaveVoiceRoom();
   if (!liveHost) return;
   liveHost.unsub.forEach(f => f());
   liveHost = null;
 }
 async function liveStartGame() {
+  await leaveVoiceRoom();
   await setDoc(liveRef(liveHost.code),
     { status: 'question', startedAt: serverTimestamp(), startedBy: 'teacher' }, { merge: true });
 }
@@ -2713,6 +2737,7 @@ async function joinLiveAs(sid) {
     $('#btn-howto-go').textContent = '⏳ รอครูกดเริ่มเกม';
     $('#btn-howto-go').disabled = true;
     show('s-howto');
+    initStudentVoice(LIVE.code, LIVE.game.voiceMode || 'off');
     LIVE.unsub.push(onSnapshot(liveRef(LIVE.code), s => {
       if (!s.exists()) return;
       LIVE.game = s.data();
@@ -2874,6 +2899,7 @@ function renderLiveStudent() {
   }
  if (!L.started) {
     if (!L.sid || g.status !== 'question') return;
+    leaveVoiceRoom();
     L.started = true;
     L.phase = 'countdown';
     runCountdown().then(beginQuestion);
@@ -2885,6 +2911,336 @@ function renderLiveStudent() {
 
 $('#live-exit').addEventListener('click', () => location.href = location.pathname);
 $('#live-exit2').addEventListener('click', () => location.href = location.pathname);
+
+// ==================================================================
+// 🎙 ระบบไมค์คุยโต้ตอบใน Lobby เกมสด (Agora Live Mode + Firestore Queue)
+// ==================================================================
+const VOICE_MAX_SEC = 10;
+let VOICE = null;
+const voiceRef = code => doc(db, 'LiveGames', code, 'voice', 'state');
+
+function voiceReady(role) {
+  const tok = role === 'host' ? AGORA_HOST_TOKEN : AGORA_STU_TOKEN;
+  return !!(window.AgoraRTC && AGORA_APP_ID && tok && !tok.includes('วาง_'));
+}
+
+function attachRemoteAudio(client) {
+  client.on('user-published', async (user, mediaType) => {
+    if (mediaType !== 'audio') return;
+    try {
+      await client.subscribe(user, mediaType);
+      user.audioTrack?.play();
+    } catch (e) { console.error('voice subscribe err:', e); }
+  });
+}
+
+async function initHostVoice(code, mode) {
+  await leaveVoiceRoom();
+  if (!mode || mode === 'off') return;
+  $('#host-voice-bar')?.classList.remove('hidden');
+  if (!voiceReady('host')) {
+    $('#host-voice-speaker').textContent = '⚠️ ยังไม่ได้วาง AGORA_HOST_TOKEN (UID 1)';
+    return;
+  }
+  AgoraRTC.setLogLevel(3);
+  const client = AgoraRTC.createClient({ mode: 'live', codec: 'vp8', role: 'audience' });
+  attachRemoteAudio(client);
+
+  VOICE = {
+    role: 'host', code, mode, client, joined: false,
+    track: null, speaking: false, busy: false,
+    state: { mutedAll: false, speaker: null },
+    unsub: null, tickTmr: null
+  };
+  renderVoiceUI();
+
+  try {
+    await client.join(AGORA_APP_ID, AGORA_TEST_CHANNEL, AGORA_HOST_TOKEN, 1);
+    if (VOICE?.client === client) VOICE.joined = true;
+  } catch (e) {
+    console.error('host voice join err:', e);
+    $('#host-voice-speaker').textContent = '⚠️ เชื่อมเสียงไม่สำเร็จ (' + (e.code || e.message) + ')';
+    return;
+  }
+
+  VOICE.unsub = onSnapshot(voiceRef(code), snap => {
+    if (!VOICE) return;
+    VOICE.state = snap.exists() ? snap.data() : { mutedAll: false, speaker: null };
+    renderVoiceUI();
+  });
+}
+
+async function initStudentVoice(code, mode) {
+  await leaveVoiceRoom();
+  if (!mode || mode === 'off') return;
+  stopMusic();
+  $('#stu-voice-box')?.classList.remove('hidden');
+  if (!voiceReady('student')) {
+    $('#stu-voice-status').textContent = '⚠️ ยังไม่ได้วาง AGORA_STU_TOKEN (UID 2)';
+    $('#btn-stu-mic').disabled = true;
+    return;
+  }
+  AgoraRTC.setLogLevel(3);
+  const client = AgoraRTC.createClient({ mode: 'live', codec: 'vp8', role: 'audience' });
+  if (mode === 'online') attachRemoteAudio(client);
+
+  VOICE = {
+    role: 'student', code, mode, client, joined: false,
+    track: null, speaking: false, busy: false,
+    state: { mutedAll: false, speaker: null },
+    unsub: null, tickTmr: null, endAt: 0
+  };
+  renderVoiceUI();
+
+  // โหมดออนไลน์: เชื่อมรอฟังทันที | โหมดไมค์ลอย: เชื่อมเฉพาะตอนกดพูด
+  if (mode === 'online') {
+    try {
+      await client.join(AGORA_APP_ID, AGORA_TEST_CHANNEL, AGORA_STU_TOKEN, 2);
+      if (VOICE?.client === client) VOICE.joined = true;
+    } catch (e) {
+      console.error('stu voice join err:', e);
+      $('#stu-voice-status').textContent = '⚠️ เชื่อมเสียงไม่สำเร็จ (' + (e.code || e.message) + ')';
+      return;
+    }
+  }
+
+  VOICE.unsub = onSnapshot(voiceRef(code), snap => {
+    if (!VOICE) return;
+    VOICE.state = snap.exists() ? snap.data() : { mutedAll: false, speaker: null };
+    const sp = VOICE.state.speaker;
+    if (VOICE.speaking && (VOICE.state.mutedAll || !sp || sp.sid !== LIVE?.sid)) {
+      stopLocalMic(false);
+    }
+    renderVoiceUI();
+  });
+}
+
+function renderVoiceUI() {
+  if (!VOICE) return;
+  const { role, mode, state, speaking, busy } = VOICE;
+  const mutedAll = !!state.mutedAll;
+  const sp = state.speaker;
+  const isMe = role === 'host' ? sp?.sid === 'HOST' : sp?.sid === LIVE?.sid;
+
+  if (role === 'host') {
+    const bar = $('#host-voice-bar'), dot = $('#host-voice-dot'), txt = $('#host-voice-speaker');
+    $('#host-voice-mode').textContent = mode === 'room' ? '🎙 โหมดไมค์ลอย (ดังเครื่องนี้)' : '🔊 โหมดออนไลน์ (ดังทุกเครื่อง)';
+    bar.classList.toggle('speaking', !!sp);
+    bar.classList.toggle('muted', mutedAll && !sp?.isHost);
+    dot.className = 'voice-dot' + (sp ? ' live' : mutedAll ? ' muted' : '');
+
+    if (sp) txt.textContent = `🔊 ${sp.name} กำลังพูดอยู่...`;
+    else if (mutedAll) txt.textContent = '🔇 ปิดไมค์นักเรียนทั้งห้องอยู่';
+    else txt.textContent = 'ไมค์ว่าง — รอนักเรียนกดพูด';
+
+    const btnMic = $('#btn-host-mic');
+    btnMic.classList.toggle('hidden', mode !== 'online');
+    btnMic.classList.toggle('active', speaking);
+    btnMic.textContent = speaking ? '⏹ ปิดไมค์ครู' : '🎙 ไมค์ครู';
+
+    $('#btn-host-kick').classList.toggle('hidden', !sp || !!sp.isHost);
+    const btnMute = $('#btn-host-muteall');
+    btnMute.classList.toggle('active', mutedAll);
+    btnMute.textContent = mutedAll ? '🔊 เปิดไมค์ทั้งห้อง' : '🔇 ปิดไมค์ทั้งห้อง';
+    return;
+  }
+
+  // ฝั่งนักเรียน
+  const dot = $('#stu-voice-dot'), st = $('#stu-voice-status'), btn = $('#btn-stu-mic');
+  $('#stu-voice-mode').textContent = mode === 'room' ? '🎙 ไมค์ลอย (ดังหน้าห้อง)' : '🔊 ออนไลน์ (ดังทุกเครื่อง)';
+  $('#stu-voice-bar-wrap').classList.toggle('hidden', !speaking);
+  if (!speaking) $('#stu-voice-timer').textContent = '';
+
+  dot.className = 'voice-dot' + (speaking || sp ? ' live' : mutedAll ? ' muted' : '');
+  btn.classList.toggle('speaking', speaking);
+
+  if (busy) {
+    btn.disabled = true;
+    btn.textContent = '⏳ กำลังเชื่อมต่อไมค์...';
+    st.textContent = 'กรุณารอสักครู่...';
+  } else if (speaking) {
+    btn.disabled = false;
+    btn.textContent = '⏹ แตะเพื่อวางไมค์';
+    st.textContent = '🟢 ไมค์เปิดอยู่ — พูดได้เลย!';
+  } else if (mutedAll) {
+    btn.disabled = true;
+    btn.textContent = '🔇 ครูปิดไมค์อยู่';
+    st.textContent = sp?.isHost ? '🔊 คุณครูกำลังพูด...' : '🔇 ครูปิดไมค์ทั้งห้องอยู่';
+  } else if (sp && !isMe) {
+    btn.disabled = true;
+    btn.textContent = '⏳ รอเพื่อนพูดจบ...';
+    st.textContent = `🔊 ${sp.name} กำลังพูด...`;
+  } else {
+    btn.disabled = false;
+    btn.textContent = `🎙 แตะเพื่อพูด (${VOICE_MAX_SEC} วิ)`;
+    st.textContent = 'ไมค์ว่าง — แตะเพื่อขอพูด';
+  }
+}
+
+async function stopLocalMic(clearFirestore = false) {
+  if (!VOICE) return;
+  clearInterval(VOICE.tickTmr);
+  VOICE.tickTmr = null;
+  const wasSpeaking = VOICE.speaking;
+  VOICE.speaking = false;
+  const track = VOICE.track;
+  VOICE.track = null;
+  if (track) {
+    try { if (VOICE.client && VOICE.joined) await VOICE.client.unpublish([track]); } catch {}
+    try { track.stop(); track.close(); } catch {}
+  }
+  if (VOICE.role === 'student' && VOICE.mode === 'room' && VOICE.client && VOICE.joined) {
+    try { await VOICE.client.leave(); } catch {}
+    VOICE.joined = false;
+  } else if (VOICE.client && VOICE.joined) {
+    try { await VOICE.client.setClientRole('audience'); } catch {}
+  }
+  if (clearFirestore && wasSpeaking && db) {
+    const mySid = VOICE.role === 'host' ? 'HOST' : LIVE?.sid;
+    const vref = voiceRef(VOICE.code);
+    runTransaction(db, async tx => {
+      const s = await tx.get(vref);
+      if (s.exists() && s.data().speaker?.sid === mySid) {
+        tx.set(vref, { speaker: null }, { merge: true });
+      }
+    }).catch(() => {});
+  }
+  renderVoiceUI();
+}
+
+async function leaveVoiceRoom() {
+  const v = VOICE;
+  VOICE = null;
+  $('#stu-voice-box')?.classList.add('hidden');
+  $('#host-voice-bar')?.classList.add('hidden');
+  if (!v) return;
+  clearInterval(v.tickTmr);
+  try { v.unsub?.(); } catch {}
+  if (v.track) {
+    try { if (v.client && v.joined) await v.client.unpublish([v.track]); } catch {}
+    try { v.track.stop(); v.track.close(); } catch {}
+  }
+  if (v.client && v.joined) {
+    try { await v.client.leave(); } catch {}
+  }
+  if (v.speaking && db) {
+    const mySid = v.role === 'host' ? 'HOST' : LIVE?.sid;
+    const vref = voiceRef(v.code);
+    runTransaction(db, async tx => {
+      const s = await tx.get(vref);
+      if (s.exists() && s.data().speaker?.sid === mySid) {
+        tx.set(vref, { speaker: null }, { merge: true });
+      }
+    }).catch(() => {});
+  }
+}
+
+// ปุ่มนักเรียน: แตะเพื่อพูด / แตะอีกครั้งเพื่อวางไมค์
+$('#btn-stu-mic')?.addEventListener('click', async () => {
+  if (!VOICE || VOICE.role !== 'student' || VOICE.busy) return;
+  if (VOICE.speaking) return stopLocalMic(true);
+
+  VOICE.busy = true;
+  renderVoiceUI();
+  const vref = voiceRef(VOICE.code);
+  let claimed = false;
+
+  try {
+    claimed = await runTransaction(db, async tx => {
+      const s = await tx.get(vref);
+      const data = s.exists() ? s.data() : { mutedAll: false, speaker: null };
+      if (data.mutedAll) return false;
+      const sp = data.speaker;
+      if (sp && sp.sid !== LIVE.sid && (Date.now() - (sp.ts || 0) < 15000)) return false;
+      tx.set(vref, {
+        mutedAll: false,
+        speaker: { sid: LIVE.sid, name: LIVE.name, isHost: false, ts: Date.now() }
+      }, { merge: true });
+      return true;
+    });
+
+    if (!claimed || !VOICE) {
+      if (VOICE) { VOICE.busy = false; renderVoiceUI(); }
+      return;
+    }
+
+    const track = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: true });
+    if (!VOICE) { track.stop(); track.close(); return; }
+    await VOICE.client.setClientRole('host');
+    if (!VOICE.joined) {
+      await VOICE.client.join(AGORA_APP_ID, AGORA_TEST_CHANNEL, AGORA_STU_TOKEN, 2);
+      VOICE.joined = true;
+    }
+    await VOICE.client.publish([track]);
+    VOICE.track = track;
+    VOICE.speaking = true;
+    VOICE.busy = false;
+    VOICE.endAt = Date.now() + VOICE_MAX_SEC * 1000;
+    SFX.join();
+
+    clearInterval(VOICE.tickTmr);
+    VOICE.tickTmr = setInterval(() => {
+      if (!VOICE || !VOICE.speaking) return;
+      const leftMs = VOICE.endAt - Date.now();
+      const pct = Math.max(0, leftMs / (VOICE_MAX_SEC * 1000) * 100);
+      $('#stu-voice-bar').style.width = pct + '%';
+      $('#stu-voice-timer').textContent = `เหลือ ${Math.max(0, Math.ceil(leftMs / 1000))} วิ`;
+      if (leftMs <= 0) stopLocalMic(true);
+    }, 100);
+    renderVoiceUI();
+  } catch (e) {
+    console.error('stu mic err:', e);
+    if (claimed) {
+      await setDoc(vref, { speaker: null }, { merge: true }).catch(() => {});
+    }
+    if (VOICE) {
+      VOICE.busy = false;
+      renderVoiceUI();
+      $('#stu-voice-status').textContent = '⚠️ เปิดไมค์ไม่ได้ (' + (e.code || e.message) + ')';
+    }
+  }
+});
+
+// ปุ่มครู: เปิด/ปิดไมค์ครู (เฉพาะโหมดออนไลน์)
+$('#btn-host-mic')?.addEventListener('click', async () => {
+  if (!VOICE || VOICE.role !== 'host' || VOICE.mode !== 'online' || VOICE.busy) return;
+  if (VOICE.speaking) return stopLocalMic(true);
+  VOICE.busy = true;
+  try {
+    await setDoc(voiceRef(VOICE.code), {
+      speaker: { sid: 'HOST', name: 'คุณครู', isHost: true, ts: Date.now() }
+    }, { merge: true });
+    const track = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: true });
+    if (!VOICE) { track.stop(); track.close(); return; }
+    await VOICE.client.setClientRole('host');
+    await VOICE.client.publish([track]);
+    VOICE.track = track;
+    VOICE.speaking = true;
+  } catch (e) {
+    console.error('host mic err:', e);
+    await setDoc(voiceRef(VOICE.code), { speaker: null }, { merge: true }).catch(() => {});
+    await notice('เปิดไมค์ครูไม่สำเร็จ', e.code || e.message);
+  } finally {
+    if (VOICE) { VOICE.busy = false; renderVoiceUI(); }
+  }
+});
+
+// ปุ่มครู: ตัดไมค์นักเรียนที่กำลังพูด
+$('#btn-host-kick')?.addEventListener('click', () => {
+  if (!VOICE || VOICE.role !== 'host') return;
+  setDoc(voiceRef(VOICE.code), { speaker: null }, { merge: true }).catch(console.error);
+});
+
+// ปุ่มครู: ปิด/เปิดไมค์นักเรียนทั้งห้อง
+$('#btn-host-muteall')?.addEventListener('click', () => {
+  if (!VOICE || VOICE.role !== 'host') return;
+  const nextMuted = !VOICE.state.mutedAll;
+  const patch = { mutedAll: nextMuted };
+  if (nextMuted && VOICE.state.speaker && !VOICE.state.speaker.isHost) patch.speaker = null;
+  setDoc(voiceRef(VOICE.code), patch, { merge: true }).catch(console.error);
+});
+
+window.addEventListener('beforeunload', () => { if (VOICE) leaveVoiceRoom(); });
 
 applyTheme();
 show('s-splash');
