@@ -52,6 +52,7 @@
   .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; background:var(--coral); color:#fff; font-weight:800;
     border-radius:20px; box-shadow:0 6px 0 var(--coralDark); padding:12px 20px; font-size:clamp(16px,2.2vw,22px); cursor:pointer; transition:transform .08s, box-shadow .08s; }
   .btn:active { transform:translateY(4px); box-shadow:0 2px 0 var(--coralDark); }
+  .btn:disabled { opacity:.6; cursor:not-allowed; transform:none; }
   .btn-sec { background:#fff; color:var(--brown); box-shadow:0 5px 0 #e0b98a; }
   .btn-sec:active { box-shadow:0 1px 0 #e0b98a; }
   .btn-danger { background:#e5484d; box-shadow:0 6px 0 #a83237; }
@@ -2467,34 +2468,56 @@ function liveAddOnly(cls, lv, wantMode = 'total') {
   return { items: [it], sum: it.price, removed: null, total: it.price, bill: bill ?? null, change: bill ? bill - it.price : 0, cust: pick(CUSTOMERS) };
 }
 
+let creatingLive = false;
 async function createLiveGame() {
+  if (creatingLive) return;
   if (!db) return notice('ต้องเชื่อม Firebase ก่อน');
   const cls = getC($('#live-class').value);
   if (!cls) return notice('ยังไม่มีห้องเรียน', 'สร้างห้องก่อนนะ');
   if (!S.menus.some(m => m.classroom === cls.id)) return notice('ห้องนี้ยังไม่มีเมนู');
-  const lv = Number($('#live-level').value), limit = Number($('#live-time').value);
-  const n = Math.max(1, cls.questionCount ?? 8);
-  // ระดับ 1 บวกล้วน, ระดับ 2-3 มีทอนเงินแค่ 1-2 ข้อ ที่เหลือบวกล้วน
-  const changeCount = lv === 1 ? 0 : (n >= 8 ? 2 : n >= 3 ? 1 : 0);
-  const modes = shuffle([
-    ...Array(changeCount).fill('change'),
-    ...Array(n - changeCount).fill('total')
-  ]);
-  const questions = modes.map(mode => liveQuestion(cls, lv, mode));
-  const students = S.students
-    .filter(s => s.classroom === cls.id)
-    .map(s => ({ id: s.id, no: s.no, name: s.name }));
+
+  creatingLive = true;
+  const btn = $('#btn-live-create');
+  const oldTxt = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ กำลังสร้างห้อง...';
+  $('#lh-status').textContent = '⏳ กำลังสร้างห้องเกมสด...';
+  audio(); SFX.press();
+
+  try {
+    const lv = Number($('#live-level').value), limit = Number($('#live-time').value);
+    const n = Math.max(1, cls.questionCount ?? 8);
+    // ระดับ 1 บวกล้วน, ระดับ 2-3 มีทอนเงินแค่ 1-2 ข้อ ที่เหลือบวกล้วน
+    const changeCount = lv === 1 ? 0 : (n >= 8 ? 2 : n >= 3 ? 1 : 0);
+    const modes = shuffle([
+      ...Array(changeCount).fill('change'),
+      ...Array(n - changeCount).fill('total')
+    ]);
+    const questions = modes.map(mode => liveQuestion(cls, lv, mode));
+    const students = S.students
+      .filter(s => s.classroom === cls.id)
+      .map(s => ({ id: s.id, no: s.no, name: s.name }));
     const voiceMode = $('#live-voice')?.value || 'off';
-  const code = newLiveCode();
-  await setDoc(liveRef(code), {
-    code, cid: cls.id, className: cls.classroom_name, teacherUid: S.me.uid,
-    level: lv, limit, voiceMode, status: 'lobby', qIndex: -1, qStartedAt: 0,
-    questions, students, createdAt: new Date().toISOString()
-  });
-  if (voiceMode !== 'off') {
-    await setDoc(doc(db, 'LiveGames', code, 'voice', 'state'), { mutedAll: false, speaker: null });
+    const code = newLiveCode();
+    await setDoc(liveRef(code), {
+      code, cid: cls.id, className: cls.classroom_name, teacherUid: S.me.uid,
+      level: lv, limit, voiceMode, status: 'lobby', qIndex: -1, qStartedAt: 0,
+      questions, students, createdAt: new Date().toISOString()
+    });
+    if (voiceMode !== 'off') {
+      await setDoc(doc(db, 'LiveGames', code, 'voice', 'state'), { mutedAll: false, speaker: null });
+    }
+    SFX.ok();
+    openLiveHost(code);
+  } catch (e) {
+    console.error(e);
+    $('#lh-status').textContent = '⚠️ สร้างห้องไม่สำเร็จ ลองกดใหม่อีกครั้ง';
+    await notice('สร้างเกมไม่สำเร็จ', 'ลองเช็กอินเทอร์เน็ตแล้วกดใหม่อีกครั้ง');
+  } finally {
+    creatingLive = false;
+    btn.disabled = false;
+    btn.textContent = oldTxt;
   }
-  openLiveHost(code);
 }
 
 function openLiveHost(code) {
@@ -2505,6 +2528,11 @@ function openLiveHost(code) {
   $('#lh-qr').innerHTML = '';
   new QRCode($('#lh-qr'), { text: `${location.origin}${location.pathname}?game=${code}`, width: 180, height: 180 });
   show('s-hostlive');
+  $('#lh-setup').classList.add('hidden');
+  $('#lh-qr').classList.remove('hidden');
+  $('#lh-lobby').classList.remove('hidden');
+  $('#lh-status').textContent = '✅ สร้างห้องสำเร็จ! รอผู้เล่นเข้าร่วม';
+  $('#btn-live-stop').textContent = 'ปิดเกม';
   $('#lh-qr').onclick = () => {
     const img = $('#lh-qr img');
     $('#qr-zoom-box').innerHTML = img
@@ -2619,7 +2647,15 @@ function renderLiveBoard(h, g) {
 $('#btn-open-hostlive').addEventListener('click', () => {
   if (liveHost) return show('s-hostlive');
   show('s-hostlive');
+  $('#lh-setup').classList.remove('hidden');
+  $('#lh-lobby').classList.add('hidden');
+  $('#lh-stage').classList.add('hidden');
+  $('#lh-board-wrap').classList.add('hidden');
+  $('#lh-qr').classList.add('hidden');
+  $('#btn-live-main').classList.add('hidden');
   $('#lh-code').textContent = '—';
+  $('#lh-status').textContent = 'ตั้งค่าด้านล่าง แล้วกด 🎮 สร้างเกม';
+  $('#btn-live-stop').textContent = '⬅ กลับ';
 });
 $('#qr-zoom').addEventListener('click', () => $('#qr-zoom').classList.add('hidden'));
 $('#btn-live-create').addEventListener('click', createLiveGame);
