@@ -2100,6 +2100,8 @@ function showFeedback(ok, title, body) {
   $('#fb-title').textContent = title;
   $('#fb-body').textContent = body;
   $('#fb-card').style.background = ok ? '#fffdf7' : '#fff6c9';
+  $('#fb-card').classList.remove('max-w-2xl');
+  $('#fb-next').textContent = (!LIVE?.game && (S.timeUp || S.idx + 1 >= S.total)) ? 'ดูสรุปผล ➜' : 'ต่อไป ➜';
   $('#feedback').classList.remove('hidden');
 }
 $('#fb-next').addEventListener('click', () => {
