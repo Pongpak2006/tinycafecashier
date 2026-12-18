@@ -2400,30 +2400,6 @@ const TRIAL_MENUS = [
   { id:'tm9', name:'เซ็ตไก่ทอดปาร์ตี้', price:235, emoji:'🍗' }
 ];
 
-const TRIAL_MENUS = [
-  { id:'tm1', name:'ชาเย็น', price:25, emoji:'🧋' },
-  { id:'tm2', name:'โดนัท', price:35, emoji:'🍩' },
-  { id:'tm3', name:'ข้าวผัดหมู', price:55, emoji:'🍛' },
-  { id:'tm4', name:'กะเพราไก่', price:65, emoji:'🍗' },
-  { id:'tm5', name:'เฟรนช์ฟรายส์', price:75, emoji:'🍟' },
-  { id:'tm6', name:'เบอร์เกอร์ชีส', price:95, emoji:'🍔' },
-  { id:'tm7', name:'เค้กสตรอว์เบอร์รี', price:125, emoji:'🍰' },
-  { id:'tm8', name:'พิซซ่ามินิ', price:165, emoji:'🍕' },
-  { id:'tm9', name:'เซ็ตไก่ทอดปาร์ตี้', price:235, emoji:'🍗' }
-];
-
-const TRIAL_MENUS = [
-  { id:'tm1', name:'ชาเย็น', price:25, emoji:'🧋' },
-  { id:'tm2', name:'โดนัท', price:35, emoji:'🍩' },
-  { id:'tm3', name:'ข้าวผัดหมู', price:55, emoji:'🍛' },
-  { id:'tm4', name:'กะเพราไก่', price:65, emoji:'🍗' },
-  { id:'tm5', name:'เฟรนช์ฟรายส์', price:75, emoji:'🍟' },
-  { id:'tm6', name:'เบอร์เกอร์ชีส', price:95, emoji:'🍔' },
-  { id:'tm7', name:'เค้กสตรอว์เบอร์รี', price:125, emoji:'🍰' },
-  { id:'tm8', name:'พิซซ่ามินิ', price:165, emoji:'🍕' },
-  { id:'tm9', name:'เซ็ตไก่ทอดปาร์ตี้', price:235, emoji:'🍗' }
-];
-
 $('#btn-trial').addEventListener('click', () => {
   const pre = $('#inp-stu-search').value.trim();
   $('#trial-name').value = pre;
@@ -3512,7 +3488,7 @@ function renderLiveStudent() {
   if (!g) return;
     if (g.status === 'lobby') {
     if (!L.started && L.sid) {
-      $('#howto-level').textContent = RULES[g.level] + '\n\n👋 ' + L.name;
+      $('#howto-level').textContent = RULES[g.level] + '\n\n' + (L.avatar || '👋') + ' ' + L.name;
       if ($('#s-howto').classList.contains('hidden')) show('s-howto');
     }
     return;
