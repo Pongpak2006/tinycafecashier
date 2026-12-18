@@ -427,6 +427,122 @@ body.xmas-admin {
   0%, 100% { filter: brightness(1); }
   50% { filter: brightness(1.12); }
 }
+/* ========== ระบบแชทมุมขวา & สติกเกอร์เด้งๆ หน้ารอเพื่อน ========== */
+#react-layer {
+  position: fixed; inset: 0; pointer-events: none; z-index: 65; overflow: hidden;
+}
+.react-float {
+  position: fixed; bottom: 16px; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  animation: reactFloat 2.8s cubic-bezier(.22,.61,.36,1) forwards;
+}
+.react-emoji {
+  font-size: clamp(36px, 6vw, 56px); line-height: 1;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,.18));
+}
+.react-name {
+  font-family: 'Noto Sans Thai', sans-serif;
+  font-size: 12px; font-weight: 700;
+  background: rgba(255,253,247,.92); color: var(--brown);
+  padding: 2px 8px; border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.15); white-space: nowrap;
+}
+@keyframes reactFloat {
+  0%   { opacity: 0; transform: translate(0, 20px) scale(.5); }
+  12%  { opacity: 1; transform: translate(calc(var(--dx) * .3), -10vh) scale(1.15); }
+  25%  { transform: translate(calc(var(--dx) * .6), -24vh) scale(1); }
+  85%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), -82vh) scale(.92); }
+}
+
+.react-box {
+  background: #fff8ea; border: 2px dashed #f0c98f; border-radius: 18px; padding: 10px;
+}
+.react-btn {
+  background: #fff; border-radius: 14px; padding: 6px 0; font-size: 24px; line-height: 1.2;
+  box-shadow: 0 4px 0 #e0b98a; cursor: pointer; transition: transform .08s, box-shadow .08s;
+}
+.react-btn:active { transform: translateY(3px) scale(.94); box-shadow: 0 1px 0 #e0b98a; }
+.react-btn:disabled { opacity: .55; cursor: not-allowed; }
+
+#chat-wrap {
+  position: fixed; right: 14px; bottom: 14px; z-index: 56;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+#chat-wrap.hidden { display: none !important; }
+#chat-wrap.chat-in-game {
+  top: 56px; bottom: auto; right: 10px;
+  flex-direction: column-reverse;
+}
+#chat-fab {
+  position: relative; width: 52px; height: 52px; border-radius: 50%;
+  background: var(--coral); color: #fff; font-size: 24px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 5px 0 var(--coralDark), 0 8px 16px rgba(0,0,0,.22);
+  cursor: pointer; transition: transform .08s;
+}
+#chat-fab:active { transform: translateY(3px); }
+#chat-badge {
+  position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 999px; background: #e5484d; color: #fff; border: 2px solid #fff;
+  font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+}
+#chat-badge.hidden { display: none !important; }
+
+#chat-panel {
+  width: min(92vw, 330px); height: min(56vh, 390px);
+  background: #fffdf7; border: 3px solid #f0c98f; border-radius: 22px;
+  box-shadow: 0 10px 28px rgba(74,42,24,.28);
+  display: flex; flex-direction: column; overflow: hidden;
+  font-family: 'Noto Sans Thai', 'Sarabun', sans-serif;
+}
+#chat-panel.hidden { display: none !important; }
+#chat-head {
+  background: var(--coral); color: #fff; padding: 8px 12px;
+  display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px;
+}
+#chat-list {
+  flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+  background: #fff9ee;
+}
+.chat-msg {
+  max-width: 88%; padding: 6px 10px; border-radius: 14px; background: #fff;
+  box-shadow: 0 2px 0 #ebd1aa; font-size: 14px; line-height: 1.35; align-self: flex-start;
+  word-break: break-word;
+}
+.chat-msg.me { background: #eaf5e6; box-shadow: 0 2px 0 #b7d9b0; align-self: flex-end; }
+.chat-msg.host { background: #fff2b2; box-shadow: 0 2px 0 #e6c65c; }
+.chat-who {
+  font-size: 11px; font-weight: 700; opacity: .75;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 1px;
+}
+#chat-quick {
+  display: flex; gap: 4px; padding: 6px 8px; overflow-x: auto;
+  background: #fffdf7; border-top: 1px solid #f3dcc0;
+}
+.chat-qbtn {
+  flex: none; font-size: 12px; font-weight: 600; padding: 4px 9px;
+  border-radius: 999px; background: #fff3dd; color: var(--brown);
+  border: 1px solid #f0c98f; cursor: pointer; white-space: nowrap;
+}
+.chat-qbtn:active { transform: scale(.95); }
+#chat-warn {
+  font-size: 12px; font-weight: 700; color: #b91c1c; background: #fee2e2;
+  padding: 5px 10px; text-align: center;
+}
+#chat-warn.hidden { display: none !important; }
+#chat-form {
+  display: flex; gap: 6px; padding: 8px; background: #fffdf7; border-top: 1px solid #f3dcc0;
+}
+#chat-inp {
+  flex: 1; min-width: 0; border-radius: 14px; padding: 7px 10px; font-size: 14px;
+  background: #fff8ea; border: 1.5px solid #e0b98a; outline: none;
+}
+#chat-send {
+  border-radius: 14px; padding: 0 14px; background: var(--accent); color: #fff;
+  font-weight: 800; font-size: 14px; cursor: pointer; box-shadow: 0 3px 0 var(--accentDark);
+}
+#chat-send:active { transform: translateY(2px); }
 </style>
 </head>
 <body>
@@ -623,6 +739,20 @@ body.xmas-admin {
         <div id="stu-voice-bar" class="patience-fill" style="width:100%"></div>
       </div>
       <button type="button" id="btn-stu-mic" class="btn w-full">🎙 แตะเพื่อพูด (10 วิ)</button>
+    </div>
+        <!-- แถบสติกเกอร์เด้งๆ หน้ารอเพื่อน (แสดงเฉพาะเกมสดช่วง Lobby) -->
+    <div id="stu-react-box" class="hidden react-box space-y-2">
+      <div class="text-xs font-bold opacity-80">✨ แตะสติกเกอร์ส่งไปเด้งหน้าจอเพื่อนและครู!</div>
+      <div class="grid grid-cols-4 gap-2">
+        <button type="button" class="react-btn" data-react="🎉">🎉</button>
+        <button type="button" class="react-btn" data-react="🔥">🔥</button>
+        <button type="button" class="react-btn" data-react="❤️">❤️</button>
+        <button type="button" class="react-btn" data-react="😂">😂</button>
+        <button type="button" class="react-btn" data-react="👏">👏</button>
+        <button type="button" class="react-btn" data-react="🎅">🎅</button>
+        <button type="button" class="react-btn" data-react="⭐">⭐</button>
+        <button type="button" class="react-btn" data-react="💪">💪</button>
+      </div>
     </div>
     <button id="btn-howto-go" class="btn w-full">🎁 เริ่มเล่นเลย!</button>
     <button id="btn-howto-back" class="btn btn-sec w-full">⬅ กลับ</button>
@@ -990,6 +1120,34 @@ body.xmas-admin {
     </div>
   </div>
 </div>
+  <!-- เลเยอร์สติกเกอร์ลอยขึ้นหน้าจอ (ไม่บังการกด) -->
+<div id="react-layer"></div>
+
+<!-- กล่องแชทลอยมุมขวา (แสดงในเกมสดและเกมปกติ) -->
+<div id="chat-wrap" class="hidden">
+  <div id="chat-panel" class="hidden">
+    <div id="chat-head">
+      <span id="chat-title">💬 แชทห้องเรียน</span>
+      <button type="button" id="chat-close" class="px-2 py-0.5 rounded-lg bg-white/20 text-xs">✖</button>
+    </div>
+    <div id="chat-list"></div>
+    <div id="chat-quick">
+      <button type="button" class="chat-qbtn" data-qmsg="สู้ๆ! 💪">สู้ๆ! 💪</button>
+      <button type="button" class="chat-qbtn" data-qmsg="เก่งมาก! 🎉">เก่งมาก! 🎉</button>
+      <button type="button" class="chat-qbtn" data-qmsg="พร้อมแล้ว! 🔥">พร้อมแล้ว! 🔥</button>
+      <button type="button" class="chat-qbtn" data-qmsg="รอด้วย~ 🏃">รอด้วย~ 🏃</button>
+      <button type="button" class="chat-qbtn" data-qmsg="สวัสดีครับ/ค่ะ 👋">สวัสดี 👋</button>
+    </div>
+    <div id="chat-warn" class="hidden"></div>
+    <form id="chat-form">
+      <input id="chat-inp" type="text" maxlength="100" autocomplete="off" placeholder="พิมพ์ข้อความสุภาพ..." />
+      <button type="submit" id="chat-send">ส่ง</button>
+    </form>
+  </div>
+  <button type="button" id="chat-fab" title="เปิดแชทห้อง">
+    💬<span id="chat-badge" class="hidden">0</span>
+  </button>
+</div>
 <script type="module">
 // ==================================================================
 // ⚙️ ตั้งค่าตรงนี้
@@ -1073,7 +1231,7 @@ const THEME = THEMES[ACTIVE_THEME] || THEMES.default;
 // ==================================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, getDocs, getDoc, doc, setDoc, deleteDoc, query, where, limit, onSnapshot, serverTimestamp, runTransaction }
+import { getFirestore, collection, getDocs, getDoc, doc, setDoc, deleteDoc, query, where, limit, onSnapshot, serverTimestamp, runTransaction, orderBy }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
          sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged, updateProfile,
@@ -1110,6 +1268,7 @@ const show = id => {
   if (!withHelp) $('#help-panel').classList.add('hidden');
   document.body.classList.toggle('play-bg', ['s-login','s-game','s-howto','s-teacher','s-credit','s-join'].includes(id));
   document.body.classList.toggle('xmas-admin', id === 's-admin');
+  syncChatScreen(id);
 };
 function fixViewport() {
   document.documentElement.style.setProperty('--vh', window.innerHeight * 0.01 + 'px');
@@ -1718,6 +1877,7 @@ function pressKey(k, el) {
 }
 window.addEventListener('keydown', e => {
   if ($('#s-game').classList.contains('hidden')) return;
+  if (e.target?.closest?.('input, textarea')) return;
   if (LIVE?.game) {
     if (/^\d$/.test(e.key)) liveKey(e.key);
     else if (e.key === 'Backspace') liveKey('back');
@@ -1941,6 +2101,12 @@ function openHowto() {
   $('#btn-howto-go').textContent = THEME.howtoGoBtn;
   $('#howto-level').textContent = RULES[S.cls.level || 1];
   show('s-howto');
+    $('#stu-react-box')?.classList.add('hidden');
+  if (!S.trial && S.cls?.id && S.stu?.id) {
+    openChatRoom('cls_' + S.cls.id, { sid: S.stu.id, name: S.stu.name, isHost: false }, false);
+  } else {
+    closeChatRoom();
+  }
 }
 $('#btn-howto-go').addEventListener('click', () => { if (LIVE?.game) return; startGame(); });
 $('#btn-howto-back').addEventListener('click', () => {
@@ -2624,6 +2790,7 @@ function openLiveHost(code) {
   $('#lh-lobby').classList.remove('hidden');
   $('#lh-status').textContent = '✅ สร้างห้องสำเร็จ! รอผู้เล่นเข้าร่วม';
   $('#btn-live-stop').textContent = 'ปิดเกม';
+  openChatRoom(code, { sid: 'HOST', name: 'คุณครู', isHost: true }, true);
   $('#lh-qr').onclick = () => {
     const img = $('#lh-qr img');
     $('#qr-zoom-box').innerHTML = img
@@ -2660,12 +2827,14 @@ function openLiveHost(code) {
 }
 function stopLiveHost() {
   leaveVoiceRoom();
+  closeChatRoom();
   if (!liveHost) return;
   liveHost.unsub.forEach(f => f());
   liveHost = null;
 }
 async function liveStartGame() {
   await leaveVoiceRoom();
+  stopReactions();
   await setDoc(liveRef(liveHost.code),
     { status: 'question', startedAt: serverTimestamp(), startedBy: 'teacher' }, { merge: true });
 }
@@ -2863,6 +3032,8 @@ async function joinLiveAs(sid) {
     $('#btn-howto-go').disabled = true;
     show('s-howto');
     initStudentVoice(LIVE.code, LIVE.game.voiceMode || 'off');
+    $('#stu-react-box')?.classList.toggle('hidden', LIVE.game.status !== 'lobby');
+    openChatRoom(LIVE.code, { sid: LIVE.sid, name: LIVE.name, isHost: false }, LIVE.game.status === 'lobby');
     LIVE.unsub.push(onSnapshot(liveRef(LIVE.code), s => {
       if (!s.exists()) return;
       LIVE.game = s.data();
@@ -3046,6 +3217,8 @@ function renderLiveStudent() {
  if (!L.started) {
     if (!L.sid || g.status !== 'question') return;
     leaveVoiceRoom();
+    stopReactions();
+    $('#stu-react-box')?.classList.add('hidden');
     L.started = true;
     L.phase = 'countdown';
     runCountdown().then(beginQuestion);
@@ -3402,6 +3575,239 @@ $('#btn-host-muteall')?.addEventListener('click', () => {
 });
 
 window.addEventListener('beforeunload', () => { if (VOICE) leaveVoiceRoom(); });
+
+// ==================================================================
+// 💬 ระบบแชทห้อง + คัดกรองคำหยาบ/คำลามก + ✨ สติกเกอร์เด้งๆ หน้ารอเพื่อน
+// ==================================================================
+let CURRENT_SCREEN = 's-splash';
+const CHAT = {
+  room: null, me: null, open: false, unread: 0, loaded: false,
+  lastSent: 0, lastReact: 0, joinedAt: 0,
+  unsubMsg: null, unsubReact: null, seenReact: new Set(), warnTmr: null
+};
+
+const BAD_WORDS = [
+  // คำหยาบและคำลามกภาษาไทย
+  'ควย','ควย','ฟวย','เหี้ย','เชี่ย','เฃี่ย','เย็ด','เยด','หี','แตด','จิ๋ม','จู๋','กระดอ','กะดอ','หำ',
+  'เงี่ยน','ชักว่าว','น้ำแตก','แตกใน','เอากัน','เอาตูด','ล่อกัน','สี้กัน','โป๊','แก้ผ้า','หัวนม','ข่มขืน','คราง',
+  'สัส','สัด','ไอ้สัตว์','ไอสัตว์','ส้นตีน','แม่ง','แม่มึง','พ่อมึง','กู','มึง','อีดอก','อิดอก','ดอกทอง',
+  'กะหรี่','กระหรี่','ระยำ','จัญไร','สถุล','สันดาน','ตอแหล','ชิบหาย','ฉิบหาย','อีเวร','ไอ้เวร','ไอเวร','ฟัค',
+  // คำหยาบและคำลามกภาษาอังกฤษ
+  'fuck','fuk','fck','shit','bitch','dick','cock','pussy','cunt','porn','xxx','sex',
+  'nude','hentai','whore','slut','asshole','bastard','motherfucker','kuy','kvy','yed'
+];
+const SAFE_WORDS_RE = /หีบ|สัดส่วน|ปศุสัตว์|กูเกิล|กู้ภัย|กะหรี่ปั๊บ|แกงกะหรี่/g;
+
+function hasBadWord(text) {
+  const clean = String(text || '').toLowerCase()
+    .replace(/[\s\u200B-\u200D\uFEFF._\-*!@#$%^&()+=~`'":;<>/?\\|,\[\]{}]/g, '')
+    .replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a');
+  const squashed = clean.replace(/(.)\1+/g, '$1');
+  const safeClean = clean.replace(SAFE_WORDS_RE, '');
+  const safeSquash = squashed.replace(SAFE_WORDS_RE, '');
+  return BAD_WORDS.some(w => safeClean.includes(w) || safeSquash.includes(w));
+}
+
+function chatWarn(msg) {
+  const el = $('#chat-warn');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(CHAT.warnTmr);
+  CHAT.warnTmr = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+
+function updateChatBadge() {
+  const b = $('#chat-badge');
+  if (!b) return;
+  b.textContent = CHAT.unread > 9 ? '9+' : String(CHAT.unread);
+  b.classList.toggle('hidden', CHAT.unread <= 0 || CHAT.open);
+}
+
+function setChatOpen(open) {
+  CHAT.open = open;
+  $('#chat-panel')?.classList.toggle('hidden', !open);
+  if (open) {
+    CHAT.unread = 0;
+    updateChatBadge();
+    const list = $('#chat-list');
+    if (list) list.scrollTop = list.scrollHeight;
+  }
+}
+
+function syncChatScreen(id) {
+  CURRENT_SCREEN = id;
+  const allow = !!CHAT.room && (
+    (id === 's-hostlive' && !!liveHost?.code) ||
+    (['s-howto', 's-game'].includes(id) && !!LIVE?.sid) ||
+    (['s-howto', 's-game', 's-result'].includes(id) && !LIVE?.game && !S.trial && !!S.cls?.id)
+  );
+  if (!allow && ['s-splash', 's-login', 's-admin', 's-teacher', 's-credit'].includes(id)) {
+    closeChatRoom();
+    return;
+  }
+  const wrap = $('#chat-wrap');
+  if (!wrap) return;
+  wrap.classList.toggle('hidden', !allow);
+  wrap.classList.toggle('chat-in-game', id === 's-game');
+  if (id === 's-game' && CHAT.open) setChatOpen(false);
+}
+
+function openChatRoom(roomKey, me, withReactions = false) {
+  closeChatRoom();
+  if (!db || !roomKey || !me) return;
+  CHAT.room = roomKey;
+  CHAT.me = me;
+  CHAT.unread = 0;
+  CHAT.loaded = false;
+  CHAT.joinedAt = Date.now();
+  CHAT.seenReact.clear();
+  $('#chat-title').textContent = roomKey.startsWith('cls_') ? '💬 แชทห้องเรียน' : '💬 แชทเกมสด';
+  $('#chat-list').innerHTML = '<div class="text-xs text-center opacity-60 py-4">ยังไม่มีข้อความ ทักทายเพื่อนได้เลย!</div>';
+  setChatOpen(false);
+  updateChatBadge();
+
+  const qMsg = query(collection(db, 'LiveGames', roomKey, 'chat'), orderBy('ts', 'desc'), limit(40));
+  CHAT.unsubMsg = onSnapshot(qMsg, snap => {
+    if (CHAT.room !== roomKey) return;
+    if (CHAT.loaded && !CHAT.open) {
+      snap.docChanges().forEach(ch => {
+        if (ch.type === 'added' && ch.doc.data().sid !== CHAT.me?.sid) CHAT.unread++;
+      });
+      updateChatBadge();
+    }
+    CHAT.loaded = true;
+    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() })).reverse();
+    renderChatMessages(rows);
+  }, err => console.error('chat listen err:', err));
+
+  if (withReactions) startReactions(roomKey);
+  syncChatScreen(CURRENT_SCREEN);
+}
+
+function renderChatMessages(rows) {
+  const box = $('#chat-list');
+  if (!box) return;
+  if (!rows.length) {
+    box.innerHTML = '<div class="text-xs text-center opacity-60 py-4">ยังไม่มีข้อความ ทักทายเพื่อนได้เลย!</div>';
+    return;
+  }
+  const isHostViewer = !!CHAT.me?.isHost;
+  box.innerHTML = rows.map(m => {
+    const isMe = m.sid === CHAT.me?.sid;
+    const cls = m.isHost ? 'host' : isMe ? 'me' : '';
+    const delBtn = isHostViewer ? `<button type="button" data-del-chat="${m.id}" class="opacity-60 hover:opacity-100">🗑</button>` : '';
+    return `<div class="chat-msg ${cls}">
+      <div class="chat-who"><span>${m.isHost ? '🧑‍🏫 ' : ''}${esc(m.name)}</span>${delBtn}</div>
+      <div>${esc(m.text)}</div>
+    </div>`;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendChatText(raw) {
+  if (!db || !CHAT.room || !CHAT.me) return;
+  const text = String(raw || '').trim().slice(0, 100);
+  if (!text) return;
+  if (Date.now() - CHAT.lastSent < 2200) return chatWarn('⏳ รอสักครู่ค่อยส่งข้อความถัดไปนะ');
+  if (hasBadWord(text)) {
+    SFX.bad();
+    $('#chat-inp')?.classList.add('shake');
+    setTimeout(() => $('#chat-inp')?.classList.remove('shake'), 400);
+    return chatWarn('⚠️ กรุณาใช้คำสุภาพในการแชทนะ');
+  }
+  CHAT.lastSent = Date.now();
+  const id = 'm_' + Date.now() + '_' + rand(100, 999);
+  try {
+    await setDoc(doc(db, 'LiveGames', CHAT.room, 'chat', id), {
+      sid: CHAT.me.sid, name: CHAT.me.name, isHost: !!CHAT.me.isHost,
+      text, ts: Date.now()
+    });
+    $('#chat-inp').value = '';
+    $('#chat-warn')?.classList.add('hidden');
+  } catch (e) {
+    console.error('chat send err:', e);
+    chatWarn('⚠️ ส่งข้อความไม่สำเร็จ ลองใหม่อีกครั้ง');
+  }
+}
+
+function startReactions(roomKey) {
+  stopReactions();
+  if (!db) return;
+  const qReact = query(collection(db, 'LiveGames', roomKey, 'reactions'), orderBy('ts', 'desc'), limit(20));
+  CHAT.unsubReact = onSnapshot(qReact, snap => {
+    snap.docChanges().forEach(ch => {
+      if (ch.type !== 'added') return;
+      const d = ch.doc.data();
+      if (!d || d.ts < CHAT.joinedAt - 1500) return;
+      if (CHAT.seenReact.has(ch.doc.id)) return;
+      CHAT.seenReact.add(ch.doc.id);
+      spawnSticker(d.emoji, d.name);
+    });
+  }, err => console.error('react listen err:', err));
+}
+
+function stopReactions() {
+  try { CHAT.unsubReact?.(); } catch {}
+  CHAT.unsubReact = null;
+}
+
+function spawnSticker(emoji, name) {
+  const layer = $('#react-layer');
+  if (!layer) return;
+  while (layer.children.length >= 25) layer.firstChild?.remove();
+  const shortName = stripPrefix(name).split(/\s+/)[0] || name;
+  const el = document.createElement('div');
+  el.className = 'react-float';
+  el.style.left = rand(10, 84) + '%';
+  el.style.setProperty('--dx', rand(-45, 45) + 'px');
+  el.style.animationDuration = (2.4 + Math.random() * 0.9) + 's';
+  el.innerHTML = `<span class="react-emoji">${esc(emoji)}</span><span class="react-name">${esc(shortName)}</span>`;
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function closeChatRoom() {
+  try { CHAT.unsubMsg?.(); } catch {}
+  CHAT.unsubMsg = null;
+  stopReactions();
+  CHAT.room = null;
+  CHAT.me = null;
+  CHAT.unread = 0;
+  setChatOpen(false);
+  $('#chat-wrap')?.classList.add('hidden');
+  $('#stu-react-box')?.classList.add('hidden');
+}
+
+$('#chat-fab')?.addEventListener('click', () => setChatOpen(!CHAT.open));
+$('#chat-close')?.addEventListener('click', () => setChatOpen(false));
+$('#chat-form')?.addEventListener('submit', e => {
+  e.preventDefault();
+  sendChatText($('#chat-inp').value);
+});
+$('#chat-quick')?.addEventListener('click', e => {
+  const msg = e.target.closest('[data-qmsg]')?.dataset.qmsg;
+  if (msg) sendChatText(msg);
+});
+$('#chat-list')?.addEventListener('click', e => {
+  const id = e.target.closest('[data-del-chat]')?.dataset.delChat;
+  if (!id || !CHAT.me?.isHost || !CHAT.room) return;
+  deleteDoc(doc(db, 'LiveGames', CHAT.room, 'chat', id)).catch(console.error);
+});
+$('#stu-react-box')?.addEventListener('click', async e => {
+  const btn = e.target.closest('[data-react]');
+  if (!btn || !db || !CHAT.room || !CHAT.me) return;
+  if (Date.now() - CHAT.lastReact < 1200) return;
+  CHAT.lastReact = Date.now();
+  const emoji = btn.dataset.react;
+  const id = 'r_' + Date.now() + '_' + rand(100, 999);
+  CHAT.seenReact.add(id);
+  SFX.press();
+  spawnSticker(emoji, CHAT.me.name);
+  setDoc(doc(db, 'LiveGames', CHAT.room, 'reactions', id), {
+    emoji, sid: CHAT.me.sid, name: CHAT.me.name, ts: Date.now()
+  }).catch(console.error);
+});
 
 applyTheme();
 show('s-splash');
