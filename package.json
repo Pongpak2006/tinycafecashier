@@ -1,0 +1,7 @@
+{
+  "name": "tinycafecashier-token",
+  "private": true,
+  "dependencies": {
+    "agora-token": "^2.0.5"
+  }
+}
