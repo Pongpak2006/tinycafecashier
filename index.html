@@ -4100,9 +4100,9 @@ function openChatRoom(roomKey, me, withReactions = false) {
     renderChatMessages(rows);
   }, err => console.error('chat listen err:', err));
 
-    if (withReactions) {
-    startReactions(roomKey);
-    if (!me.isHost) $('#stu-react-box')?.classList.remove('hidden');
+      if (withReactions) {
+    if (me.isHost) startReactions(roomKey);
+    else $('#stu-react-box')?.classList.remove('hidden');
   }
   syncChatScreen(CURRENT_SCREEN);
 }
