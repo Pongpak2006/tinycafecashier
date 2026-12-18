@@ -7,16 +7,63 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <link rel="icon" href="assets/logo.webp" />
 <link rel="apple-touch-icon" href="assets/logo.webp" />
-<title>Tiny Café Cashier</title>
+<title>Tiny Café Cashier — เกมแคชเชียร์ร้านอาหารจิ๋ว ฝึกคิดเลขและทอนเงิน ป.1–ป.3</title>
 <link rel="preload" as="image" href="assets/logo.webp" />
-<meta name="description" content="แคชเชียร์ร้านอาหารจิ๋ว เกมฝึกคิดเลขและทอนเงินสำหรับนักเรียนประถม ป.1–ป.3 โดยครู" />
-<meta property="og:title" content="Tiny Café Cashier" />
-<meta property="og:description" content="เกมฝึกคิดเลขและทอนเงินสำหรับนักเรียนประถม ป.1–ป.3" />
-<meta property="og:image" content="assets/logo.webp" />
+<link rel="canonical" href="https://tinycafecashier.pongpakch.com/" />
+<meta name="robots" content="index, follow" />
+<meta name="description" content="Tiny Café Cashier แคชเชียร์ร้านอาหารจิ๋ว เกมคณิตศาสตร์ออนไลน์ฟรีสำหรับนักเรียนประถม ป.1–ป.3 ฝึกบวกเลขไม่เกิน 1,000 และทอนเงิน รองรับทั้งเล่นเดี่ยวและแข่งเกมสดในห้องเรียน" />
+<meta name="keywords" content="Tiny Café Cashier, แคชเชียร์ร้านอาหารจิ๋ว, เกมคณิตศาสตร์ ป.2, เกมฝึกคิดเลข, เกมทอนเงิน, สื่อการสอนคณิตศาสตร์ประถม" />
+<meta name="author" content="นายพงศ์ภัค โชครักษ์ และคณะผู้จัดทำ" />
+
+<!-- สำหรับแสดงผลตอนแชร์ลิงก์ (Facebook / LINE / X) -->
+<meta property="og:site_name" content="Tiny Café Cashier" />
+<meta property="og:locale" content="th_TH" />
 <meta property="og:type" content="website" />
+<meta property="og:url" content="https://tinycafecashier.pongpakch.com/" />
+<meta property="og:title" content="Tiny Café Cashier — เกมแคชเชียร์ร้านอาหารจิ๋ว ฝึกคิดเลขและทอนเงิน" />
+<meta property="og:description" content="เกมฝึกบวกเลขไม่เกิน 1,000 และทอนเงินสำหรับนักเรียน ป.1–ป.3 มีทั้งโหมดทดลองเล่นฟรีและโหมดเกมสดสำหรับครู" />
+<meta property="og:image" content="https://tinycafecashier.pongpakch.com/assets/logo.webp" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="description" content="เกมฝึกการบวก ลบ และทอนเงิน สำหรับนักเรียน ป.1–ป.3 ตามหลักสูตรคณิตศาสตร์ขั้นพื้นฐาน พ.ศ. 2551" />
-<meta property="og:description" content="ฝึกบวก ลบ จำนวนไม่เกิน 10,000 และการทอนเงินผ่านเกมร้านอาหาร สำหรับนักเรียนประถม ป.1–ป.3" />
+<meta name="twitter:title" content="Tiny Café Cashier — เกมแคชเชียร์ร้านอาหารจิ๋ว" />
+<meta name="twitter:description" content="เกมคณิตศาสตร์ฝึกคิดเลขและทอนเงิน ป.1–ป.3 เล่นฟรีผ่านเว็บ" />
+<meta name="twitter:image" content="https://tinycafecashier.pongpakch.com/assets/logo.webp" />
+
+<!-- Structured Data (JSON-LD) ให้ Google รู้จักชื่อเว็บ โลโก้ และประเภทเกม -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "Tiny Café Cashier",
+      "alternateName": "แคชเชียร์ร้านอาหารจิ๋ว",
+      "url": "https://tinycafecashier.pongpakch.com/",
+      "inLanguage": "th"
+    },
+    {
+      "@type": "WebApplication",
+      "name": "Tiny Café Cashier",
+      "alternateName": "แคชเชียร์ร้านอาหารจิ๋ว",
+      "url": "https://tinycafecashier.pongpakch.com/",
+      "image": "https://tinycafecashier.pongpakch.com/assets/logo.webp",
+      "description": "เกมฝึกการบวกเลขไม่เกิน 1,000 และทอนเงินสำหรับนักเรียนประถม ป.1–ป.3 พร้อมระบบแดชบอร์ดครูและเกมสดในห้องเรียน",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "All",
+      "inLanguage": "th",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "THB"
+      },
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      }
+    }
+  ]
+}
+</script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
