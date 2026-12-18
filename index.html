@@ -1076,13 +1076,14 @@ body.xmas-admin {
 
     <!-- ผลคะแนน -->
     <div id="tab-dash" class="space-y-4 hidden">
-      <div class="card p-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="card p-4 grid grid-cols-2 md:grid-cols-5 gap-3">
         <select id="dash-class" class="rounded-2xl p-3 bg-white shadow-inner"></select>
         <select id="dash-level" class="rounded-2xl p-3 bg-white shadow-inner">
           <option value="all">ทุกระดับ</option><option value="1">ระดับ 1</option><option value="2">ระดับ 2</option><option value="3">ระดับ 3</option>
         </select>
         <input id="dash-search" placeholder="🔍 ค้นหาชื่อ" class="rounded-2xl p-3 bg-white shadow-inner" />
-        <button id="btn-export" class="btn btn-sec">⬇ Export CSV</button>
+        <button id="btn-export" class="btn btn-sec">⬇ Export Excel</button>
+        <button id="btn-clear-scores" class="btn btn-danger col-span-2 md:col-span-1">🗑 ล้างคะแนนห้อง</button>
       </div>
       <div id="dash-cards" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
       <div class="grid md:grid-cols-2 gap-4">
@@ -1104,11 +1105,15 @@ body.xmas-admin {
 
     <!-- เมนู -->
     <div id="tab-menus" class="card p-5 space-y-4 hidden">
-      <select id="menu-class" class="rounded-2xl p-3 bg-white shadow-inner w-full md:w-auto"></select>
-      <div class="grid md:grid-cols-5 gap-2">
-        <input id="inp-menu-emoji" placeholder="🍜" class="rounded-2xl p-3 bg-white shadow-inner" />
-        <input id="inp-menu-name" placeholder="ชื่อเมนู" class="rounded-2xl p-3 bg-white shadow-inner" />
-        <input id="inp-menu-price" type="number" placeholder="ราคา" class="rounded-2xl p-3 bg-white shadow-inner" />
+            <div class="flex flex-wrap gap-2 items-center justify-between">
+        <select id="menu-class" class="rounded-2xl p-3 bg-white shadow-inner w-full md:w-auto"></select>
+        <button type="button" id="btn-copy-menus" class="btn btn-sec text-sm">📋 คัดลอกเมนูจากห้องอื่น</button>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+        <input id="inp-menu-emoji" placeholder="อิโมจิ เช่น 🍜" class="rounded-2xl p-3 bg-white shadow-inner" />
+        <input id="inp-menu-name" placeholder="ชื่อเมนู (ภาษาไทย)" class="rounded-2xl p-3 bg-white shadow-inner" />
+        <input id="inp-menu-en" placeholder="ชื่ออังกฤษ (เว้นว่างได้)" class="rounded-2xl p-3 bg-white shadow-inner" />
+        <input id="inp-menu-price" type="number" placeholder="ราคา (บาท)" class="rounded-2xl p-3 bg-white shadow-inner" />
         <input id="inp-menu-img" placeholder="ลิงก์รูป (ใส่ทีหลังได้)" class="rounded-2xl p-3 bg-white shadow-inner" />
         <button id="btn-add-menu" class="btn">+ เพิ่มเมนู</button>
       </div>
@@ -1139,7 +1144,7 @@ body.xmas-admin {
       </div>
       <div id="modal-compare" class="mb-4"></div>
       <div class="overflow-x-auto"><table class="tbl w-full"><thead><tr>
-        <th>วันที่</th><th>ระดับ</th><th>ยอดขาย</th><th>บวกถูก/ผิด</th><th>ทอนถูก/ผิด</th><th>เวลาที่ใช้</th><th>คอมโบสูงสุด</th>
+        <th>วันที่</th><th>ระดับ</th><th>ยอดขาย</th><th>บวกถูก/ผิด</th><th>ทอนถูก/ผิด</th><th>เวลาที่ใช้</th><th>คอมโบสูงสุด</th><th>ลบ</th>
       </tr></thead><tbody id="modal-rows"></tbody></table></div>
     </div>
   </div>
@@ -1519,9 +1524,11 @@ function dialog(o) {
     $('#dlg-title').textContent = o.title || '';
     $('#dlg-text').textContent = o.text || '';
     const box = $('#dlg-fields');
-    box.innerHTML = (o.fields || []).map((f, i) => `
+        box.innerHTML = (o.fields || []).map((f, i) => `
       <label class="block text-sm font-semibold">${esc(f.label)}
-        <input data-f="${i}" type="${f.type || 'text'}" value="${esc(f.value)}" class="w-full mt-1 rounded-xl p-2.5 bg-white shadow-inner" />
+        ${f.options
+          ? `<select data-f="${i}" class="w-full mt-1 rounded-xl p-2.5 bg-white shadow-inner">${f.options.map(op => `<option value="${esc(op.value)}">${esc(op.label)}</option>`).join('')}</select>`
+          : `<input data-f="${i}" type="${f.type || 'text'}" value="${esc(f.value)}" class="w-full mt-1 rounded-xl p-2.5 bg-white shadow-inner" />`}
       </label>`).join('');
     $('#dlg-cancel').classList.toggle('hidden', o.cancel === false);
     const ok = $('#dlg-ok');
@@ -1799,6 +1806,7 @@ function applyTheme() {
 // ---------- หน้าโลโก้ ----------
 const LIVE_CODE = new URLSearchParams(location.search).get('game');
 if (LIVE_CODE && db) LIVE_PENDING = LIVE_CODE;
+let CLASS_CODE_URL = new URLSearchParams(location.search).get('code');
 const dataReady = LIVE_PENDING
   ? Promise.resolve()
   : loadAll().catch(e => { console.error(e); return msgLogin('โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'); });
@@ -1837,6 +1845,12 @@ $('#btn-splash').addEventListener('click', async () => {
   }
   if (isDemo) msgLogin('🧪 โหมดทดสอบ: ยังไม่ได้ตั้งค่า Firebase ข้อมูลจำลองใช้งานได้');
   show('s-login');
+    if (CLASS_CODE_URL && /^\d{4}$/.test(CLASS_CODE_URL)) {
+    const autoCode = CLASS_CODE_URL;
+    CLASS_CODE_URL = null;
+    $('#inp-code').value = autoCode;
+    $('#btn-code').click();
+  }
 });
 
 // ---------- หน้าเข้าเล่น: รหัสห้อง + ค้นหาชื่อ ----------
@@ -2680,6 +2694,7 @@ function renderClassList() {
         ${field('ยอดรวมสูงสุดต่อข้อ (บาท, ไม่เกิน 1,000)', 'maxTotal', c.maxTotal ?? LEVELS[c.level || 1].max).replace('type="number"', 'type="number" max="1000"')}
       </div>
       <div class="flex flex-wrap gap-2">
+        <button class="chip" data-qr-class="${c.id}">📱 คิวอาร์เข้าห้อง</button>
         <button class="chip" data-rename-class="${c.id}">✏️ แก้ชื่อห้อง</button>
         <button class="chip" data-gen-code="${c.id}">🎲 สร้างรหัสใหม่</button>
         <button class="chip" data-del-class="${c.id}">🗑 ลบห้อง</button>
@@ -2697,6 +2712,21 @@ $('#class-list').addEventListener('change', async e => {
 });
 $('#class-list').addEventListener('click', async e => {
   const d = e.target.dataset;
+    if (d.qrClass) {
+    const cl = getC(d.qrClass);
+    if (!cl?.code) return notice('ยังไม่มีรหัสห้อง');
+    const url = `${location.origin}${location.pathname}?code=${cl.code}`;
+    const box = $('#qr-zoom-box');
+    box.innerHTML = `<div class="text-center space-y-3" style="color:var(--brown)">
+      <div class="text-xl font-extrabold">🏫 ห้อง ${esc(cl.classroom_name)}</div>
+      <div class="text-3xl font-extrabold tracking-widest" style="color:var(--coral)">รหัส ${esc(cl.code)}</div>
+      <div id="cls-qr-canvas" class="flex justify-center"></div>
+      <div class="text-xs opacity-70 break-all max-w-[260px] mx-auto">${esc(url)}</div>
+      <div class="text-xs opacity-60">แตะพื้นที่ว่างเพื่อปิด</div>
+    </div>`;
+    new QRCode($('#cls-qr-canvas'), { text: url, width: 240, height: 240 });
+    $('#qr-zoom').classList.remove('hidden');
+  }
   if (d.renameClass) {
     const cl = getC(d.renameClass);
     const r = await dialog({ title:'แก้ชื่อห้อง', fields:[{ key:'name', label:'ชื่อห้องใหม่', value: cl.classroom_name }], okText:'บันทึก' });
@@ -2798,13 +2828,16 @@ $('#stu-rows').addEventListener('click', async e => {
 
 // ---------- ผลคะแนน ----------
 let unsubScores = null, scoresCache = [], chSales = null, chAcc = null;
+let modalStudentId = null;
 function subscribeScores() {
   unsubScores?.();
   const cid = $('#dash-class').value;
   if (!cid) return;
   if (db) {
     unsubScores = onSnapshot(query(collection(db, 'Scores'), where('classroom', '==', cid)), snap => {
-      scoresCache = snap.docs.map(d => d.data()); renderDash();
+      scoresCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderDash();
+      if (modalStudentId && !$('#modal').classList.contains('hidden')) openHistory(modalStudentId);
     });
   } else {
     scoresCache = DEMO.Scores.filter(s => s.classroom === cid);
@@ -2880,7 +2913,9 @@ $('#dash-rows').addEventListener('click', e => {
   const id = e.target.dataset.hist; if (id) openHistory(id);
 });
 function openHistory(studentId) {
+  modalStudentId = studentId;
   const s = S.students.find(x => x.id === studentId);
+  if (!s) return;
   const mine = scoresCache.filter(x => x.student_id === studentId).sort((a, b) => b.timestamp.localeCompare(a.timestamp));
   const st = studentStats(mine);
   $('#modal-title').textContent = `${s.no}. ${s.name}`;
@@ -2894,11 +2929,57 @@ function openHistory(studentId) {
     <td>${x.add_correct}/${x.add_correct + x.add_wrong}</td>
     <td>${(x.change_correct + x.change_wrong) ? `${x.change_correct}/${x.change_correct + x.change_wrong}` : '—'}</td>
     <td>${x.duration ? fmtTime(x.duration) : '—'}${x.timeup ? ' ⏰' : ''}</td>
-    <td>🔥 x${x.max_combo}</td></tr>`).join('') || `<tr><td colspan="7" class="opacity-70">ยังไม่เคยเล่น</td></tr>`;
+    <td>🔥 x${x.max_combo}</td>
+    <td><button type="button" class="chip" data-del-score="${x.id}" title="ลบรอบนี้">🗑</button></td></tr>`
+  ).join('') || `<tr><td colspan="8" class="opacity-70">ยังไม่เคยเล่น</td></tr>`;
   $('#modal').classList.remove('hidden');
 }
-$('#modal-close').addEventListener('click', () => $('#modal').classList.add('hidden'));
-$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#modal').classList.add('hidden'); });
+$('#modal-rows').addEventListener('click', async e => {
+  const id = e.target.closest('[data-del-score]')?.dataset.delScore;
+  if (!id) return;
+  if (!await dialog({ title:'ลบผลคะแนนรอบนี้?', text:'ลบแล้วนักเรียนจะสามารถเล่นใหม่แทนรอบนี้ได้', okText:'ลบรอบนี้', danger:true })) return;
+  try {
+    await delDoc('Scores', id);
+    if (!db) {
+      scoresCache = DEMO.Scores.filter(x => x.classroom === $('#dash-class').value);
+      renderDash();
+      openHistory(modalStudentId);
+    }
+  } catch (err) {
+    console.error(err);
+    await notice('ลบคะแนนไม่สำเร็จ', err.message || 'ตรวจสอบสิทธิ์การลบใน Firestore Rules');
+  }
+});
+$('#btn-clear-scores')?.addEventListener('click', async () => {
+  const cid = $('#dash-class').value;
+  if (!cid) return;
+  const clsName = $('#dash-class').selectedOptions[0]?.textContent || 'ห้องนี้';
+  if (!scoresCache.length) return notice('ยังไม่มีคะแนนในห้องนี้');
+  const ok = await dialog({
+    title: `ล้างคะแนนทั้งหมดของ ${clsName}?`,
+    text: `จะลบข้อมูลการเล่นทั้งหมด ${scoresCache.length} รายการ (กู้คืนไม่ได้)`,
+    okText: 'ล้างทั้งหมด',
+    danger: true
+  });
+  if (!ok) return;
+  const btn = $('#btn-clear-scores');
+  btn.disabled = true;
+  btn.textContent = '⏳ กำลังล้าง...';
+  try {
+    const ids = scoresCache.map(x => x.id).filter(Boolean);
+    for (const id of ids) await delDoc('Scores', id);
+    if (!db) { scoresCache = []; renderDash(); }
+    await notice('ล้างคะแนนเรียบร้อย ✅', `ลบข้อมูลทั้งหมด ${ids.length} รายการแล้ว`);
+  } catch (err) {
+    console.error(err);
+    await notice('ล้างคะแนนไม่สำเร็จ', err.message || 'ตรวจสอบสิทธิ์การลบใน Firestore Rules');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🗑 ล้างคะแนนห้อง';
+  }
+});
+$('#modal-close').addEventListener('click', () => { modalStudentId = null; $('#modal').classList.add('hidden'); });
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') { modalStudentId = null; $('#modal').classList.add('hidden'); } });
 
 $('#btn-export').addEventListener('click', () => {
   const { scores, students } = dashRows();
@@ -2961,8 +3042,8 @@ function renderMenus() {
   const cid = $('#menu-class').value;
   $('#menu-list').innerHTML = S.menus.filter(m => m.classroom === cid).map(m => `
     <li class="chip flex justify-between items-center gap-2" style="background:#fff8ea">
-      <span class="flex items-center gap-2">${dishIcon(m)} ${esc(m.name)} — <b>${m.price} ฿</b>${m.img ? ' 🖼' : ''}</span>
-      <span class="flex gap-1"><button class="chip" data-edit-menu="${m.id}">✏️</button><button class="chip" data-del-menu="${m.id}">🗑</button></span>
+      <span class="flex items-center gap-2 min-w-0">${dishIcon(m)} <span class="truncate">${esc(m.name)}${m.en ? ` <span class="text-xs opacity-65">(${esc(m.en)})</span>` : ''} — <b>${m.price} ฿</b>${m.img ? ' 🖼' : ''}</span></span>
+      <span class="flex gap-1 shrink-0"><button class="chip" data-edit-menu="${m.id}">✏️</button><button class="chip" data-del-menu="${m.id}">🗑</button></span>
     </li>`).join('') || '<li class="opacity-70">ยังไม่มีเมนูในห้องนี้</li>';
 }
 $('#menu-class').addEventListener('change', renderMenus);
@@ -2976,12 +3057,13 @@ $('#menu-list').addEventListener('click', async e => {
   if (editMenu) {
     const m = S.menus.find(x => x.id === editMenu);
     const r = await dialog({ title:'แก้ไขเมนู', okText:'บันทึก', fields:[
-      { key:'name', label:'ชื่อเมนู', value:m.name },
+      { key:'name', label:'ชื่อเมนู (ภาษาไทย)', value:m.name },
+      { key:'en', label:'ชื่อภาษาอังกฤษ (เว้นว่างได้)', value:m.en || '' },
       { key:'price', label:'ราคา (บาท)', type:'number', value:m.price },
       { key:'img', label:'ลิงก์รูป (เว้นว่างได้)', value:m.img || '' }
     ]});
     if (!r?.name || !Number(r.price)) return;
-    await putDoc('Menus', m.id, { name: r.name, price: Number(r.price), emoji: m.emoji, level: 1, classroom: m.classroom, img: r.img || '' }, false);
+    await putDoc('Menus', m.id, { name: r.name, en: r.en || '', price: Number(r.price), emoji: m.emoji, level: 1, classroom: m.classroom, img: r.img || '' }, false);
     await loadAll(); renderMenus();
   }
 });
@@ -2990,11 +3072,38 @@ $('#btn-add-menu').addEventListener('click', async () => {
   const name = $('#inp-menu-name').value.trim(), price = Number($('#inp-menu-price').value);
   if (!cid || !name || !price) return notice('กรอกข้อมูลไม่ครบ', 'ต้องมีชื่อเมนูและราคา');
   await putDoc('Menus', 'm' + Date.now(), {
-    name, price, emoji: $('#inp-menu-emoji').value || '🍽️', level: 1,
+    name, en: $('#inp-menu-en').value.trim(), price, emoji: $('#inp-menu-emoji').value || '🍽️', level: 1,
     classroom: cid, img: $('#inp-menu-img').value.trim()
   }, false);
-  ['#inp-menu-name', '#inp-menu-price', '#inp-menu-emoji', '#inp-menu-img'].forEach(s => $(s).value = '');
+  ['#inp-menu-name', '#inp-menu-en', '#inp-menu-price', '#inp-menu-emoji', '#inp-menu-img'].forEach(s => $(s).value = '');
   await loadAll(); renderMenus();
+});
+$('#btn-copy-menus')?.addEventListener('click', async () => {
+  const targetCid = $('#menu-class').value;
+  const others = S.classes.filter(c => c.id !== targetCid);
+  if (!others.length) return notice('ยังไม่มีห้องอื่นให้คัดลอก', 'ต้องมีอย่างน้อย 2 ห้องเรียนก่อนนะ');
+  const r = await dialog({
+    title: '📋 คัดลอกเมนูจากห้องอื่น',
+    text: 'ระบบจะคัดลอกเฉพาะเมนูที่ยังไม่มีในห้องนี้',
+    okText: 'คัดลอกเลย',
+    fields: [{ key:'src', label:'เลือกห้องต้นทาง', options: others.map(c => ({ value: c.id, label: c.classroom_name })) }]
+  });
+  if (!r?.src) return;
+  const srcMenus = S.menus.filter(m => m.classroom === r.src);
+  if (!srcMenus.length) return notice('ห้องต้นทางยังไม่มีเมนู');
+  const existing = new Set(S.menus.filter(m => m.classroom === targetCid).map(m => m.name.trim()));
+  let added = 0;
+  const baseTs = Date.now();
+  for (const [i, m] of srcMenus.entries()) {
+    if (existing.has(m.name.trim())) continue;
+    await putDoc('Menus', `m${baseTs}_${i}`, {
+      name: m.name, en: m.en || '', price: m.price, emoji: m.emoji || '🍽️',
+      level: 1, classroom: targetCid, img: m.img || ''
+    }, false);
+    added++;
+  }
+  await loadAll(); renderMenus();
+  await notice(added ? 'คัดลอกเมนูสำเร็จ ✅' : 'มีเมนูครบอยู่แล้ว', added ? `เพิ่มเมนูใหม่ ${added} รายการ` : 'ทุกเมนูจากห้องต้นทางมีอยู่ในห้องนี้แล้ว');
 });
 
 $('#btn-credit').addEventListener('click', () => show('s-credit'));
@@ -3012,7 +3121,7 @@ function liveQuestion(cls, lv, wantMode = 'total') {
   const q = makeRound(lv, cls, wantMode === 'change');
   const mode = (wantMode === 'change' && q.bill) ? 'change' : 'total';
   return {
-    items: q.items.map(m => ({ name: m.name, price: m.price, emoji: m.emoji || '', img: m.img || '', gone: false })),
+    items: q.items.map(m => ({ name: m.name, en: m.en || '', price: m.price, emoji: m.emoji || '', img: m.img || '', gone: false })),
     sum: q.sum,
     removed: null,
     total: q.total,
