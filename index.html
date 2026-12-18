@@ -3792,8 +3792,8 @@ function syncChatScreen(id) {
   CURRENT_SCREEN = id;
   const allow = !!CHAT.room && (
     (id === 's-hostlive' && !!liveHost?.code) ||
-    (['s-howto', 's-game'].includes(id) && !!LIVE?.sid) ||
-    (['s-howto', 's-game', 's-result'].includes(id) && !LIVE?.game && !S.trial && !!S.cls?.id)
+    (id === 's-howto' && !!LIVE?.sid) ||
+    (['s-howto', 's-result'].includes(id) && !LIVE?.game && !S.trial && !!S.cls?.id)
   );
   if (!allow && ['s-splash', 's-login', 's-admin', 's-teacher', 's-credit'].includes(id)) {
     closeChatRoom();
@@ -3801,9 +3801,9 @@ function syncChatScreen(id) {
   }
   const wrap = $('#chat-wrap');
   if (!wrap) return;
+  if (!allow && CHAT.open) setChatOpen(false);
   wrap.classList.toggle('hidden', !allow);
-  wrap.classList.toggle('chat-in-game', id === 's-game');
-  if (id === 's-game' && CHAT.open) setChatOpen(false);
+  wrap.classList.remove('chat-in-game');
 }
 
 function openChatRoom(roomKey, me, withReactions = false) {
