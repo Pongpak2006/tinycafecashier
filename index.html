@@ -660,12 +660,24 @@ body.xmas-admin {
 }
 .trial-lv-btn:hover { border-color: var(--coral); background: #fffdf7; }
 .trial-lv-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #e0b98a; }
+
+/* ========== ปุ่มเปลี่ยนภาษามุมขวาบนหน้าแรก ========== */
+.lang-fab {
+  position: absolute;
+  top: max(28px, calc(env(safe-area-inset-top) + 18px));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 92;
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
 </style>
 </head>
 <body>
 
 <!-- ============ หน้าโลโก้ (Splash) ============ -->
 <section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col">
+  <button type="button" id="btn-lang" class="chip lang-fab" title="เปลี่ยนภาษา / Switch Language">🌐 TH</button>
   <img src="assets/logo.webp" alt="Tiny Café Cashier" class="logo-pop w-40 h-40 md:w-56 md:h-56 object-contain mx-auto" />
   <h1 class="text-4xl md:text-5xl font-extrabold mt-2" style="letter-spacing:.5px">Tiny Café Cashier</h1>
   <p class="text-lg opacity-80 mt-1">แคชเชียร์ร้านอาหารจิ๋ว</p>
@@ -1475,6 +1487,12 @@ let LIVE_PENDING = null;
 const show = id => {
   $$('.screen').forEach(el => el.classList.add('hidden'));
   $('#' + id).classList.remove('hidden');
+    if (id === 's-splash') {
+    $('#splash-start')?.classList.remove('hidden');
+    $('#splash-load')?.classList.add('hidden');
+    if ($('#splash-bar')) $('#splash-bar').style.width = '0%';
+    if ($('#splash-load p')) $('#splash-load p').textContent = 'กำลังเตรียมร้าน...';
+  }
   if (id !== 's-game') stopAmbient();
   if (id === 's-game') stopMusic();
   else if (['s-login','s-howto','s-join'].includes(id) && S.soundOn) startMusic();
@@ -2008,17 +2026,18 @@ function makeRound(lv, cls = S.cls, wantChange = false) {
 }
 
 function promptFor(r, stage) {
-  if (stage === 'change') return 'ลูกค้าจ่ายมาแล้ว ทอนเท่าไร?';
-  return r.removed ? `ลูกค้าคืน${r.removed.name} เหลือยอดรวมกี่บาท?` : 'ลูกค้าต้องจ่ายทั้งหมดกี่บาท?';
+  if (stage === 'change') return isEN() ? 'How much change should you give?' : 'ลูกค้าจ่ายมาแล้ว ทอนเท่าไร?';
+  return isEN() ? 'How much is the total?' : (r.removed ? `ลูกค้าคืน${r.removed.name} เหลือยอดรวมกี่บาท?` : 'ลูกค้าต้องจ่ายทั้งหมดกี่บาท?');
 }
 function explainTotal(r) {
   const base = `${r.items.map(m => m.price).join(' + ')} = ${r.sum}`;
+  if (isEN()) return `${base} Baht!`;
   return r.removed
     ? `${base} แล้วคืน ${r.removed.price} → ${r.sum} − ${r.removed.price} = ${r.total} บาทนะ!`
     : `${base} บาทนะ!`;
 }
 const orderHtml = items => items.map(m =>
-  `<div class="dish" style="${m.gone ? 'opacity:.5' : ''}">${dishIcon(m)}<span class="dish-name" style="${m.gone ? 'text-decoration:line-through' : ''}">${esc(m.name)}${m.gone ? ' (คืน)' : ''}</span><span class="price-tag">${m.price} ฿</span></div>`
+  `<div class="dish" style="${m.gone ? 'opacity:.5' : ''}">${dishIcon(m)}<span class="dish-name" style="${m.gone ? 'text-decoration:line-through' : ''}">${esc(dishName(m))}${m.gone ? (isEN() ? ' (returned)' : ' (คืน)') : ''}</span><span class="price-tag">${m.price} ฿</span></div>`
 ).join('');
 
 // ---------- เกมปกติ ----------
@@ -2040,7 +2059,7 @@ async function startGame() {
   show('s-game');
   startAmbient();
   $('#g-combo').style.visibility = '';
-  $('#g-level').textContent = '⭐'.repeat(S.level) + ' ' + LEVELS[S.level].label;
+  $('#g-level').textContent = '⭐'.repeat(S.level) + ' ' + levelText(S.level);
   nextRound();
   startClock();
 }
@@ -2075,11 +2094,11 @@ function nextRound() {
   stopSpeak(); clearScratch(); closeScratch();
   $('#cust-face').textContent = S.round.cust.face;
   $('#cust-face').classList.remove('cust-enter'); void $('#cust-face').offsetWidth; $('#cust-face').classList.add('cust-enter');
-  $('#cust-name').textContent = S.round.cust.name;
+    $('#cust-name').textContent = custName(S.round.cust.name);
   $('#order').innerHTML = orderHtml(S.round.items);
   $('#bill-area').classList.add('hidden');
   $('#prompt').textContent = promptFor(S.round, 'total');
-  $('#g-round').textContent = `รอบ ${S.idx + 1}/${S.total}`;
+  $('#g-round').textContent = isEN() ? `Round ${S.idx + 1}/${S.total}` : `รอบ ${S.idx + 1}/${S.total}`;
   setMood('wait');
   updateDisplay(); updateHud();
   startPatience();
@@ -2088,7 +2107,7 @@ function updateDisplay() { $('#display').textContent = S.input === '' ? '—' : 
 function updateHud() {
   $('#g-score').textContent = '🪙 ' + fmt(S.score);
   const mult = comboMult();
-  $('#g-combo').textContent = `🔥 x${S.combo}` + (mult > 1 ? ` (คูณ ${mult})` : '');
+  $('#g-combo').textContent = `🔥 x${S.combo}` + (mult > 1 ? (isEN() ? ` (x${mult})` : ` (คูณ ${mult})`) : '');
   $('#g-combo').classList.toggle('opacity-40', S.combo < 3);
 }
 const comboMult = () => S.combo >= 5 ? 3 : S.combo >= 3 ? 2 : 1;
@@ -2156,7 +2175,9 @@ function submit() {
   }
   const ok = val === r.change;
   if (ok) S.stats.change_correct++; else S.stats.change_wrong++;
-  if (!ok) return answer(false, 'change', `ลูกค้าจ่าย ${r.bill} บาท ค่าอาหาร ${r.total} บาท → ${r.bill} − ${r.total} = ${r.change} บาทนะ! สู้ๆ`);
+  if (!ok) return answer(false, 'change', isEN()
+    ? `Paid ${r.bill} Baht, total ${r.total} Baht → ${r.bill} − ${r.total} = ${r.change} Baht!`
+    : `ลูกค้าจ่าย ${r.bill} บาท ค่าอาหาร ${r.total} บาท → ${r.bill} − ${r.total} = ${r.change} บาทนะ! สู้ๆ`);
   answer(true, 'change');
 }
 function gainCombo() {
@@ -2177,12 +2198,13 @@ function answer(ok, stage, explain = '') {
   if (ok) {
     if (stage === 'change' || !hasChange) gainCombo();
     SFX.ok(); setMood('happy');
-    if (stage === 'change' || !hasChange)
-      showFeedback(true, '🎉 เก่งมาก!', `คอมโบ x${S.combo} ได้รับ ${10 * comboMult()} เหรียญ`);
+        if (stage === 'change' || !hasChange)
+      showFeedback(true, isEN() ? '🎉 Awesome!' : '🎉 เก่งมาก!',
+        isEN() ? `Combo x${S.combo} · +${10 * comboMult()} coins` : `คอมโบ x${S.combo} ได้รับ ${10 * comboMult()} เหรียญ`);
   } else {
     S.combo = 0; SFX.bad(); setMood('confused');
     $('#cust-face').classList.add('shake'); setTimeout(() => $('#cust-face').classList.remove('shake'), 400);
-    showFeedback(false, '💡 ไม่เป็นไร ลองดูวิธีคิดนะ', explain);
+    showFeedback(false, isEN() ? '💡 Nice try! Here’s how:' : '💡 ไม่เป็นไร ลองดูวิธีคิดนะ', explain);
   }
   updateHud();
 }
@@ -2194,8 +2216,8 @@ function timeout() {
   const r = S.round;
   const explain = S.stage === 'total'
     ? explainTotal(r)
-    : `${r.bill} − ${r.total} = ${r.change} บาทนะ!`;
-  showFeedback(false, '⏰ ลูกค้ารอนานไปหน่อย', explain);
+    : `${r.bill} − ${r.total} = ${r.change} ${isEN() ? 'Baht!' : 'บาทนะ!'}`;
+  showFeedback(false, isEN() ? '⏰ Time’s up!' : '⏰ ลูกค้ารอนานไปหน่อย', explain);
 }
 function showFeedback(ok, title, body) {
   stopSpeak(); closeScratch();
@@ -2204,7 +2226,8 @@ function showFeedback(ok, title, body) {
   $('#fb-body').textContent = body;
   $('#fb-card').style.background = ok ? '#fffdf7' : '#fff6c9';
   $('#fb-card').classList.remove('max-w-2xl');
-  $('#fb-next').textContent = (!LIVE?.game && (S.timeUp || S.idx + 1 >= S.total)) ? 'ดูสรุปผล ➜' : 'ต่อไป ➜';
+  const isLast = !LIVE?.game && (S.timeUp || S.idx + 1 >= S.total);
+  $('#fb-next').textContent = isLast ? (isEN() ? 'See Results ➜' : 'ดูสรุปผล ➜') : (isEN() ? 'Next ➜' : 'ต่อไป ➜');
   $('#feedback').classList.remove('hidden');
 }
 $('#fb-next').addEventListener('click', () => {
@@ -2230,16 +2253,20 @@ async function endGame() {
   const correct = st.add_correct + st.change_correct;
   const acc = attempts ? correct / attempts : 0;
   const stars = acc >= 0.9 ? 3 : acc >= 0.7 ? 2 : 1;
-  const titles = { 3:'สุดยอดเถ้าแก่น้อย', 2:'แคชเชียร์มือทอง', 1:'พนักงานฝึกงาน' };
+    const titles = isEN()
+    ? { 3:'Master Cashier', 2:'Golden Cashier', 1:'Junior Trainee' }
+    : { 3:'สุดยอดเถ้าแก่น้อย', 2:'แคชเชียร์มือทอง', 1:'พนักงานฝึกงาน' };
   const duration = Math.round((Date.now() - S.startedAt) / 1000);
   show('s-result');
   $('#res-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-  $('#res-title').textContent = titles[stars] + (S.timeUp ? ' (หมดเวลา)' : '') + (S.maxCombo >= 5 ? ' 🔥' : '');
+  $('#res-title').textContent = titles[stars] + (S.timeUp ? (isEN() ? ' (Time Up)' : ' (หมดเวลา)') : '') + (S.maxCombo >= 5 ? ' 🔥' : '');
   $('#res-stats').innerHTML = [
-    stat('ยอดขายรวม', fmt(st.total_sales) + ' ฿'), stat('เหรียญที่ได้', '🪙 ' + fmt(S.score)),
-    stat('แม่นการบวก', pctTxt(pctNum(st.add_correct, st.add_wrong))),
-    stat('แม่นการทอน', pctTxt(pctNum(st.change_correct, st.change_wrong))),
-    stat('เวลาที่ใช้', fmtTime(duration)), stat('คอมโบสูงสุด', `🔥 x${S.maxCombo}`)
+    stat(isEN() ? 'Total Sales' : 'ยอดขายรวม', fmt(st.total_sales) + ' ฿'),
+    stat(isEN() ? 'Coins Earned' : 'เหรียญที่ได้', '🪙 ' + fmt(S.score)),
+    stat(isEN() ? 'Addition Acc.' : 'แม่นการบวก', pctTxt(pctNum(st.add_correct, st.add_wrong))),
+    stat(isEN() ? 'Change Acc.' : 'แม่นการทอน', pctTxt(pctNum(st.change_correct, st.change_wrong))),
+    stat(isEN() ? 'Time Used' : 'เวลาที่ใช้', fmtTime(duration)),
+    stat(isEN() ? 'Best Combo' : 'คอมโบสูงสุด', `🔥 x${S.maxCombo}`)
   ].join('');
   confetti(); SFX.win();
 
@@ -2349,8 +2376,8 @@ const RULES = {
 function openHowto() {
   $('#stu-voice-box')?.classList.add('hidden');
   $('#btn-howto-go').disabled = false;
-  $('#btn-howto-go').textContent = THEME.howtoGoBtn;
-  $('#howto-level').textContent = RULES[S.cls.level || 1];
+  $('#btn-howto-go').textContent = isEN() ? '🎁 Start Playing!' : THEME.howtoGoBtn;
+  $('#howto-level').textContent = ruleText(S.cls.level || 1);
   show('s-howto');
     $('#stu-react-box')?.classList.add('hidden');
   if (!S.trial && S.cls?.id && S.stu?.id) {
@@ -2389,15 +2416,15 @@ $('#btn-start').addEventListener('click', async () => {
 });
 
 const TRIAL_MENUS = [
-  { id:'tm1', name:'ชาเย็น', price:25, emoji:'🧋' },
-  { id:'tm2', name:'โดนัท', price:35, emoji:'🍩' },
-  { id:'tm3', name:'ข้าวผัดหมู', price:55, emoji:'🍛' },
-  { id:'tm4', name:'กะเพราไก่', price:65, emoji:'🍗' },
-  { id:'tm5', name:'เฟรนช์ฟรายส์', price:75, emoji:'🍟' },
-  { id:'tm6', name:'เบอร์เกอร์ชีส', price:95, emoji:'🍔' },
-  { id:'tm7', name:'เค้กสตรอว์เบอร์รี', price:125, emoji:'🍰' },
-  { id:'tm8', name:'พิซซ่ามินิ', price:165, emoji:'🍕' },
-  { id:'tm9', name:'เซ็ตไก่ทอดปาร์ตี้', price:235, emoji:'🍗' }
+  { id:'tm1', name:'ชาเย็น', en:'Iced Tea', price:25, emoji:'🧋' },
+  { id:'tm2', name:'โดนัท', en:'Donut', price:35, emoji:'🍩' },
+  { id:'tm3', name:'ข้าวผัดหมู', en:'Pork Fried Rice', price:55, emoji:'🍛' },
+  { id:'tm4', name:'กะเพราไก่', en:'Basil Chicken', price:65, emoji:'🍗' },
+  { id:'tm5', name:'เฟรนช์ฟรายส์', en:'French Fries', price:75, emoji:'🍟' },
+  { id:'tm6', name:'เบอร์เกอร์ชีส', en:'Cheeseburger', price:95, emoji:'🍔' },
+  { id:'tm7', name:'เค้กสตรอว์เบอร์รี', en:'Strawberry Cake', price:125, emoji:'🍰' },
+  { id:'tm8', name:'พิซซ่ามินิ', en:'Mini Pizza', price:165, emoji:'🍕' },
+  { id:'tm9', name:'เซ็ตไก่ทอดปาร์ตี้', en:'Party Chicken Set', price:235, emoji:'🍗' }
 ];
 
 $('#btn-trial').addEventListener('click', () => {
@@ -2411,10 +2438,10 @@ $('#trial-dlg')?.addEventListener('click', e => {
 });
 $$('[data-trial-lv]').forEach(btn => btn.addEventListener('click', () => {
   const lv = Number(btn.dataset.trialLv) || 1;
-  const name = $('#trial-name').value.trim() || 'แคชเชียร์น้อย';
+  const name = $('#trial-name').value.trim() || (isEN() ? 'Little Cashier' : 'แคชเชียร์น้อย');
   $('#trial-dlg').classList.add('hidden');
   S.trial = true;
-  S.cls = { id: 'trial', classroom_name: 'ทดลองเล่น', level: lv, minutes: 0,
+  S.cls = { id: 'trial', classroom_name: isEN() ? 'Free Trial' : 'ทดลองเล่น', level: lv, minutes: 0,
             questionCount: 8, bankSize: 15, maxPlays: 0, maxTotal: 1000 };
   S.stu = { id: 'trial_' + Date.now(), classroom: 'trial', no: 0, name };
   S.menus = [...S.menus.filter(m => m.classroom !== 'trial'),
@@ -3304,8 +3331,8 @@ async function joinLiveAs(sid) {
     } else {
       await setDoc(pref, { sid: me.id, name: me.name, no: me.no, avatar: LIVE.avatar || '🎅', score: 0, correct: 0, qi: 0 });
     }
-    $('#howto-level').textContent = (RULES[LIVE.level] || '') + '\n\n' + (LIVE.avatar || '👋') + ' ' + LIVE.name;
-    $('#btn-howto-go').textContent = '⏳ รอครูกดเริ่มเกม';
+    $('#howto-level').textContent = ruleText(LIVE.level) + '\n\n' + (LIVE.avatar || '👋') + ' ' + LIVE.name;
+    $('#btn-howto-go').textContent = isEN() ? '⏳ Waiting for teacher...' : '⏳ รอครูกดเริ่มเกม';
     $('#btn-howto-go').disabled = true;
     show('s-howto');
     initStudentVoice(LIVE.code, LIVE.game.voiceMode || 'off');
@@ -3348,7 +3375,7 @@ function startLiveClock(limitSec) {
   const tick = () => {
     const leftMs = Math.max(0, L.qStart + totalMs - Date.now());
     const leftSec = Math.ceil(leftMs / 1000);
-    clk.textContent = `⏱ ${leftSec} วิ`;
+    clk.textContent = isEN() ? `⏱ ${leftSec}s` : `⏱ ${leftSec} วิ`;
     clk.style.background = leftSec <= 5 ? '#e5484d' : '';
     clk.style.color = leftSec <= 5 ? '#fff' : '';
     fill.style.width = (leftMs / totalMs * 100) + '%';
@@ -3375,19 +3402,19 @@ function beginQuestion() {
   stopMusic();
   show('s-game');
   startAmbient();
-  $('#g-level').textContent = '⭐'.repeat(g.level) + ' ' + LEVELS[g.level].label;
+    $('#g-level').textContent = '⭐'.repeat(g.level) + ' ' + levelText(g.level);
   $('#g-score').textContent = '🪙 ' + fmt(L.score);
-  $('#g-round').textContent = `ข้อ ${L.qi + 1}/${g.questions.length}`;
+  $('#g-round').textContent = isEN() ? `Q ${L.qi + 1}/${g.questions.length}` : `ข้อ ${L.qi + 1}/${g.questions.length}`;
   $('#g-combo').style.visibility = 'hidden';
   $('#cust-face').textContent = q.cust.face;
-  $('#cust-name').textContent = q.cust.name;
+  $('#cust-name').textContent = custName(q.cust.name);
   $('#order').innerHTML = orderHtml(q.items);
   if (q.mode === 'change') showBill(q.bill);
   else $('#bill-area').classList.add('hidden');
   $('#display').textContent = '—';
   $('#prompt').textContent = q.mode === 'change'
-    ? 'คิดยอดรวมแล้ว ทอนจากธนบัตรกี่บาท?'
-    : 'ลูกค้าต้องจ่ายทั้งหมดกี่บาท?';
+    ? (isEN() ? 'Find the total, then calculate the change!' : 'คิดยอดรวมแล้ว ทอนจากธนบัตรกี่บาท?')
+    : (isEN() ? 'How much is the total?' : 'ลูกค้าต้องจ่ายทั้งหมดกี่บาท?');
   clearTimeout(L.tmr);
   L.tmr = setTimeout(() => endQuestion(false, null, 0, limitSec * 1000), limitSec * 1000);
   startLiveClock(limitSec);
@@ -3409,7 +3436,9 @@ function endQuestion(correct, val, pts, ms) {
   $('#g-clock').style.color = '';
   $('#g-score').textContent = '🪙 ' + fmt(L.score);
   $('#display').textContent = q.answer + ' ฿';
-  $('#prompt').textContent = correct ? `✅ ถูก! +${pts} คะแนน` : `❌ เฉลย ${q.answer} ฿`;
+  $('#prompt').textContent = correct
+    ? (isEN() ? `✅ Correct! +${pts} pts` : `✅ ถูก! +${pts} คะแนน`)
+    : (isEN() ? `❌ Answer: ${q.answer} ฿` : `❌ เฉลย ${q.answer} ฿`);
   correct ? SFX.ok() : SFX.bad();
   setDoc(doc(db, 'LiveGames', L.code, 'answers', `${L.sid}_${L.qi}`),
     { sid: L.sid, qi: L.qi, value: val, correct, ms, pts }).catch(console.error);
@@ -3460,12 +3489,14 @@ async function finishGame() {
   $('#order').innerHTML = '';
   $('#bill-area').classList.add('hidden');
   $('#display').textContent = '—';
-  $('#prompt').textContent = 'จบเกมแล้ว!';
+    $('#prompt').textContent = isEN() ? 'Game Over!' : 'จบเกมแล้ว!';
   confetti();
   SFX.win();
   showFeedback(true, '⭐'.repeat(stars) + '☆'.repeat(3 - stars),
-    `ตอบถูก ${L.correctN}/${g.questions.length} ข้อ · ${fmt(L.score)} คะแนน`);
-  $('#fb-next').textContent = 'ต่อไป ➜';
+    isEN()
+      ? `Correct ${L.correctN}/${g.questions.length} · ${fmt(L.score)} pts`
+      : `ตอบถูก ${L.correctN}/${g.questions.length} ข้อ · ${fmt(L.score)} คะแนน`);
+  $('#fb-next').textContent = isEN() ? 'Next ➜' : 'ต่อไป ➜';
 }
 
 async function showLiveRank() {
@@ -3475,11 +3506,11 @@ async function showLiveRank() {
   const rank = rows.findIndex(r => r.sid === L.sid) + 1;
   $('#fb-card').classList.add('max-w-2xl');
   $('#fb-icon').textContent = '🏆';
-  $('#fb-title').textContent = 'อันดับทั้งห้อง';
+  $('#fb-title').textContent = isEN() ? 'Class Leaderboard' : 'อันดับทั้งห้อง';
   $('#fb-body').innerHTML = `<ol class="text-left space-y-1 list-decimal list-inside max-h-[50vh] overflow-auto">${
-  rows.map(r => `<li class="${r.sid === L.sid ? 'font-extrabold' : ''}">${esc(r.avatar || '🐻')} ${esc(r.name)} — ${fmt(r.score)}</li>`).join('')
-  }</ol><p class="mt-2">คุณอยู่อันดับ ${rank}</p>`;
-  $('#fb-next').textContent = '👋 กลับหน้าแรก';
+    rows.map(r => `<li class="${r.sid === L.sid ? 'font-extrabold' : ''}">${esc(r.avatar || '🐻')} ${esc(r.name)} — ${fmt(r.score)}</li>`).join('')
+  }</ol><p class="mt-2">${isEN() ? `You ranked #${rank}` : `คุณอยู่อันดับ ${rank}`}</p>`;
+  $('#fb-next').textContent = isEN() ? '👋 Back to Home' : '👋 กลับหน้าแรก';
   $('#feedback').classList.remove('hidden');
 }
 
@@ -4409,14 +4440,14 @@ window.addEventListener('resize', () => {
   if (!$('#scratch-modal')?.classList.contains('hidden')) resizeScratchCanvas();
 });
 
-// ---------- 🗣️ อ่านโจทย์ออกเสียง (ภาษาไทย) ----------
+// ---------- 🗣️ อ่านโจทย์ออกเสียง (รองรับทั้งไทย TH และอังกฤษ EN) ----------
 let speakingQ = false;
 function setSpeakBtn(on) {
   speakingQ = on;
   const b = $('#btn-speak-q');
   if (!b) return;
   b.classList.toggle('active', on);
-  b.textContent = on ? '⏹ หยุดอ่าน' : '🗣️ ฟังโจทย์';
+  b.textContent = isEN() ? (on ? '⏹ Stop' : '🗣️ Listen') : (on ? '⏹ หยุดอ่าน' : '🗣️ ฟังโจทย์');
 }
 
 function stopSpeak() {
@@ -4428,7 +4459,7 @@ function stopSpeak() {
 
 function speakCurrentQuestion() {
   if (!('speechSynthesis' in window)) {
-    return notice('อุปกรณ์นี้ไม่รองรับการอ่านออกเสียง');
+    return notice(isEN() ? 'Speech not supported on this device' : 'อุปกรณ์นี้ไม่รองรับการอ่านออกเสียง');
   }
   if (speakingQ || window.speechSynthesis.speaking) {
     stopSpeak();
@@ -4437,23 +4468,35 @@ function speakCurrentQuestion() {
   const info = getCurrentQuestionInfo();
   if (!info) return;
 
-  const listText = info.items.map(m => `${m.name} ${m.price} บาท`).join(', ');
   let text = '';
-  if (info.stage === 'change') {
-    text = `ค่าอาหารทั้งหมด ${info.total} บาท, ลูกค้าจ่ายธนบัตร ${info.bill} บาท, ต้องทอนเงินกี่บาทคะ`;
-  } else if (info.stage === 'live-change' && info.bill) {
-    text = `ออเดอร์ของ${info.custName} มี ${listText}, ลูกค้าจ่ายธนบัตร ${info.bill} บาท, คิดยอดรวมแล้วต้องทอนกี่บาทคะ`;
+  if (isEN()) {
+    const listText = info.items.map(m => `${dishName(m)} ${m.price} baht`).join(', ');
+    if (info.stage === 'change') {
+      text = `The total is ${info.total} baht. The customer pays ${info.bill} baht. How much change should you give?`;
+    } else if (info.stage === 'live-change' && info.bill) {
+      text = `${custName(info.custName)} ordered ${listText}. The customer pays ${info.bill} baht. How much is the change?`;
+    } else {
+      text = `${custName(info.custName)} ordered ${listText}. How much is the total?`;
+    }
   } else {
-    text = `ออเดอร์ของ${info.custName} มี ${listText}, รวมทั้งหมดกี่บาทคะ`;
+    const listText = info.items.map(m => `${m.name} ${m.price} บาท`).join(', ');
+    if (info.stage === 'change') {
+      text = `ค่าอาหารทั้งหมด ${info.total} บาท, ลูกค้าจ่ายธนบัตร ${info.bill} บาท, ต้องทอนเงินกี่บาทคะ`;
+    } else if (info.stage === 'live-change' && info.bill) {
+      text = `ออเดอร์ของ${info.custName} มี ${listText}, ลูกค้าจ่ายธนบัตร ${info.bill} บาท, คิดยอดรวมแล้วต้องทอนกี่บาทคะ`;
+    } else {
+      text = `ออเดอร์ของ${info.custName} มี ${listText}, รวมทั้งหมดกี่บาทคะ`;
+    }
   }
 
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'th-TH';
-  u.rate = 0.92;
+  u.lang = isEN() ? 'en-US' : 'th-TH';
+  u.rate = 0.9;
   const voices = window.speechSynthesis.getVoices();
-  const thVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('th'));
-  if (thVoice) u.voice = thVoice;
+  const prefix = isEN() ? 'en' : 'th';
+  const pickedVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
+  if (pickedVoice) u.voice = pickedVoice;
 
   u.onstart = () => setSpeakBtn(true);
   u.onend = () => setSpeakBtn(false);
@@ -4511,12 +4554,171 @@ function renderRecentClass() {
     renderRecentClass();
   };
 }
+// ==================================================================
+// 🌐 ระบบเปลี่ยนภาษา ไทย / อังกฤษ (TH / EN)
+// ==================================================================
+let LANG = 'th';
+try { if (localStorage.getItem('tc_lang') === 'en') LANG = 'en'; } catch {}
+const isEN = () => LANG === 'en';
+
+const CUST_EN = {
+  'คุณลุงซานต้า': 'Santa Claus', 'น้องกวางเรนเดียร์': 'Reindeer',
+  'พี่ตุ๊กตาหิมะ': 'Snowman', 'น้องเอลฟ์': 'Elf',
+  'น้องหมี': 'Bear', 'น้องกระต่าย': 'Bunny',
+  'น้องแมว': 'Cat', 'เด็กนักเรียน': 'Student',
+  'คุณลุง': 'Uncle', 'นักบินอวกาศ': 'Astronaut',
+  'น้องยูนิคอร์น': 'Unicorn', 'น้องช้าง': 'Elephant'
+};
+const custName = name => isEN() ? (CUST_EN[name] || name) : name;
+const dishName = m => (isEN() && m?.en) ? m.en : (m?.name || '');
+const levelText = lv => isEN()
+  ? ({ 1:'Level 1 (Easy)', 2:'Level 2 (Medium)', 3:'Level 3 (Hard)' }[lv] || `Level ${lv}`)
+  : (LEVELS[lv]?.label || `ระดับ ${lv}`);
+const ruleText = lv => isEN()
+  ? ({
+      1: 'Level 1 (Easy): Add 2 items up to 200 Baht (light change)',
+      2: 'Level 2 (Medium): Add 2–3 items up to 500 Baht (light change)',
+      3: 'Level 3 (Hard · Grade 2): Add 3–4 items up to 1,000 Baht (light change)'
+    }[lv] || '')
+  : (RULES[lv] || '');
+
+function applyLang() {
+  const en = isEN();
+  document.documentElement.lang = LANG;
+  if ($('#btn-lang')) $('#btn-lang').textContent = en ? '🌐 EN' : '🌐 TH';
+
+  // หน้าแรก (#s-splash)
+  const splashSub = $('#s-splash > p');
+  if (splashSub) splashSub.textContent = en ? 'Mini Restaurant Math Game' : 'แคชเชียร์ร้านอาหารจิ๋ว';
+  if ($('#btn-splash')) $('#btn-splash').textContent = en ? '🎮 Tap to Play' : '🎮 แตะเพื่อเข้าเกม';
+  if ($('#splash-load p')) $('#splash-load p').textContent = en ? 'Opening the café...' : 'กำลังเตรียมร้าน...';
+  if ($('#btn-credit')) $('#btn-credit').textContent = en ? '👥 Credits' : '👥 ผู้จัดทำ';
+  if ($('#btn-contact')) $('#btn-contact').textContent = en ? '✉️ Contact' : '✉️ แจ้งปัญหา / ติดต่อ';
+  if ($('#btn-teacher-splash')) {
+    $('#btn-teacher-splash').textContent = S.isAdmin
+      ? '🔓 ' + (S.me?.displayName || S.me?.email || 'Demo') + (en ? ' · Dashboard' : ' · เข้าแดชบอร์ด')
+      : (en ? '🧑‍🏫 Teacher Login / Sign Up' : '🧑‍🏫 แตะเพื่อเข้าสู่ระบบ / สมัคร');
+  }
+
+  // หน้าเข้าเล่น (#s-login)
+  const loginSub = $('#s-login p.whitespace-nowrap');
+  if (loginSub) loginSub.textContent = en ? 'Mini Café Math · Grades 1–3' : 'แคชเชียร์ร้านอาหารจิ๋ว · คณิตศาสตร์ ป.1–ป.3';
+  const codeLbl = $('#inp-code')?.closest('div')?.previousElementSibling;
+  if (codeLbl) codeLbl.textContent = en ? 'Class Code (4 digits) or Live Game (6 digits)' : 'รหัสห้องเรียน (4 หลัก) หรือ เกมสด (6 หลัก)';
+  if ($('#inp-code')) $('#inp-code').placeholder = en ? '4821 or 123456' : '4821 หรือ 123456';
+  if ($('#btn-code') && !S.cls) $('#btn-code').textContent = en ? 'Check' : 'ตรวจรหัส';
+  const stuLbl = $('#inp-stu-search')?.previousElementSibling;
+  if (stuLbl) stuLbl.textContent = en ? 'Find your name or number' : 'ค้นหาชื่อ-นามสกุลของหนู/ผม';
+  if ($('#inp-stu-search')) $('#inp-stu-search').placeholder = en ? 'Type name or number' : 'พิมพ์ชื่อหรือเลขที่';
+  if ($('#btn-start')) $('#btn-start').textContent = en ? '🎅 Open the Café!' : THEME.startBtn;
+  const orSpan = $('#btn-start')?.nextElementSibling?.querySelector('span');
+  if (orSpan) orSpan.textContent = en ? 'or' : 'หรือ';
+  if ($('#btn-trial span:first-child')) $('#btn-trial span:first-child').textContent = en ? '🎁 Try Free!' : THEME.trialTitle;
+  if ($('#btn-trial span:last-child')) $('#btn-trial span:last-child').textContent = en ? 'No room code needed · Choose Level 1–3' : 'ไม่ต้องใส่รหัสห้อง · เลือกระดับ 1–3 ได้เลย';
+
+  // กล่องทดลองเล่น (#trial-dlg)
+  if ($('#trial-dlg h3')) $('#trial-dlg h3').textContent = en ? '🎁 Free Trial!' : '🎁 ทดลองเล่นฟรี!';
+  if ($('#trial-name')) {
+    $('#trial-name').placeholder = en ? 'Little Cashier' : 'แคชเชียร์น้อย';
+    const lblNode = $('#trial-name').previousSibling;
+    if (lblNode && lblNode.nodeType === 3) lblNode.textContent = en ? 'Nickname (optional)\n      ' : 'ชื่อเล่น (เว้นว่างได้)\n      ';
+  }
+  const lvHdr = $('#trial-name')?.closest('label')?.nextElementSibling;
+  if (lvHdr) lvHdr.textContent = en ? 'Choose Difficulty Level' : 'เลือกระดับความยาก';
+  const lvMeta = en
+    ? {
+        1: ['⭐ Level 1 (Easy)', 'Add 2 items up to 200 Baht · Light change'],
+        2: ['⭐⭐ Level 2 (Medium)', 'Add 2–3 items up to 500 Baht · Light change'],
+        3: ['⭐⭐⭐ Level 3 (Hard · Grade 2)', 'Add 3–4 items up to 1,000 Baht · Light change']
+      }
+    : {
+        1: ['⭐ ระดับ 1 (ง่าย)', 'บวก 2 รายการไม่เกิน 200 บาท · มีทอนเงินเล็กน้อย'],
+        2: ['⭐⭐ ระดับ 2 (ปานกลาง)', 'บวก 2–3 รายการไม่เกิน 500 บาท · มีทอนเงินเล็กน้อย'],
+        3: ['⭐⭐⭐ ระดับ 3 (ยาก · ป.2)', 'บวก 3–4 รายการไม่เกิน 1,000 บาท · มีทอนเงินเล็กน้อย']
+      };
+  [1, 2, 3].forEach(lv => {
+    const b = $(`[data-trial-lv="${lv}"]`);
+    if (!b) return;
+    if (b.children[0]) b.children[0].textContent = lvMeta[lv][0];
+    if (b.children[1]) b.children[1].textContent = lvMeta[lv][1];
+  });
+
+  // หน้าเข้าเกมสด (#s-join)
+  if ($('#s-join h2')) $('#s-join h2').textContent = en ? '🎮 Join Live Game' : '🎮 เข้าร่วมเกมสด';
+  if ($('#live-name')) $('#live-name').placeholder = en ? 'Type name or number' : 'พิมพ์ชื่อหรือเลขที่';
+  const avLbl = $('#live-avatars')?.previousElementSibling;
+  if (avLbl) avLbl.textContent = en ? '✨ Choose your avatar' : '✨ เลือกตัวละครประจำตัว';
+  if ($('#live-next')) $('#live-next').textContent = en ? 'Next ➜' : 'ถัดไป ➜';
+  if ($('#live-exit')) $('#live-exit').textContent = en ? '⬅ Exit' : '⬅ ออก';
+
+  // หน้าวิธีเล่น (#s-howto)
+  if ($('#s-howto h2')) $('#s-howto h2').textContent = en ? 'How to Play Tiny Café Cashier' : 'วิธีเล่น Tiny Café Cashier';
+  const howtoOl = $('#s-howto ol');
+  if (howtoOl) {
+    const steps = en
+      ? [
+          'Check the customer’s order and add up the total.',
+          'Tap numbers on the keypad, then press ✔ to submit.',
+          'Some orders pay with a banknote — calculate the change!',
+          'Answer correctly in a row for a combo bonus 🔥'
+        ]
+      : [
+          'ดูออเดอร์ของลูกค้า แล้วคิดยอดรวมทั้งหมด',
+          'กดตัวเลขบนแป้น แล้วกด ✔ เพื่อส่งคำตอบ',
+          'บางข้อลูกค้าจ่ายด้วยธนบัตร ให้คิดเงินทอนต่อ',
+          'ตอบถูกติดกันจะได้คอมโบ ทำให้ได้เหรียญเพิ่ม 🔥'
+        ];
+    howtoOl.innerHTML = steps.map(s => `<li>${s}</li>`).join('');
+  }
+  const reactHdr = $('#stu-react-box > div:first-child');
+  if (reactHdr) reactHdr.textContent = en ? '✨ Tap a sticker to pop it on everyone’s screen!' : '✨ แตะสติกเกอร์ส่งไปเด้งหน้าจอเพื่อนและครู!';
+  if ($('#btn-howto-go') && !$('#btn-howto-go').disabled) {
+    $('#btn-howto-go').textContent = en ? '🎁 Start Playing!' : THEME.howtoGoBtn;
+  }
+  if ($('#btn-howto-back')) $('#btn-howto-back').textContent = en ? '⬅ Back' : '⬅ กลับ';
+
+  // หน้าเกม (#s-game) และกระดาษทด (#scratch-modal)
+  const orderHdr = $('#order-card > div:first-child > div:first-child');
+  if (orderHdr) orderHdr.textContent = en ? '🧾 Customer’s Order' : '🧾 ออเดอร์ของลูกค้า';
+  setSpeakBtn(speakingQ);
+  if ($('#btn-scratch')) $('#btn-scratch').textContent = en ? '✏️ Scratchpad' : '✏️ ทดเลข';
+  const billLbl = $('#bill-area > div:first-child');
+  if (billLbl) billLbl.textContent = en ? 'Customer pays with' : 'ลูกค้าจ่ายด้วยธนบัตร';
+  const scTitle = $('#scratch-close')?.previousElementSibling;
+  if (scTitle) scTitle.textContent = en ? '✏️ Scratchpad' : '✏️ กระดาษทดเลข';
+  if ($('#scratch-close')) $('#scratch-close').textContent = en ? '✔ Back' : '✔ กลับไปตอบ';
+  if ($('#scratch-eraser')) $('#scratch-eraser').textContent = en ? '🧽 Eraser' : '🧽 ยางลบ';
+  if ($('#scratch-clear')) $('#scratch-clear').textContent = en ? '🗑 Clear' : '🗑 ล้างกระดาน';
+
+  // หน้าสรุปผล (#s-result)
+  const topHdr = $('#res-top')?.previousElementSibling;
+  if (topHdr) topHdr.textContent = en ? '🏆 Top 5 Sales in Class' : '🏆 Top 5 ยอดขายห้องนี้';
+  if ($('#btn-save-img')) $('#btn-save-img').textContent = en ? '📸 Save Result Image' : '📸 บันทึกภาพผลการเล่น';
+  if ($('#btn-again')) $('#btn-again').textContent = en ? '🔁 Play Again' : '🔁 เล่นอีกรอบ';
+  if ($('#btn-logout-result')) $('#btn-logout-result').textContent = en ? '👋 Back to Login' : '👋 กลับหน้าเลือกชื่อ';
+
+  // แชท (#chat-wrap)
+  if ($('#chat-inp')) $('#chat-inp').placeholder = en ? 'Type a kind message...' : 'พิมพ์ข้อความสุภาพ...';
+  if ($('#chat-send')) $('#chat-send').textContent = en ? 'Send' : 'ส่ง';
+  const qBox = $('#chat-quick');
+  if (qBox) {
+    const qList = en
+      ? [['You got this! 💪', 'You got this! 💪'], ['Awesome! 🎉', 'Awesome! 🎉'], ['Ready! 🔥', 'Ready! 🔥'], ['Wait~ 🏃', 'Wait for me~ 🏃'], ['Hello! 👋', 'Hello! 👋']]
+      : [['สู้ๆ! 💪', 'สู้ๆ! 💪'], ['เก่งมาก! 🎉', 'เก่งมาก! 🎉'], ['พร้อมแล้ว! 🔥', 'พร้อมแล้ว! 🔥'], ['รอด้วย~ 🏃', 'รอด้วย~ 🏃'], ['สวัสดี 👋', 'สวัสดีครับ/ค่ะ 👋']];
+    qBox.innerHTML = qList.map(([lbl, msg]) => `<button type="button" class="chat-qbtn" data-qmsg="${msg}">${lbl}</button>`).join('');
+  }
+}
+
+$('#btn-lang')?.addEventListener('click', () => {
+  LANG = isEN() ? 'th' : 'en';
+  try { localStorage.setItem('tc_lang', LANG); } catch {}
+  audio(); SFX.press();
+  applyLang();
+});
+
 renderRecentClass();
-
 applyTheme();
-show('s-splash');
-
-// ---------- เริ่มต้น ----------
+applyLang();
 show('s-splash');
 </script>
 </body>
