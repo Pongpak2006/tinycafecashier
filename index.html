@@ -543,6 +543,85 @@ body.xmas-admin {
   font-weight: 800; font-size: 14px; cursor: pointer; box-shadow: 0 3px 0 var(--accentDark);
 }
 #chat-send:active { transform: translateY(2px); }
+/* ========== อวาตาร์, แท่นรับรางวัล Podium และสรุปข้อที่พลาด ========== */
+#s-hostlive > div { height: auto; min-height: 100%; }
+
+.av-btn {
+  background: #fff; border-radius: 16px; padding: 6px 0; font-size: 28px; line-height: 1.2;
+  box-shadow: 0 4px 0 #e0b98a; border: 2px solid transparent; cursor: pointer;
+  transition: transform .08s, box-shadow .08s;
+}
+.av-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #e0b98a; }
+.av-btn.active {
+  background: #fff2b2; border-color: var(--coral);
+  box-shadow: 0 4px 0 var(--coralDark); transform: translateY(-2px);
+}
+
+.podium-wrap {
+  display: flex; align-items: flex-end; justify-content: center; gap: 14px;
+  padding: 16px 8px 4px; min-height: 230px;
+}
+.podium-col {
+  flex: 1; max-width: 190px; display: flex; flex-direction: column; align-items: center;
+  opacity: 0; animation: podiumPop .65s cubic-bezier(.22,1.28,.36,1) forwards;
+}
+.podium-col.podium-3 { animation-delay: .15s; }
+.podium-col.podium-2 { animation-delay: .55s; }
+.podium-col.podium-1 { animation-delay: 1.05s; }
+.podium-av { font-size: clamp(38px, 6vw, 56px); line-height: 1.1; }
+.podium-name {
+  font-family: 'Noto Sans Thai', sans-serif; font-weight: 800; font-size: clamp(14px, 2vw, 18px);
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;
+}
+.podium-score { font-size: 13px; font-weight: 700; opacity: .8; margin-bottom: 6px; }
+.podium-bar {
+  width: 100%; border-radius: 18px 18px 8px 8px; color: #fff; font-weight: 800;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: clamp(24px, 4vw, 34px); box-shadow: inset 0 -6px 0 rgba(0,0,0,.15);
+}
+.podium-1 .podium-bar { height: 128px; background: linear-gradient(180deg, #ffd43b, #f59f00); }
+.podium-2 .podium-bar { height: 96px;  background: linear-gradient(180deg, #ced4da, #868e96); }
+.podium-3 .podium-bar { height: 74px;  background: linear-gradient(180deg, #e59966, #b85d27); }
+@keyframes podiumPop {
+  from { opacity: 0; transform: translateY(45px) scale(.88); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.award-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #fff8ea; border: 2px solid #f0c98f; border-radius: 999px;
+  padding: 6px 14px; font-size: 14px; font-weight: 700;
+  font-family: 'Noto Sans Thai', sans-serif;
+}
+/* ========== ปุ่มอ่านโจทย์ & กระดาษทดเลข ========== */
+.tool-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #fff3dd; color: var(--brown); border: 1.5px solid #e0b98a;
+  border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700;
+  font-family: 'Prompt', sans-serif; cursor: pointer;
+  box-shadow: 0 3px 0 #e0b98a; transition: transform .08s, box-shadow .08s;
+}
+.tool-pill:active { transform: translateY(2px); box-shadow: 0 1px 0 #e0b98a; }
+.tool-pill.active {
+  background: var(--accent); color: #fff; border-color: var(--accentDark);
+  box-shadow: 0 3px 0 var(--accentDark);
+}
+
+#scratch-canvas {
+  width: 100%; height: min(46vh, 340px); display: block;
+  border-radius: 16px; border: 2px solid #e0b98a;
+  background-color: #fffef9;
+  background-image:
+    linear-gradient(to right, rgba(96,165,250,.18) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(96,165,250,.18) 1px, transparent 1px);
+  background-size: 28px 28px;
+  touch-action: none; cursor: crosshair;
+}
+.pen-dot {
+  width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff;
+  box-shadow: 0 0 0 2px #d6b892; cursor: pointer; transition: transform .08s;
+}
+.pen-dot.active { box-shadow: 0 0 0 3px var(--coral); transform: scale(1.12); }
 </style>
 </head>
 <body>
@@ -640,6 +719,19 @@ body.xmas-admin {
     <input id="live-name" placeholder="พิมพ์ชื่อหรือเลขที่" class="w-full rounded-2xl p-3 bg-white shadow-inner" />
     <div id="live-pick" class="grid grid-cols-2 gap-2 max-h-[50vh] overflow-auto"></div>
     <p id="live-join-msg" class="text-sm opacity-80"></p>
+        <div class="text-left space-y-1.5 pt-1">
+      <div class="text-sm font-bold text-center">✨ เลือกตัวละครประจำตัว</div>
+      <div id="live-avatars" class="grid grid-cols-4 gap-2">
+        <button type="button" class="av-btn active" data-av="🎅">🎅</button>
+        <button type="button" class="av-btn" data-av="🦌">🦌</button>
+        <button type="button" class="av-btn" data-av="⛄">⛄</button>
+        <button type="button" class="av-btn" data-av="🐻">🐻</button>
+        <button type="button" class="av-btn" data-av="🐱">🐱</button>
+        <button type="button" class="av-btn" data-av="🐰">🐰</button>
+        <button type="button" class="av-btn" data-av="🦊">🦊</button>
+        <button type="button" class="av-btn" data-av="🐼">🐼</button>
+      </div>
+    </div>
 <button id="live-next" class="btn w-full" disabled>ถัดไป ➜</button>
 <button id="live-exit" class="btn btn-sec w-full">⬅ ออก</button>
   </div>
@@ -786,7 +878,13 @@ body.xmas-admin {
       </div>
       <div id="patience-wrap" class="hidden"><div class="patience"><div id="patience-fill" class="patience-fill"></div></div></div>
       <div id="order-card" class="card p-3">
-        <div class="font-bold mb-2 text-sm">🧾 ออเดอร์ของลูกค้า</div>
+      <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+          <div class="font-bold text-sm">🧾 ออเดอร์ของลูกค้า</div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btn-speak-q" class="tool-pill" title="อ่านโจทย์ออกเสียง">🗣️ ฟังโจทย์</button>
+            <button type="button" id="btn-scratch" class="tool-pill" title="เปิดกระดาษทดเลข">✏️ ทดเลข</button>
+          </div>
+        </div>
         <div id="order" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
         <div id="bill-area" class="hidden mt-3 text-center">
           <div class="font-semibold mb-2 text-sm">ลูกค้าจ่ายด้วยธนบัตร</div>
@@ -805,6 +903,27 @@ body.xmas-admin {
         <button class="key" data-k="4">4</button><button class="key" data-k="5">5</button><button class="key" data-k="6">6</button>
         <button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button>
         <button class="key key-del" data-k="back">⌫</button><button class="key" data-k="0">0</button><button class="key key-ok" data-k="ok">✔</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- กระดาษทดเลขแบบเปิด-ปิดได้ -->
+  <div id="scratch-modal" class="hidden fixed inset-0 z-[48] bg-[rgba(74,42,24,.45)] flex items-center justify-center p-3">
+    <div class="card p-4 max-w-lg w-full space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="font-extrabold text-lg">✏️ กระดาษทดเลข</div>
+        <button type="button" id="scratch-close" class="chip text-sm">✔ กลับไปตอบ</button>
+      </div>
+      <div id="scratch-ref" class="text-xs md:text-sm font-bold px-3 py-1.5 rounded-xl bg-[#fff8ea] border border-[#f0c98f] text-center"></div>
+      <canvas id="scratch-canvas"></canvas>
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2">
+          <button type="button" class="pen-dot active" data-pen="#1d4ed8" style="background:#1d4ed8" title="ปากกาสีน้ำเงิน"></button>
+          <button type="button" class="pen-dot" data-pen="#dc2626" style="background:#dc2626" title="ปากกาสีแดง (ตัวทด/ตัวยืม)"></button>
+          <button type="button" class="pen-dot" data-pen="#1f2937" style="background:#1f2937" title="ปากกาสีดำ"></button>
+          <button type="button" id="scratch-eraser" class="chip text-sm">🧽 ยางลบ</button>
+        </div>
+        <button type="button" id="scratch-clear" class="chip text-sm">🗑 ล้างกระดาน</button>
       </div>
     </div>
   </div>
@@ -1025,6 +1144,16 @@ body.xmas-admin {
       <div id="lh-q"></div>
     </div>
 
+        <!-- ฉากสรุปจบเกม: แท่นรับรางวัล + รางวัลพิเศษ + ปุ่มดูข้อที่พลาด -->
+    <div id="lh-summary" class="hidden card p-5 text-center space-y-4">
+      <h2 class="text-2xl md:text-3xl font-extrabold">🏆 สรุปผลการแข่งขัน</h2>
+      <div id="lh-podium" class="podium-wrap"></div>
+      <div id="lh-awards" class="flex flex-wrap justify-center gap-2"></div>
+      <div class="flex flex-wrap justify-center gap-2 pt-1">
+        <button type="button" id="btn-live-review" class="btn">📊 ดูข้อที่พลาดมากที่สุด (พาเฉลย)</button>
+      </div>
+    </div>
+
     <!-- อันดับเรียลไทม์ -->
     <div id="lh-board-wrap" class="hidden card p-4 flex-1 flex flex-col">
       <div class="font-bold text-2xl mb-2">🏆 อันดับตอนนี้</div>
@@ -1036,6 +1165,20 @@ body.xmas-admin {
   <div id="countdown" class="hidden"><span id="countdown-num">3</span></div>
 <div id="qr-zoom" class="hidden fixed inset-0 z-[85] bg-[rgba(15,44,107,.92)] flex items-center justify-center p-6 cursor-pointer">
   <div id="qr-zoom-box" class="bg-white p-6 rounded-3xl"></div>
+</div>
+
+  <!-- หน้าต่างสรุปข้อที่พลาดมากที่สุด (พาเฉลยหน้าชั้น) -->
+<div id="review-modal" class="hidden fixed inset-0 z-[82] bg-[rgba(74,42,24,.5)] flex items-center justify-center p-3 md:p-6">
+  <div class="card p-5 max-w-3xl w-full max-h-[88dvh] flex flex-col gap-3">
+    <div class="flex justify-between items-center gap-2">
+      <div>
+        <h3 class="text-xl md:text-2xl font-extrabold">📊 ข้อที่ห้องนี้พลาดมากที่สุด</h3>
+        <p class="text-xs md:text-sm opacity-75">เรียงจากข้อที่ตอบผิดเยอะสุดไปน้อยสุด — กด "ดูเฉลย" เพื่อพาคิดหน้าห้อง</p>
+      </div>
+      <button type="button" id="review-close" class="chip">✖ ปิด</button>
+    </div>
+    <div id="review-body" class="overflow-y-auto space-y-3 pr-1"></div>
+  </div>
 </div>
 
 <!-- ============ กล่องยืนยัน / แจ้งเตือน ============ -->
@@ -1269,6 +1412,7 @@ const show = id => {
   document.body.classList.toggle('play-bg', ['s-login','s-game','s-howto','s-teacher','s-credit','s-join'].includes(id));
   document.body.classList.toggle('xmas-admin', id === 's-admin');
   syncChatScreen(id);
+  stopSpeak(); closeScratch();
 };
 function fixViewport() {
   document.documentElement.style.setProperty('--vh', window.innerHeight * 0.01 + 'px');
@@ -1825,6 +1969,7 @@ const dishIcon = m => m.img
 function nextRound() {
   S.round = S.rounds[S.idx];
   S.stage = 'total'; S.input = ''; S.locked = false;
+  stopSpeak(); clearScratch(); closeScratch();
   $('#cust-face').textContent = S.round.cust.face;
   $('#cust-face').classList.remove('cust-enter'); void $('#cust-face').offsetWidth; $('#cust-face').classList.add('cust-enter');
   $('#cust-name').textContent = S.round.cust.name;
@@ -1950,6 +2095,7 @@ function timeout() {
   showFeedback(false, '⏰ ลูกค้ารอนานไปหน่อย', explain);
 }
 function showFeedback(ok, title, body) {
+  stopSpeak(); closeScratch();
   $('#fb-icon').textContent = ok ? '✅' : '💡';
   $('#fb-title').textContent = title;
   $('#fb-body').textContent = body;
@@ -2153,7 +2299,7 @@ $('#btn-trial').addEventListener('click', () => {
 
 function toggleSound() {
   S.soundOn = !S.soundOn;
-  if (!S.soundOn) { stopMusic(); stopAmbient(); }
+  if (!S.soundOn) { stopMusic(); stopAmbient(); stopSpeak(); }
   ['#btn-sound-login', '#btn-sound-game'].forEach(id => $(id).textContent = S.soundOn ? '🔊' : '🔇');
 }
 $('#btn-sound-login').addEventListener('click', toggleSound);
@@ -2786,6 +2932,7 @@ function openLiveHost(code) {
   new QRCode($('#lh-qr'), { text: `${location.origin}${location.pathname}?game=${code}`, width: 180, height: 180 });
   show('s-hostlive');
   $('#lh-setup').classList.add('hidden');
+  $('#lh-summary')?.classList.add('hidden');
   $('#lh-qr').classList.remove('hidden');
   $('#lh-lobby').classList.remove('hidden');
   $('#lh-status').textContent = '✅ สร้างห้องสำเร็จ! รอผู้เล่นเข้าร่วม';
@@ -2850,12 +2997,12 @@ function liveMainAction() {
 function renderLiveHost() {
   const h = liveHost; if (!h || !h.game) return;
   $('#lh-count').textContent = h.players.length;
-  $('#lh-players').innerHTML = h.players.map(p =>
-    `<li class="chip text-center">${esc(p.name)}</li>`).join('') || '<li class="opacity-70">รอนักเรียนสแกนคิวอาร์...</li>';
+    $('#lh-players').innerHTML = h.players.map(p =>
+    `<li class="chip text-center">${esc(p.avatar || '🐻')} ${esc(p.name)}</li>`).join('') || '<li class="opacity-70">รอนักเรียนสแกนคิวอาร์...</li>';
   const g = h.game;
   if (h.lastStatus !== g.status) {
     if (g.status === 'question') SFX.start();
-    if (g.status === 'done') SFX.win();
+    if (g.status === 'done') { SFX.win(); showLiveSummary(h); }
     h.lastStatus = g.status;
   }
   const label = { lobby:'รอผู้เล่นเข้าร่วม', question:'กำลังเล่น', done:'จบเกม' }[g.status];
@@ -2864,9 +3011,10 @@ function renderLiveHost() {
   btn.classList.toggle('hidden', g.status === 'done');
   btn.textContent = g.status === 'lobby' ? '▶ เริ่มเกม' : '🏁 จบเกม';
   $('#lh-lobby').classList.toggle('hidden', g.status !== 'lobby');
-  $('#lh-stage').classList.toggle('hidden', g.status === 'lobby');
+  $('#lh-stage').classList.toggle('hidden', g.status !== 'question');
+  $('#lh-summary').classList.toggle('hidden', g.status !== 'done');
   $('#lh-board-wrap').classList.toggle('hidden', g.status === 'lobby');
-  if (g.status !== 'lobby') {
+  if (g.status === 'question') {
     const done = h.players.filter(p => p.done).length;
     $('#lh-q').innerHTML = `<div class="text-2xl font-extrabold">จบแล้ว ${done}/${h.players.length} คน</div>
       <div class="text-sm opacity-80 mt-1">ระดับ ${g.level} · ${g.limit} วินาทีต่อข้อ</div>`;
@@ -2891,7 +3039,7 @@ function renderLiveBoard(h, g) {
     const ngPct = total ? ng / total * 100 : 0;
     return `<li class="race-row ${i < 3 ? 'race-top' : ''}" style="display:grid;grid-template-columns:36px minmax(90px,160px) 90px 1fr 90px;gap:10px;align-items:center">
       <span class="race-no">${i + 1}</span>
-      <span class="race-name">${esc(p.name)}</span>
+      <span class="race-name">${esc(p.avatar || '🐻')} ${esc(p.name)}</span>
       <span class="race-score">${fmt(p.score)}</span>
       <div class="race-track">
         <div class="race-fill" style="width:100%;background:transparent;display:flex">
@@ -2910,6 +3058,7 @@ $('#btn-open-hostlive').addEventListener('click', () => {
   $('#lh-setup').classList.remove('hidden');
   $('#lh-lobby').classList.add('hidden');
   $('#lh-stage').classList.add('hidden');
+  $('#lh-summary')?.classList.add('hidden');
   $('#lh-board-wrap').classList.add('hidden');
   $('#lh-qr').classList.add('hidden');
   $('#btn-live-main').classList.add('hidden');
@@ -2946,9 +3095,10 @@ async function startLiveJoin(code) {
     const stuSnap = await getDocs(query(collection(db, 'Students'), where('classroom', '==', g.cid)));
     S.students = stuSnap.docs.map(d => ({ id: d.id, ...d.data() }));
   }
-  LIVE = { code, cid: g.cid, level: g.level, game: g, sid: null, name: '', score: 0, pick: null,
+    LIVE = { code, cid: g.cid, level: g.level, game: g, sid: null, name: '', avatar: '🎅', score: 0, pick: null,
            qi: -1, phase: 'lobby', correctN: 0, qStart: 0, input: '',
            timer: null, tmr: null, started: false, joining: false, unsub: [] };
+  $$('#live-avatars .av-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
   $('#join-cls').textContent = `ห้อง ${g.className} · ระดับ ${g.level}`;
   show('s-join');
   $('#live-name').value = '';
@@ -3024,10 +3174,11 @@ async function joinLiveAs(sid) {
       }
       LIVE.score = ex.data().score || 0;
       LIVE.correctN = ex.data().correct || 0;
+          await setDoc(pref, { avatar: LIVE.avatar || '🎅' }, { merge: true });
     } else {
-      await setDoc(pref, { sid: me.id, name: me.name, no: me.no, score: 0, correct: 0, qi: 0 });
+      await setDoc(pref, { sid: me.id, name: me.name, no: me.no, avatar: LIVE.avatar || '🎅', score: 0, correct: 0, qi: 0 });
     }
-    $('#howto-level').textContent = (RULES[LIVE.level] || '') + '\n\n👋 ' + LIVE.name;
+    $('#howto-level').textContent = (RULES[LIVE.level] || '') + '\n\n' + (LIVE.avatar || '👋') + ' ' + LIVE.name;
     $('#btn-howto-go').textContent = '⏳ รอครูกดเริ่มเกม';
     $('#btn-howto-go').disabled = true;
     show('s-howto');
@@ -3093,6 +3244,7 @@ function beginQuestion() {
   L.phase = 'q';
   L.input = '';
   L.qStart = Date.now();
+  stopSpeak(); clearScratch(); closeScratch();
   const q = g.questions[L.qi];
   stopMusic();
   show('s-game');
@@ -3121,6 +3273,7 @@ function endQuestion(correct, val, pts, ms) {
   clearTimeout(L.tmr);
   clearInterval(L.timer);
   L.phase = 'reveal';
+  stopSpeak(); closeScratch();
   if (correct) L.correctN++;
   L.score += pts;
   const q = g.questions[L.qi];
@@ -3198,7 +3351,7 @@ async function showLiveRank() {
   $('#fb-icon').textContent = '🏆';
   $('#fb-title').textContent = 'อันดับทั้งห้อง';
   $('#fb-body').innerHTML = `<ol class="text-left space-y-1 list-decimal list-inside max-h-[50vh] overflow-auto">${
-    rows.map(r => `<li class="${r.sid === L.sid ? 'font-extrabold' : ''}">${esc(r.name)} — ${fmt(r.score)}</li>`).join('')
+  rows.map(r => `<li class="${r.sid === L.sid ? 'font-extrabold' : ''}">${esc(r.avatar || '🐻')} ${esc(r.name)} — ${fmt(r.score)}</li>`).join('')
   }</ol><p class="mt-2">คุณอยู่อันดับ ${rank}</p>`;
   $('#fb-next').textContent = '👋 กลับหน้าแรก';
   $('#feedback').classList.remove('hidden');
@@ -3811,6 +3964,382 @@ $('#stu-react-box')?.addEventListener('click', async e => {
     emoji, sid: CHAT.me.sid, name: CHAT.me.name, ts: Date.now()
   }).catch(console.error);
 });
+
+  // ==================================================================
+// 🏆 แท่นรับรางวัล Podium + ⚡ รางวัลพิเศษ + 📊 สรุปข้อที่พลาด + 🐻 อวาตาร์
+// ==================================================================
+$('#live-avatars')?.addEventListener('click', e => {
+  const btn = e.target.closest('[data-av]');
+  if (!btn || !LIVE) return;
+  LIVE.avatar = btn.dataset.av;
+  $$('#live-avatars .av-btn').forEach(b => b.classList.toggle('active', b === btn));
+  SFX.press();
+});
+
+async function showLiveSummary(h) {
+  if (!h || !h.game) return;
+  const g = h.game;
+  const sorted = [...h.players].sort((a, b) => b.score - a.score || a.no - b.no);
+
+  // 1. วาดแท่นรับรางวัล Podium (เรียงซ้าย-กลาง-ขวา: ที่ 2, ที่ 1, ที่ 3)
+  const slots = [
+    sorted[1] ? { medal: '🥈', cls: 'podium-2', p: sorted[1] } : null,
+    sorted[0] ? { medal: '🥇', cls: 'podium-1', p: sorted[0] } : null,
+    sorted[2] ? { medal: '🥉', cls: 'podium-3', p: sorted[2] } : null
+  ].filter(Boolean);
+
+  $('#lh-podium').innerHTML = slots.length
+    ? slots.map(s => `<div class="podium-col ${s.cls}">
+        <div class="podium-av">${esc(s.p.avatar || '🐻')}</div>
+        <div class="podium-name">${esc(s.p.name)}</div>
+        <div class="podium-score">${fmt(s.p.score)} คะแนน</div>
+        <div class="podium-bar">${s.medal}</div>
+      </div>`).join('')
+    : '<p class="opacity-70 py-6">ยังไม่มีผู้เล่น</p>';
+
+  confetti(130);
+  $('#lh-awards').innerHTML = '<span class="text-sm opacity-70">⏳ กำลังคำนวณรางวัลพิเศษ...</span>';
+
+  // 2. โหลดคำตอบทั้งหมดมาคำนวณรางวัลพิเศษ
+  let answers = [];
+  try {
+    const snap = await getDocs(collection(db, 'LiveGames', h.code, 'answers'));
+    answers = snap.docs.map(d => d.data());
+    h.answers = answers;
+  } catch (e) { console.error('load answers err:', e); }
+
+  const awards = [];
+  const totalQ = g.questions?.length || 0;
+
+  // รางวัล 🎯 แม่นเป๊ะ 100% (หรือ แม่นที่สุด)
+  if (totalQ > 0 && h.players.length) {
+    const perfect = h.players.filter(p => (p.correct || 0) >= totalQ);
+    if (perfect.length) {
+      const names = perfect.slice(0, 3).map(p => `${esc(p.avatar || '🐻')} ${esc(p.name)}`).join(', ');
+      const more = perfect.length > 3 ? ` และอีก ${perfect.length - 3} คน` : '';
+      awards.push(`<span class="award-pill">🎯 แม่นเป๊ะ 100%: <b>${names}${more}</b></span>`);
+    } else {
+      const bestAcc = [...h.players].sort((a, b) => (b.correct || 0) - (a.correct || 0))[0];
+      if (bestAcc && bestAcc.correct > 0) {
+        awards.push(`<span class="award-pill">🎯 แม่นที่สุด: <b>${esc(bestAcc.avatar || '🐻')} ${esc(bestAcc.name)}</b> (${bestAcc.correct}/${totalQ} ข้อ)</span>`);
+      }
+    }
+  }
+
+  // รางวัล ⚡ มือไวที่สุด (ตอบถูกไวสุด)
+  const fastCorrect = answers.filter(a => a.correct && a.ms > 0).sort((a, b) => a.ms - b.ms)[0];
+  if (fastCorrect) {
+    const p = h.players.find(x => x.sid === fastCorrect.sid);
+    if (p) {
+      const sec = (fastCorrect.ms / 1000).toFixed(1);
+      awards.push(`<span class="award-pill">⚡ มือไวที่สุด: <b>${esc(p.avatar || '🐻')} ${esc(p.name)}</b> (ตอบถูกใน ${sec} วิ)</span>`);
+    }
+  }
+
+  $('#lh-awards').innerHTML = awards.join('') || '<span class="text-sm opacity-70">ทุกคนเก่งมากเลย! 👏</span>';
+}
+
+function explainLiveQ(q) {
+  const prices = q.items.map(m => m.price).join(' + ');
+  if (q.mode === 'change' && q.bill) {
+    return `1) รวมราคาอาหาร: ${prices} = <b>${fmt(q.total)} บาท</b><br>2) คิดเงินทอนจากธนบัตร ${fmt(q.bill)}: ${fmt(q.bill)} − ${fmt(q.total)} = <b>${fmt(q.change)} บาท</b>`;
+  }
+  return `รวมราคาอาหาร: ${prices} = <b>${fmt(q.total)} บาท</b>`;
+}
+
+async function openLiveReview() {
+  const h = liveHost, g = h?.game;
+  if (!h || !g) return;
+  $('#review-modal').classList.remove('hidden');
+  $('#review-body').innerHTML = '<div class="text-center py-8 opacity-70">⏳ กำลังสรุปคำตอบของทั้งห้อง...</div>';
+
+  let answers = h.answers || [];
+  try {
+    const snap = await getDocs(collection(db, 'LiveGames', h.code, 'answers'));
+    answers = snap.docs.map(d => d.data());
+    h.answers = answers;
+  } catch (e) { console.error(e); }
+
+  const stats = g.questions.map((q, qi) => {
+    const list = answers.filter(a => a.qi === qi);
+    const wrongList = list.filter(a => !a.correct);
+    const total = list.length;
+    const wrong = wrongList.length;
+    const wrongPct = total ? Math.round(wrong / total * 100) : 0;
+
+    // หาคำตอบผิดที่เด็กตอบซ้ำเยอะที่สุด
+    const freq = {};
+    let timeouts = 0;
+    wrongList.forEach(a => {
+      if (a.value === null || a.value === undefined) timeouts++;
+      else freq[a.value] = (freq[a.value] || 0) + 1;
+    });
+    const topWrong = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
+    return { q, qi, total, wrong, wrongPct, topWrong, timeouts };
+  }).sort((a, b) => b.wrongPct - a.wrongPct || b.wrong - a.wrong || a.qi - b.qi);
+
+  $('#review-body').innerHTML = stats.map((st, idx) => {
+    const badgeColor = st.total === 0 ? 'background:#e5e7eb;color:#4b5563'
+      : st.wrong === 0 ? 'background:#dcfce7;color:#166534'
+      : st.wrongPct >= 50 ? 'background:#fee2e2;color:#b91c1c'
+      : 'background:#fef3c7;color:#92400e';
+    const badgeText = st.total === 0 ? 'ยังไม่มีคนตอบ'
+      : st.wrong === 0 ? `✅ ถูกทั้งห้อง (${st.total} คน)`
+      : `❌ ผิด ${st.wrong}/${st.total} คน (${st.wrongPct}%)`;
+    const wrongHint = st.topWrong
+      ? `<span class="text-xs opacity-80">คำตอบผิดที่พบบ่อย: <b>${fmt(st.topWrong[0])} ฿</b> (${st.topWrong[1]} คน)</span>`
+      : (st.timeouts > 0 ? `<span class="text-xs opacity-80">หมดเวลาก่อนตอบ ${st.timeouts} คน</span>` : '');
+
+    return `<div class="rounded-2xl p-4 space-y-2.5" style="background:#fff8ea;border:2px solid #f0c98f">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div class="font-extrabold text-lg">ข้อที่ ${st.qi + 1} ${st.q.mode === 'change' ? '💵 (คิดเงินทอน)' : '➕ (คิดยอดรวม)'}</div>
+        <span class="px-3 py-1 rounded-full text-xs font-extrabold" style="${badgeColor}">${badgeText}</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${orderHtml(st.q.items)}</div>
+      ${st.q.mode === 'change' ? `<div class="text-sm font-bold">💵 ลูกค้าจ่ายด้วยธนบัตร <span class="px-2 py-0.5 rounded-lg text-white" style="background:var(--coral)">${fmt(st.q.bill)} ฿</span></div>` : ''}
+      <div class="flex flex-wrap justify-between items-center gap-2 pt-1">
+        ${wrongHint || '<span></span>'}
+        <button type="button" class="chip text-sm" data-rev-toggle="${idx}">👁 ดูเฉลยและวิธีคิด</button>
+      </div>
+      <div id="rev-ans-${idx}" class="hidden rounded-xl p-3 text-sm bg-white border border-[#e0b98a]">
+        ${explainLiveQ(st.q)}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+$('#btn-live-review')?.addEventListener('click', openLiveReview);
+$('#review-close')?.addEventListener('click', () => $('#review-modal').classList.add('hidden'));
+$('#review-modal')?.addEventListener('click', e => {
+  if (e.target.id === 'review-modal') $('#review-modal').classList.add('hidden');
+});
+$('#review-body')?.addEventListener('click', e => {
+  const idx = e.target.closest('[data-rev-toggle]')?.dataset.revToggle;
+  if (idx === undefined) return;
+  const box = $(`#rev-ans-${idx}`);
+  const hidden = box.classList.toggle('hidden');
+  e.target.closest('[data-rev-toggle]').textContent = hidden ? '👁 ดูเฉลยและวิธีคิด' : '🙈 ซ่อนเฉลย';
+});
+
+// ==================================================================
+// ✏️ กระดาษทดเลขแบบเปิด-ปิดได้ + 🗣️ ปุ่มอ่านโจทย์ออกเสียง
+// ==================================================================
+const SCRATCH = {
+  color: '#1d4ed8', eraser: false, drawing: false,
+  lastX: 0, lastY: 0, w: 0, h: 0
+};
+
+function getCurrentQuestionInfo() {
+  if (LIVE?.game && LIVE.qi >= 0) {
+    const q = LIVE.game.questions?.[LIVE.qi];
+    if (!q) return null;
+    return {
+      items: q.items || [],
+      custName: q.cust?.name || 'ลูกค้า',
+      stage: q.mode === 'change' ? 'live-change' : 'total',
+      total: q.total,
+      bill: q.bill || 0,
+      removed: q.removed || null
+    };
+  }
+  if (S.round) {
+    return {
+      items: S.round.items || [],
+      custName: S.round.cust?.name || 'ลูกค้า',
+      stage: S.stage === 'change' ? 'change' : 'total',
+      total: S.round.total,
+      bill: S.round.bill || 0,
+      removed: S.round.removed || null
+    };
+  }
+  return null;
+}
+
+function resizeScratchCanvas() {
+  const cv = $('#scratch-canvas');
+  if (!cv) return;
+  const rect = cv.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const newW = Math.round(rect.width * dpr);
+  const newH = Math.round(rect.height * dpr);
+  if (cv.width === newW && cv.height === newH) return;
+
+  // เก็บลายเส้นเดิมไว้ก่อนปรับขนาด (กันเส้นหายตอนเปิด-ปิดหรือหมุนจอ)
+  let backup = null;
+  const oldW = SCRATCH.w || rect.width;
+  const oldH = SCRATCH.h || rect.height;
+  if (cv.width > 0 && cv.height > 0) {
+    backup = document.createElement('canvas');
+    backup.width = cv.width;
+    backup.height = cv.height;
+    backup.getContext('2d').drawImage(cv, 0, 0);
+  }
+  cv.width = newW;
+  cv.height = newH;
+  SCRATCH.w = rect.width;
+  SCRATCH.h = rect.height;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (backup) ctx.drawImage(backup, 0, 0, oldW, oldH);
+}
+
+function openScratch() {
+  const modal = $('#scratch-modal');
+  if (!modal) return;
+  const info = getCurrentQuestionInfo();
+  if (info) {
+    const prices = info.items.map(m => `${m.emoji || ''} ${m.price}฿`).join(' + ');
+    let ref = `🧾 ${prices}`;
+    if (info.stage === 'change') ref = `💰 ยอดรวม ${fmt(info.total)} ฿ · 💵 จ่าย ${fmt(info.bill)} ฿ (คิดเงินทอน)`;
+    else if (info.stage === 'live-change' && info.bill) ref += ` · 💵 จ่าย ${fmt(info.bill)} ฿ (คิดเงินทอน)`;
+    $('#scratch-ref').textContent = ref;
+  }
+  modal.classList.remove('hidden');
+  resizeScratchCanvas();
+}
+
+function closeScratch() {
+  SCRATCH.drawing = false;
+  $('#scratch-modal')?.classList.add('hidden');
+}
+
+function clearScratch() {
+  const cv = $('#scratch-canvas');
+  if (!cv || !cv.width || !cv.height) return;
+  const ctx = cv.getContext('2d');
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.restore();
+}
+
+function scratchPos(e) {
+  const r = $('#scratch-canvas').getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+$('#scratch-canvas')?.addEventListener('pointerdown', e => {
+  const cv = $('#scratch-canvas');
+  if (!cv) return;
+  resizeScratchCanvas();
+  cv.setPointerCapture?.(e.pointerId);
+  const { x, y } = scratchPos(e);
+  SCRATCH.drawing = true;
+  SCRATCH.lastX = x;
+  SCRATCH.lastY = y;
+  const ctx = cv.getContext('2d');
+  ctx.globalCompositeOperation = SCRATCH.eraser ? 'destination-out' : 'source-over';
+  ctx.strokeStyle = SCRATCH.color;
+  ctx.lineWidth = SCRATCH.eraser ? 22 : 4;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + 0.1, y + 0.1);
+  ctx.stroke();
+});
+
+$('#scratch-canvas')?.addEventListener('pointermove', e => {
+  if (!SCRATCH.drawing) return;
+  const cv = $('#scratch-canvas');
+  const { x, y } = scratchPos(e);
+  const ctx = cv.getContext('2d');
+  ctx.globalCompositeOperation = SCRATCH.eraser ? 'destination-out' : 'source-over';
+  ctx.strokeStyle = SCRATCH.color;
+  ctx.lineWidth = SCRATCH.eraser ? 22 : 4;
+  ctx.beginPath();
+  ctx.moveTo(SCRATCH.lastX, SCRATCH.lastY);
+  ctx.lineTo(x, y);
+  ctx.stroke();
+  SCRATCH.lastX = x;
+  SCRATCH.lastY = y;
+});
+
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => {
+  $('#scratch-canvas')?.addEventListener(ev, () => { SCRATCH.drawing = false; });
+});
+
+$('#btn-scratch')?.addEventListener('click', openScratch);
+$('#scratch-close')?.addEventListener('click', closeScratch);
+$('#scratch-modal')?.addEventListener('click', e => {
+  if (e.target.id === 'scratch-modal') closeScratch();
+});
+$('#scratch-clear')?.addEventListener('click', () => { clearScratch(); SFX.press(); });
+$('#scratch-eraser')?.addEventListener('click', () => {
+  SCRATCH.eraser = !SCRATCH.eraser;
+  $('#scratch-eraser').classList.toggle('active', SCRATCH.eraser);
+  $$('.pen-dot').forEach(b => b.classList.toggle('active', !SCRATCH.eraser && b.dataset.pen === SCRATCH.color));
+  SFX.press();
+});
+$$('.pen-dot').forEach(btn => btn.addEventListener('click', () => {
+  SCRATCH.color = btn.dataset.pen;
+  SCRATCH.eraser = false;
+  $('#scratch-eraser')?.classList.remove('active');
+  $$('.pen-dot').forEach(b => b.classList.toggle('active', b === btn));
+  SFX.press();
+}));
+window.addEventListener('resize', () => {
+  if (!$('#scratch-modal')?.classList.contains('hidden')) resizeScratchCanvas();
+});
+
+// ---------- 🗣️ อ่านโจทย์ออกเสียง (ภาษาไทย) ----------
+let speakingQ = false;
+function setSpeakBtn(on) {
+  speakingQ = on;
+  const b = $('#btn-speak-q');
+  if (!b) return;
+  b.classList.toggle('active', on);
+  b.textContent = on ? '⏹ หยุดอ่าน' : '🗣️ ฟังโจทย์';
+}
+
+function stopSpeak() {
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch {}
+  }
+  setSpeakBtn(false);
+}
+
+function speakCurrentQuestion() {
+  if (!('speechSynthesis' in window)) {
+    return notice('อุปกรณ์นี้ไม่รองรับการอ่านออกเสียง');
+  }
+  if (speakingQ || window.speechSynthesis.speaking) {
+    stopSpeak();
+    return;
+  }
+  const info = getCurrentQuestionInfo();
+  if (!info) return;
+
+  const listText = info.items.map(m => `${m.name} ${m.price} บาท`).join(', ');
+  let text = '';
+  if (info.stage === 'change') {
+    text = `ค่าอาหารทั้งหมด ${info.total} บาท, ลูกค้าจ่ายธนบัตร ${info.bill} บาท, ต้องทอนเงินกี่บาทคะ`;
+  } else if (info.stage === 'live-change' && info.bill) {
+    text = `ออเดอร์ของ${info.custName} มี ${listText}, ลูกค้าจ่ายธนบัตร ${info.bill} บาท, คิดยอดรวมแล้วต้องทอนกี่บาทคะ`;
+  } else {
+    text = `ออเดอร์ของ${info.custName} มี ${listText}, รวมทั้งหมดกี่บาทคะ`;
+  }
+
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'th-TH';
+  u.rate = 0.92;
+  const voices = window.speechSynthesis.getVoices();
+  const thVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('th'));
+  if (thVoice) u.voice = thVoice;
+
+  u.onstart = () => setSpeakBtn(true);
+  u.onend = () => setSpeakBtn(false);
+  u.onerror = () => setSpeakBtn(false);
+  setSpeakBtn(true);
+  window.speechSynthesis.speak(u);
+}
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+$('#btn-speak-q')?.addEventListener('click', speakCurrentQuestion);
 
 applyTheme();
 show('s-splash');
