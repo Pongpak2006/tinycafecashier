@@ -957,9 +957,7 @@ const firebaseConfig = {
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw4a3oGnu-RePus5-4hms9WyjzUe1VkumujIrfth49srivuI2QLRzwUw8i916HDM9cx/exec";
 const APPS_SCRIPT_SECRET = "tc-9xK2-mP7q-2026";
 const AGORA_APP_ID = "b1916905e9384015add9e062517acb45";
-const AGORA_TEST_CHANNEL = "tc_test";
-const AGORA_HOST_TOKEN = "007eJxTYOg7tNc82ctqvVnjrKO27mv8Fm+59zs59akTV23t5t797YEKDEmGloZmlgamqZbGFiYGhqaJKSmWqQZmRqaG5onJSSamZ8JVsxsCGRkEj9qzMjEwgiGIz85QkhxfklpcwsDABBdkZDAEAGVRIVM=";
-const AGORA_STU_TOKEN  = "007eJxTYLg2p+XO2dzVflLuW00bD807XKpxYVOTwc+aV/qyLA+6j6QrMCQZWhqaWRqYploaW5gYGJompqRYphqYGZkamicmJ5mYHo1SzW4IZGR4bZvNwsTACIYgPjtDSXJ8SWpxCQMDE1yQkcEIAMSsIm8=";
+const AGORA_TOKEN_API = "https://tinycafe-voice.netlify.app/.netlify/functions/agora-token";
 
 // 🎨 เลือกธีมตรงนี้ได้เลยในอนาคต: 'christmas' | 'default' | 'newyear' | 'songkran'
 const ACTIVE_THEME = 'christmas';
@@ -2919,9 +2917,17 @@ const VOICE_MAX_SEC = 10;
 let VOICE = null;
 const voiceRef = code => doc(db, 'LiveGames', code, 'voice', 'state');
 
-function voiceReady(role) {
-  const tok = role === 'host' ? AGORA_HOST_TOKEN : AGORA_STU_TOKEN;
-  return !!(window.AgoraRTC && AGORA_APP_ID && tok && !tok.includes('วาง_'));
+function voiceReady() {
+  return !!(window.AgoraRTC && AGORA_APP_ID && AGORA_TOKEN_API && !AGORA_TOKEN_API.includes('ใส่ชื่อเว็บ'));
+}
+
+async function getAgoraToken(code, uid) {
+  const channel = 'tc_' + code;
+  const res = await fetch(`${AGORA_TOKEN_API}?channel=${encodeURIComponent(channel)}&uid=${uid}`);
+  if (!res.ok) throw new Error('ขอ Token ไม่สำเร็จ (' + res.status + ')');
+  const data = await res.json();
+  if (!data.token) throw new Error('ไม่พบ Token');
+  return { channel, token: data.token };
 }
 
 function attachRemoteAudio(client) {
@@ -2938,8 +2944,8 @@ async function initHostVoice(code, mode) {
   await leaveVoiceRoom();
   if (!mode || mode === 'off') return;
   $('#host-voice-bar')?.classList.remove('hidden');
-  if (!voiceReady('host')) {
-    $('#host-voice-speaker').textContent = '⚠️ ยังไม่ได้วาง AGORA_HOST_TOKEN (UID 1)';
+    if (!voiceReady()) {
+    $('#host-voice-speaker').textContent = '⚠️ ยังไม่ได้ตั้งค่า AGORA_TOKEN_API';
     return;
   }
   AgoraRTC.setLogLevel(3);
@@ -2947,7 +2953,7 @@ async function initHostVoice(code, mode) {
   attachRemoteAudio(client);
 
   VOICE = {
-    role: 'host', code, mode, client, joined: false,
+    role: 'host', code, mode, uid: 1, client, joined: false,
     track: null, speaking: false, busy: false,
     state: { mutedAll: false, speaker: null },
     unsub: null, tickTmr: null
@@ -2955,7 +2961,9 @@ async function initHostVoice(code, mode) {
   renderVoiceUI();
 
   try {
-    await client.join(AGORA_APP_ID, AGORA_TEST_CHANNEL, AGORA_HOST_TOKEN, 1);
+    const { channel, token } = await getAgoraToken(code, 1);
+    if (!VOICE || VOICE.client !== client) return;
+    await client.join(AGORA_APP_ID, channel, token, 1);
     if (VOICE?.client === client) VOICE.joined = true;
   } catch (e) {
     console.error('host voice join err:', e);
@@ -2975,8 +2983,8 @@ async function initStudentVoice(code, mode) {
   if (!mode || mode === 'off') return;
   stopMusic();
   $('#stu-voice-box')?.classList.remove('hidden');
-  if (!voiceReady('student')) {
-    $('#stu-voice-status').textContent = '⚠️ ยังไม่ได้วาง AGORA_STU_TOKEN (UID 2)';
+    if (!voiceReady()) {
+    $('#stu-voice-status').textContent = '⚠️ ยังไม่ได้ตั้งค่า AGORA_TOKEN_API';
     $('#btn-stu-mic').disabled = true;
     return;
   }
@@ -2984,8 +2992,9 @@ async function initStudentVoice(code, mode) {
   const client = AgoraRTC.createClient({ mode: 'live', codec: 'vp8', role: 'audience' });
   if (mode === 'online') attachRemoteAudio(client);
 
+  const uid = rand(1000, 999999);
   VOICE = {
-    role: 'student', code, mode, client, joined: false,
+    role: 'student', code, mode, uid, client, joined: false,
     track: null, speaking: false, busy: false,
     state: { mutedAll: false, speaker: null },
     unsub: null, tickTmr: null, endAt: 0
@@ -2995,7 +3004,9 @@ async function initStudentVoice(code, mode) {
   // โหมดออนไลน์: เชื่อมรอฟังทันที | โหมดไมค์ลอย: เชื่อมเฉพาะตอนกดพูด
   if (mode === 'online') {
     try {
-      await client.join(AGORA_APP_ID, AGORA_TEST_CHANNEL, AGORA_STU_TOKEN, 2);
+      const { channel, token } = await getAgoraToken(code, uid);
+      if (!VOICE || VOICE.client !== client) return;
+      await client.join(AGORA_APP_ID, channel, token, uid);
       if (VOICE?.client === client) VOICE.joined = true;
     } catch (e) {
       console.error('stu voice join err:', e);
@@ -3168,7 +3179,9 @@ $('#btn-stu-mic')?.addEventListener('click', async () => {
     if (!VOICE) { track.stop(); track.close(); return; }
     await VOICE.client.setClientRole('host');
     if (!VOICE.joined) {
-      await VOICE.client.join(AGORA_APP_ID, AGORA_TEST_CHANNEL, AGORA_STU_TOKEN, 2);
+      const { channel, token } = await getAgoraToken(VOICE.code, VOICE.uid);
+      if (!VOICE) { track.stop(); track.close(); return; }
+      await VOICE.client.join(AGORA_APP_ID, channel, token, VOICE.uid);
       VOICE.joined = true;
     }
     await VOICE.client.publish([track]);
