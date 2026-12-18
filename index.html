@@ -316,6 +316,68 @@ body.xmas-admin {
 #theme-lights i:nth-child(4n+3) { background:#4ade80; box-shadow:0 2px 8px #4ade80; animation-delay:.8s; }
 #theme-lights i:nth-child(4n+4) { background:#60a5fa; box-shadow:0 2px 8px #60a5fa; animation-delay:1.2s; }
 @keyframes bulbGlow { from { opacity:.55; transform:scale(.92); } to { opacity:1; transform:scale(1.08); } }
+/* ========== ระบบไมค์ Lobby เกมสด ========== */
+.voice-box {
+  background: #fff8ea;
+  border: 2px solid #f0c98f;
+  border-radius: 20px;
+  padding: 12px;
+}
+.voice-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; font-weight: 700;
+  padding: 3px 10px; border-radius: 999px;
+  background: #fff; color: var(--brown);
+  box-shadow: 0 2px 0 #e0b98a;
+}
+.voice-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #9ca3af; display: inline-block; flex: none;
+}
+.voice-dot.live {
+  background: #22c55e;
+  box-shadow: 0 0 0 0 rgba(34,197,94,.65);
+  animation: voicePulse 1.2s infinite;
+}
+.voice-dot.muted { background: #e5484d; }
+
+#btn-stu-mic {
+  background: var(--accent);
+  box-shadow: 0 6px 0 var(--accentDark);
+}
+#btn-stu-mic:active { box-shadow: 0 2px 0 var(--accentDark); }
+#btn-stu-mic.speaking {
+  background: #e5484d;
+  box-shadow: 0 6px 0 #a83237;
+  animation: voicePulseBtn 1.2s infinite;
+}
+#btn-stu-mic:disabled {
+  background: #d6c3ad;
+  color: #7c6248;
+  box-shadow: 0 4px 0 #b89f82;
+  cursor: not-allowed;
+  transform: none;
+}
+.voice-host-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  background: #fff8ea; border: 2px solid #f0c98f; border-radius: 18px;
+  padding: 10px 14px; margin-bottom: 12px;
+}
+.voice-host-bar.speaking {
+  background: #eaf5e6; border-color: var(--accent);
+}
+.voice-host-bar.muted {
+  background: #fdecec; border-color: #e5484d;
+}
+@keyframes voicePulse {
+  0% { box-shadow: 0 0 0 0 rgba(34,197,94,.65); }
+  70% { box-shadow: 0 0 0 10px rgba(34,197,94,0); }
+  100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+}
+@keyframes voicePulseBtn {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.12); }
+}
 </style>
 </head>
 <body>
@@ -498,6 +560,21 @@ body.xmas-admin {
       <li>ระดับ 2–3 ลูกค้าจ่ายด้วยธนบัตร ให้คิดเงินทอนต่อ</li>
       <li>ตอบถูกติดกันจะได้คอมโบ ทำให้ได้เหรียญเพิ่ม 🔥</li>
     </ol>
+        <!-- กล่องไมค์คุยระหว่างรอเพื่อน (แสดงเฉพาะเกมสดที่เปิดไมค์) -->
+    <div id="stu-voice-box" class="hidden voice-box space-y-2 text-center">
+      <div class="flex items-center justify-between gap-2">
+        <span id="stu-voice-mode" class="voice-badge">🎙 ไมค์ลอย (ดังหน้าห้อง)</span>
+        <span id="stu-voice-timer" class="text-xs font-extrabold opacity-75"></span>
+      </div>
+      <div class="flex items-center justify-center gap-2 text-sm font-bold">
+        <span id="stu-voice-dot" class="voice-dot"></span>
+        <span id="stu-voice-status">ไมค์ว่าง — แตะเพื่อขอพูด</span>
+      </div>
+      <div id="stu-voice-bar-wrap" class="hidden patience" style="height:8px">
+        <div id="stu-voice-bar" class="patience-fill" style="width:100%"></div>
+      </div>
+      <button type="button" id="btn-stu-mic" class="btn w-full">🎙 แตะเพื่อพูด (10 วิ)</button>
+    </div>
     <button id="btn-howto-go" class="btn w-full">🎁 เริ่มเล่นเลย!</button>
     <button id="btn-howto-back" class="btn btn-sec w-full">⬅ กลับ</button>
   </div>
@@ -737,12 +814,30 @@ body.xmas-admin {
       <select id="live-time" class="rounded-2xl p-3 bg-white shadow-inner">
         <option value="10">10 วินาที</option><option value="20" selected>20 วินาที</option><option value="30">30 วินาที</option>
       </select>
+            <select id="live-voice" class="rounded-2xl p-3 bg-white shadow-inner">
+        <option value="room" selected>🎙 ไมค์ลอย (ดังเฉพาะเครื่องครู)</option>
+        <option value="online">🔊 ออนไลน์ (ดังทุกเครื่อง)</option>
+        <option value="off">🔇 ปิดไมค์ช่วงรอเพื่อน</option>
+      </select>
       <button id="btn-live-create" class="btn">🎮 สร้างเกม</button>
     </div>
 
     <!-- ช่วงรอผู้เล่น -->
     <div id="lh-lobby" class="card p-5 flex-1 flex flex-col">
       <div class="font-bold text-2xl mb-3">👥 ผู้เล่นที่เข้าร่วม (<span id="lh-count">0</span>)</div>
+          <!-- แถบควบคุมไมค์ฝั่งครู -->
+      <div id="host-voice-bar" class="hidden voice-host-bar">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="host-voice-mode" class="voice-badge">🎙 โหมดไมค์ลอย</span>
+          <span id="host-voice-dot" class="voice-dot"></span>
+          <span id="host-voice-speaker" class="font-bold text-base md:text-lg">ไมค์ว่าง — รอนักเรียนกดพูด</span>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="btn-host-mic" class="chip hidden">🎙 ไมค์ครู</button>
+          <button type="button" id="btn-host-kick" class="chip hidden">⏹ ตัดไมค์คนพูด</button>
+          <button type="button" id="btn-host-muteall" class="chip">🔇 ปิดไมค์ทั้งห้อง</button>
+        </div>
+      </div>
       <ul id="lh-players" class="flex-1 overflow-auto"></ul>
     </div>
 
