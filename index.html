@@ -874,6 +874,17 @@ body.has-cookie .splash-footer { bottom: 62px; }
   font-size: 13px; font-weight: 700; box-shadow: 0 8px 22px rgba(0,0,0,.28);
 }
 #update-banner.hidden { display: none !important; }
+
+/* ========== กันหน้าจอมือถือซูมเองตอนกดปุ่มรัวๆ หรือแตะช่องพิมพ์ ========== */
+html, body, button, a, input, select, textarea,
+.btn, .chip, .key, .react-btn, .av-btn, .tool-pill, .maint-mascot {
+  touch-action: manipulation;
+}
+@media (pointer: coarse), (max-width: 768px) {
+  input, select, textarea, #chat-inp {
+    font-size: 16px !important;
+  }
+}
 </style>
 </head>
 <body>
