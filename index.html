@@ -1762,21 +1762,21 @@ html, body, button, a, input, select, textarea,
       </div>
     </div>
 
-    <div id="help-admin" class="hidden space-y-2">
-      <p class="font-bold">🎨 เปลี่ยนธีมเว็บไซต์</p>
-      <p>เลือกธีมได้ที่มุมขวาบนแดชบอร์ด (คริสต์มาส / คาเฟ่ปกติ / ปีใหม่ / สงกรานต์) สี เสียงเพลง และตัวละครจะเปลี่ยนซิงก์ให้ทุกเครื่องอัตโนมัติ</p>
-      <p class="font-bold">🏫 ห้องเรียน & QR เข้าห้อง</p>
-      <p>เพิ่มห้องเพื่อรับรหัส 4 หลัก กด <b>📱 คิวอาร์เข้าห้อง</b> ให้เด็กสแกนตรวจรหัสอัตโนมัติ ตั้งระดับ เวลาต่อรอบ (0 = ไม่จำกัด) จำนวนข้อ จำนวนครั้งต่อคน และยอดรวมสูงสุด (ไม่เกิน 1,000 บาท)</p>
-      <p class="font-bold">👥 รายชื่อนักเรียน</p>
-      <p>นำเข้าไฟล์ <code>.xlsx</code> หรือ <code>.csv</code> (คอลัมน์ A = เลขที่, B = ชื่อ-นามสกุล) เพิ่มทีละคน หรือวางทั้งห้องให้รันเลขที่อัตโนมัติ (นำเข้าเลขที่เดิมจะอัปเดตข้อมูลทับให้)</p>
-      <p class="font-bold">📊 ผลคะแนน & Export Excel</p>
-      <p>ดูกราฟและประวัติแบบเรียลไทม์ กด <b>"ดูประวัติ"</b> เพื่อดูรายรอบหรือกด <b>🗑</b> ลบเฉพาะรอบที่ต้องการ ล้างคะแนนทดสอบได้ด้วย <b>🗑 ล้างคะแนนห้อง</b> และส่งออกเป็นไฟล์ <b>Excel (.xlsx)</b> แยก 2 ชีต</p>
+        <div id="help-admin" class="hidden space-y-2">
+      <p class="font-bold">🏫 ห้องเรียน, QR & ล็อกห้อง</p>
+      <p>เพิ่มห้องเพื่อรับรหัส 4 หลัก กด <b>📱 คิวอาร์เข้าห้อง</b> หรือ <b>📋 คัดลอกลิงก์ห้อง</b> ให้เด็กเข้าเล่นได้ทันที ตั้งค่าระดับ เวลาต่อรอบ (0 = ไม่จำกัด) จำนวนข้อ จำนวนครั้งต่อคน ยอดรวมสูงสุด (ไม่เกิน 1,000 บาท) และกด <b>🔒 ล็อกห้องชั่วคราว</b> เพื่อปิดรับคำตอบได้</p>
+      <p class="font-bold">👥 รายชื่อนักเรียน (PDPA)</p>
+      <p>กด <b>⬇ โหลดไฟล์ตัวอย่าง (.xlsx)</b> แล้วนำเข้าไฟล์ <code>.xlsx</code> หรือ <code>.csv</code> (คอลัมน์ A = เลขที่, B = ชื่อนักเรียน แนะนำใส่เฉพาะชื่อจริงไม่ใส่นามสกุลหรือชื่อสมมติ) เพิ่มทีละคน หรือวางทั้งห้องให้รันเลขที่อัตโนมัติ</p>
+      <p class="font-bold">📊 ผลคะแนน & คัดกรองซ่อมเสริม</p>
+      <p>ดูกราฟและผลคะแนนเรียลไทม์ กดกรองรายชื่อ <b>ยังไม่เล่น</b> หรือ <b>⚠️ ควรซ่อมเสริม (ต่ำกว่า 50%)</b> ได้ทันที กด <b>"ดูประวัติ"</b> เพื่อดูหรือลบ (<b>🗑</b>) เฉพาะรอบ ล้างคะแนนทั้งห้อง และส่งออก <b>Excel (.xlsx)</b> แยก 2 ชีต</p>
+      <p class="font-bold">📝 คลังโจทย์ (ทุกระดับ 1–3)</p>
+      <p>กด <b>🎲 สุ่มดูตัวอย่างโจทย์</b> จากเมนูในห้อง หรือกด <b>✨ สร้างชุดโจทย์จากเมนู</b> และ <b>+ เพิ่มโจทย์เอง</b> เพื่อกำหนดและแก้ไขโจทย์ทีละข้อได้ทั้งเกมปกติและเกมสด (กดล้างคลังเพื่อกลับไปสุ่มอัตโนมัติได้ตลอด)</p>
       <p class="font-bold">🎮 เปิดเกมสด (Live Game)</p>
-      <p>เลือกห้อง ระดับ เวลาต่อข้อ และโหมดไมค์ (ไมค์ลอยดังหน้าห้อง / ออนไลน์ดังทุกเครื่อง / ปิดไมค์) ระหว่างรอมีแชท (ครูลบข้อความได้) และสติกเกอร์เด้งขึ้นจอ จบเกมมี <b>แท่นรับรางวัล 1–2–3</b>, รางวัลพิเศษ และปุ่ม <b>📊 ดูข้อที่พลาดมากที่สุด (พาเฉลย)</b></p>
+      <p>เลือกห้อง ระดับ เวลาต่อข้อ และโหมดไมค์ (ไมค์ลอยดังหน้าห้อง / ออนไลน์ดังทุกเครื่อง / ปิดไมค์) ระหว่างรอมีแชทกรองคำหยาบ (ครูลบข้อความได้) และสติกเกอร์เด้งขึ้นจอ จบเกมมี <b>แท่นรับรางวัล 1–2–3</b>, รางวัลพิเศษ และปุ่ม <b>📊 ดูข้อที่พลาดมากที่สุด (พาเฉลย)</b></p>
       <p class="font-bold">🏆 อันดับ & 🍔 เมนู 2 ภาษา</p>
       <p><b>อันดับ:</b> แถบแข่งพร้อมจำนวน ✔ ถูก / ✖ ผิด กด <b>⛶ ขยาย</b> เต็มจอได้ · <b>เมนู:</b> ใส่ชื่อไทย ชื่ออังกฤษ (สำหรับโหมด EN และเสียงอ่าน) ราคา ลิงก์รูป และกด <b>📋 คัดลอกเมนูจากห้องอื่น</b> ได้</p>
-      <p class="font-bold">📡 ระบบกึ่งออนไลน์</p>
-      <p>เครื่องนักเรียนที่เคยเข้าห้องแล้วสามารถเล่นต่อจากแคชเมื่อเน็ตโรงเรียนช้าหรือหลุด และคะแนนที่ค้างจะซิงก์เข้าแดชบอร์ดให้อัตโนมัติเมื่อเน็ตกลับมา</p>
+      <p class="font-bold">📡 กึ่งออนไลน์ & 👑 แอดมินหลัก</p>
+      <p>เครื่องนักเรียนที่เคยเข้าห้องแล้วสามารถเล่นต่อจากแคชเมื่อเน็ตช้าหรือหลุด และคะแนนที่ค้างจะซิงก์เข้าแดชบอร์ดอัตโนมัติเมื่อเน็ตกลับมา (ส่วนการเปลี่ยนธีม ประกาศด่วน โหมดปิดปรับปรุง และคุมระบบส่วนกลาง อยู่ในแท็บ <b>👑 แอดมินหลัก</b> สำหรับผู้ดูแลระบบ)</p>
     </div>
 
     <div class="mt-3 pt-3 border-t border-[#f3dcc0] space-y-2">
@@ -3287,9 +3287,10 @@ function refreshTeacher(u) {
     $('#admin-role-badge').textContent = S.isSuper ? '👑 แอดมินหลัก' : '🧑‍🏫 ครูผู้สอน';
     $('#admin-role-badge').style.background = S.isSuper ? '#fff2b2' : '#fff3dd';
   }
+    const en = typeof isEN === 'function' && isEN();
   $('#btn-teacher-splash').textContent = S.isAdmin
-    ? (S.isSuper ? '👑 ' : '🔓 ') + (u.displayName || u.email) + ' · เข้าแดชบอร์ด'
-    : '🧑‍🏫 แตะเพื่อเข้าสู่ระบบ / สมัคร';
+    ? (S.isSuper ? '👑 ' : '🔓 ') + (u.displayName || u.email) + (en ? ' · Dashboard' : ' · เข้าแดชบอร์ด')
+    : (en ? '🧑‍🏫 Teacher Login / Sign Up' : '🧑‍🏫 แตะเพื่อเข้าสู่ระบบ / สมัคร');
 
   if (S.isAdmin && db && u?.uid) {
     setDoc(doc(db, 'Teachers', u.uid), {
@@ -5743,9 +5744,9 @@ function applyLang() {
   if ($('#splash-load p')) $('#splash-load p').textContent = en ? 'Opening the café...' : 'กำลังเตรียมร้าน...';
   if ($('#btn-credit')) $('#btn-credit').textContent = en ? '👥 Credits' : '👥 ผู้จัดทำ';
   if ($('#btn-contact')) $('#btn-contact').textContent = en ? '✉️ Contact' : '✉️ แจ้งปัญหา / ติดต่อ';
-  if ($('#btn-teacher-splash')) {
+    if ($('#btn-teacher-splash')) {
     $('#btn-teacher-splash').textContent = S.isAdmin
-      ? '🔓 ' + (S.me?.displayName || S.me?.email || 'Demo') + (en ? ' · Dashboard' : ' · เข้าแดชบอร์ด')
+      ? (S.isSuper ? '👑 ' : '🔓 ') + (S.me?.displayName || S.me?.email || 'Demo') + (en ? ' · Dashboard' : ' · เข้าแดชบอร์ด')
       : (en ? '🧑‍🏫 Teacher Login / Sign Up' : '🧑‍🏫 แตะเพื่อเข้าสู่ระบบ / สมัคร');
   }
 
@@ -5759,7 +5760,10 @@ function applyLang() {
   const stuLbl = $('#inp-stu-search')?.previousElementSibling;
   if (stuLbl) stuLbl.textContent = en ? 'Find your name or number' : 'ค้นหาชื่อ-นามสกุลของหนู/ผม';
   if ($('#inp-stu-search')) $('#inp-stu-search').placeholder = en ? 'Type name or number' : 'พิมพ์ชื่อหรือเลขที่';
-  if ($('#btn-start')) $('#btn-start').textContent = en ? '🎅 Open the Café!' : THEME.startBtn;
+    if ($('#btn-start')) {
+    const startIcon = { christmas:'🎅', newyear:'🎉', songkran:'💦' }[ACTIVE_THEME] || '🚪';
+    $('#btn-start').textContent = en ? `${startIcon} Open the Café!` : THEME.startBtn;
+  }
   const orSpan = $('#btn-start')?.nextElementSibling?.querySelector('span');
   if (orSpan) orSpan.textContent = en ? 'or' : 'หรือ';
   if ($('#btn-trial span:first-child')) $('#btn-trial span:first-child').textContent = en ? '🎁 Try Free!' : THEME.trialTitle;
