@@ -859,8 +859,8 @@ body.has-cookie .splash-footer { bottom: 62px; }
         <button type="button" id="btn-eye" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 text-xl">👁</button>
       </div>
     </label>
-    <label id="t-name-wrap" class="hidden block text-sm font-semibold">ชื่อ-นามสกุลครู
-      <input id="t-name" class="w-full mt-1 rounded-2xl p-2.5 bg-white shadow-inner" />
+    <label id="t-name-wrap" class="hidden block text-sm font-semibold">ชื่อ-นามสกุลครู <span class="text-[#c9302c]">*</span>
+      <input id="t-name" required placeholder="เช่น นายสมชาย ใจดี (กรอกทั้งชื่อและนามสกุล)" class="w-full mt-1 rounded-2xl p-2.5 bg-white shadow-inner" />
     </label>
     <button id="btn-auth-submit" class="btn w-full">เข้าสู่ระบบ</button>
     <button id="btn-auth-reset" class="text-sm underline w-full">ลืมรหัสผ่าน</button>
@@ -3187,6 +3187,38 @@ function setAuthBusy(busy, btnLabel = '') {
   });
 });
 
+function isValidFullName(name) {
+  const t = String(name || '').trim().replace(/\s+/g, ' ');
+  if (!t || t.includes('@')) return false;
+  const body = t.replace(/^(คุณครู|ครู|อาจารย์|อ\.|นางสาว|น\.ส\.|นาย|นาง|ดร\.|ผศ\.|รศ\.|ศ\.|Mr\.|Mrs\.|Ms\.)\s*/i, '').trim();
+  const parts = body.split(' ').filter(Boolean);
+  return parts.length >= 2 && parts[0].length >= 2 && parts[parts.length - 1].length >= 2;
+}
+
+async function ensureTeacherFullName(user) {
+  if (!user || isValidFullName(user.displayName)) return true;
+  while (true) {
+    const r = await dialog({
+      title: '📝 กรุณากรอกชื่อ-นามสกุลครู',
+      text: 'กรุณาระบุทั้งชื่อและนามสกุลจริง (เว้นวรรคระหว่างชื่อกับนามสกุล) เพื่อใช้งานระบบครู',
+      okText: 'บันทึกชื่อ-นามสกุล',
+      cancel: false,
+      fields: [{
+        key: 'name',
+        label: 'ชื่อ-นามสกุลครู *',
+        value: (user.displayName && !user.displayName.includes('@')) ? user.displayName : ''
+      }]
+    });
+    const fullName = String(r?.name || '').trim().replace(/\s+/g, ' ');
+    if (isValidFullName(fullName)) {
+      await updateProfile(user, { displayName: fullName });
+      refreshTeacher(user);
+      return true;
+    }
+    await notice('กรุณากรอกทั้งชื่อและนามสกุล', 'ตัวอย่าง: นายสมชาย ใจดี หรือ สมหญิง รักเรียน');
+  }
+}
+
 $('#btn-auth-submit').addEventListener('click', async () => {
   if (authBusy) return;
   if (!auth) return setAuthMsg('โหมดทดสอบ ไม่ต้องสมัคร');
@@ -3194,14 +3226,18 @@ $('#btn-auth-submit').addEventListener('click', async () => {
   if (!email) return setAuthMsg('⚠️ กรุณากรอกอีเมลก่อนนะ', 'err');
   if (pass.length < 6) return setAuthMsg('⚠️ รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร', 'err');
 
+  const fullName = $('#t-name').value.trim().replace(/\s+/g, ' ');
+  if (authMode === 'signup' && !isValidFullName(fullName)) {
+    $('#t-name').focus();
+    return setAuthMsg('⚠️ กรุณากรอกทั้งชื่อและนามสกุล (เช่น นายสมชาย ใจดี)', 'err');
+  }
+
   setAuthBusy(true, authMode === 'signup' ? '⏳ กำลังสมัครสมาชิก...' : '⏳ กำลังเข้าสู่ระบบ...');
   setAuthMsg(authMode === 'signup' ? '⏳ กำลังสร้างบัญชีครู...' : '⏳ กำลังตรวจสอบอีเมลและรหัสผ่าน...');
   try {
     if (authMode === 'signup') {
-      const name = $('#t-name').value.trim();
-      if (!name) return setAuthMsg('⚠️ กรุณากรอกชื่อ-นามสกุลครู', 'err');
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
-      await updateProfile(cred.user, { displayName: name });
+      await updateProfile(cred.user, { displayName: fullName });
       await sendEmailVerification(cred.user);
       await signOut(auth);
       setAuthMode('login');
@@ -3215,6 +3251,7 @@ $('#btn-auth-submit').addEventListener('click', async () => {
         await signOut(auth);
         return setAuthMsg('⚠️ ยังไม่ได้ยืนยันอีเมล ระบบส่งลิงก์ยืนยันใหม่ให้แล้ว', 'err');
       }
+      await ensureTeacherFullName(cred.user);
       refreshTeacher(cred.user);
       setAuthBusy(true, '✅ กำลังโหลดแดชบอร์ด...');
       setAuthMsg('✅ เข้าสู่ระบบสำเร็จ! กำลังโหลดข้อมูลห้องเรียน...', 'ok');
@@ -3227,6 +3264,49 @@ $('#btn-auth-submit').addEventListener('click', async () => {
     setAuthBusy(false);
   }
 });
+
+$('#btn-auth-reset').addEventListener('click', async () => {
+  if (authBusy || !auth) return;
+  const email = $('#t-email').value.trim();
+  if (!email) return setAuthMsg('⚠️ กรอกอีเมลก่อนนะ', 'err');
+  setAuthBusy(true, '⏳ กำลังส่งลิงก์...');
+  setAuthMsg('⏳ กำลังส่งลิงก์ตั้งรหัสผ่านใหม่...');
+  try {
+    await sendPasswordResetEmail(auth, email);
+    setAuthMsg('✅ ส่งลิงก์ตั้งรหัสใหม่ไปที่อีเมลแล้ว (เช็กใน Junk/Spam ด้วยนะ)', 'ok');
+  } catch (e) {
+    setAuthMsg('❌ ' + errText(e.code), 'err');
+  } finally {
+    setAuthBusy(false);
+  }
+});
+
+$('#btn-eye').addEventListener('click', () => { const p = $('#t-pass'); p.type = p.type === 'password' ? 'text' : 'password'; });
+
+async function loginWithProvider(provider) {
+  if (authBusy) return;
+  if (!auth) return setAuthMsg('โหมดทดสอบ ไม่ต้องเข้าสู่ระบบ');
+  setAuthBusy(true, '⏳ กำลังเชื่อมต่อบัญชี...');
+  setAuthMsg('⏳ กำลังเปิดหน้าต่างเข้าสู่ระบบ...');
+  try {
+    const cred = await signInWithPopup(auth, provider);
+    await ensureTeacherFullName(cred.user);
+    refreshTeacher(cred.user);
+    setAuthBusy(true, '✅ กำลังโหลดแดชบอร์ด...');
+    setAuthMsg('✅ เข้าสู่ระบบสำเร็จ! กำลังโหลดข้อมูลห้องเรียน...', 'ok');
+    await openAdmin();
+    setAuthMsg('');
+  } catch (e) {
+    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') {
+      setAuthMsg('');
+      return;
+    }
+    setAuthMsg('❌ ' + errText(e.code), 'err');
+  } finally {
+    setAuthBusy(false);
+  }
+}
+
 
 $('#btn-auth-reset').addEventListener('click', async () => {
   if (authBusy || !auth) return;
@@ -6042,13 +6122,27 @@ async function loadSuperAdmin() {
       kpi('🎮 รอบที่เล่นแล้ว', fmt(allScores.length)) +
       kpi('📡 เกมสด (เปิดอยู่)', `${activeLive}/${liveGames.length}`);
 
-    $('#sa-teachers').innerHTML = teachers.map(t => `<tr>
-      <td class="font-bold">${esc(t.name)}</td>
-      <td>${esc(t.email)}</td>
-      <td>${t.classes}</td>
-      <td>${t.students}</td>
-      <td>${t.lastLogin ? new Date(t.lastLogin).toLocaleString('th-TH') : '—'}</td>
-    </tr>`).join('') || '<tr><td colspan="5" class="opacity-70 text-center py-4">ยังไม่มีข้อมูลครู</td></tr>';
+        const maskEmail = em => {
+      const raw = String(em || '').trim();
+      if (!raw || !raw.includes('@')) return '—';
+      const [u, d] = raw.split('@');
+      const uMask = u.length <= 2 ? (u[0] || '*') + '***' : u.slice(0, 2) + '***';
+      const dp = d.split('.');
+      const dTail = dp.length > 1 ? '.' + dp[dp.length - 1] : '';
+      const dMask = dp[0] ? dp[0][0] + '***' + dTail : '***';
+      return `${uMask}@${dMask}`;
+    };
+
+    $('#sa-teachers').innerHTML = teachers.map(t => {
+      const cleanName = (!t.name || String(t.name).includes('@')) ? 'ครูผู้สอน (ยังไม่ระบุชื่อ)' : t.name;
+      return `<tr>
+        <td class="font-bold">${esc(cleanName)}</td>
+        <td class="opacity-80">${esc(maskEmail(t.email))}</td>
+        <td>${t.classes}</td>
+        <td>${t.students}</td>
+        <td>${t.lastLogin ? new Date(t.lastLogin).toLocaleString('th-TH') : '—'}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="5" class="opacity-70 text-center py-4">ยังไม่มีข้อมูลครู</td></tr>';
 
     const openRep = reports.filter(r => r.status !== 'done').length;
     if ($('#sa-rep-count')) $('#sa-rep-count').textContent = openRep ? `รอแก้ไข ${openRep}` : `ทั้งหมด ${reports.length}`;
@@ -6056,7 +6150,7 @@ async function loadSuperAdmin() {
       const done = r.status === 'done';
       return `<div class="sa-box space-y-1.5 text-sm" style="${done ? 'opacity:.65;background:#f3f4f6' : ''}">
         <div class="flex items-center justify-between gap-2">
-          <div class="font-bold">${esc(r.name || 'ผู้ใช้')} ${r.email ? `<span class="text-xs opacity-70">(${esc(r.email)})</span>` : ''}</div>
+          <div class="font-bold">${esc(r.name || 'ผู้ใช้')} ${r.email ? `<span class="text-xs opacity-70">(${esc(maskEmail(r.email))})</span>` : ''}</div>
           <span class="text-[11px] opacity-65">${r.ts ? new Date(r.ts).toLocaleString('th-TH') : ''}</span>
         </div>
         <p class="whitespace-pre-line text-xs sm:text-sm">${esc(r.message)}</p>
