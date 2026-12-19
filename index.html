@@ -4568,23 +4568,6 @@ function getGlobalChatUser() {
   return { sid, name: S.stu?.name || nick || '', isHost: false };
 }
 
-function getGlobalChatUser() {
-  if (S.isAdmin && S.me) {
-    return { sid: S.me.uid || 'HOST', name: S.me.displayName || 'คุณครู', isHost: true };
-  }
-  let sid = '';
-  try {
-    sid = localStorage.getItem('tc_chat_uid') || '';
-    if (!sid) {
-      sid = 'g_' + Date.now() + '_' + rand(100, 999);
-      localStorage.setItem('tc_chat_uid', sid);
-    }
-  } catch { sid = 'g_' + Date.now(); }
-  let nick = '';
-  try { nick = localStorage.getItem('tc_chat_nick') || ''; } catch {}
-  return { sid, name: S.stu?.name || nick || '', isHost: false };
-}
-
 function syncChatScreen(id) {
   CURRENT_SCREEN = id;
 
