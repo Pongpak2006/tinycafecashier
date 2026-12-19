@@ -694,6 +694,43 @@ body.xmas-admin {
 #net-pill.offline { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
 #net-pill.synced { background: #dcfce7; color: #166534; border-color: #86efac; }
 #net-pill.hidden { display: none !important; }
+
+/* ========== แถบแจ้งความปลอดภัย & PDPA (ฟีลคุกกี้) ========== */
+#privacy-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 98;
+  max-width: 780px;
+  margin: 0 auto;
+  background: #fffdf7;
+  border: 2.5px solid #e0b98a;
+  border-left: 8px solid var(--accent);
+  border-radius: 22px;
+  box-shadow: 0 12px 30px rgba(74, 42, 24, .28);
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  animation: cookieUp .35s ease-out;
+}
+#privacy-banner.hidden { display: none !important; }
+.privacy-tip {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 9px;
+  border-radius: 10px;
+  background: #eaf5e6;
+  color: #1b5e20;
+  font-weight: 700;
+}
+@keyframes cookieUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 </style>
 </head>
 <body>
@@ -720,6 +757,8 @@ body.xmas-admin {
     <button id="btn-credit" class="credit-link">👥 ผู้จัดทำ</button>
     <span style="opacity:.35;font-size:12px">|</span>
     <button id="btn-contact" class="credit-link">✉️ แจ้งปัญหา / ติดต่อ</button>
+    <span style="opacity:.35;font-size:12px">|</span>
+    <button id="btn-privacy" class="credit-link">🛡️ ความเป็นส่วนตัว</button>
   </div>
 </section>
 
@@ -1398,6 +1437,21 @@ body.xmas-admin {
   </div>
 </div>
   <button type="button" id="net-pill" class="hidden" title="แตะเพื่อลองส่งคะแนนที่ค้างอยู่"></button>
+  <!-- แถบแจ้งความปลอดภัย & PDPA (ฟีลคุกกี้) -->
+<aside id="privacy-banner" class="hidden" role="dialog" aria-label="ความปลอดภัยและความเป็นส่วนตัว">
+  <div class="flex-1 min-w-[230px] text-left space-y-1">
+    <div id="priv-title" class="font-extrabold text-sm md:text-base flex items-center gap-1.5">
+      🛡️ ปลอดภัยสำหรับเด็ก · นโยบายความเป็นส่วนตัว (PDPA)
+    </div>
+    <p id="priv-desc" class="text-xs md:text-sm leading-relaxed opacity-90">
+      เว็บไซต์นี้ไม่มีโฆษณา ใช้พื้นที่เก็บข้อมูลในเครื่อง (Cookie / Cache) เพื่อช่วยให้เล่นได้แม้เน็ตช้า และบันทึกเฉพาะคะแนนการเรียนรู้
+      <br><span class="privacy-tip">💡 แนะนำเพื่อความปลอดภัย: ใส่เพียง "เลขที่", "ชื่อสมมติ" หรือ "ชื่อจริง (ไม่ใส่นามสกุล)"</span>
+    </p>
+  </div>
+  <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
+    <button type="button" id="btn-privacy-ok" class="btn text-sm py-2.5 px-5 w-full sm:w-auto">✅ รับทราบและใช้งานต่อ</button>
+  </div>
+</aside>
   <!-- เลเยอร์สติกเกอร์ลอยขึ้นหน้าจอ (ไม่บังการกด) -->
 <div id="react-layer"></div>
 
@@ -5032,6 +5086,19 @@ function applyLang() {
   if (helpTitle) helpTitle.textContent = en ? '📖 User Guide' : '📖 คู่มือการใช้งาน';
   $('#help-login-th')?.classList.toggle('hidden', en);
   $('#help-login-en')?.classList.toggle('hidden', !en);
+    // แถบความปลอดภัย / PDPA (#privacy-banner)
+  if ($('#btn-privacy')) $('#btn-privacy').textContent = en ? '🛡️ Privacy' : '🛡️ ความเป็นส่วนตัว';
+  if ($('#priv-title')) {
+    $('#priv-title').textContent = en
+      ? '🛡️ Kid-Safe · Privacy & Cookie Notice (PDPA)'
+      : '🛡️ ปลอดภัยสำหรับเด็ก · นโยบายความเป็นส่วนตัว (PDPA)';
+  }
+  if ($('#priv-desc')) {
+    $('#priv-desc').innerHTML = en
+      ? 'This site is ad-free, uses local storage (Cache) for offline play, and saves only learning scores.<br><span class="privacy-tip">💡 Privacy Tip: Use only a student number, nickname, or first name (no surname).</span>'
+      : 'เว็บไซต์นี้ไม่มีโฆษณา ใช้พื้นที่เก็บข้อมูลในเครื่อง (Cookie / Cache) เพื่อช่วยให้เล่นได้แม้เน็ตช้า และบันทึกเฉพาะคะแนนการเรียนรู้<br><span class="privacy-tip">💡 แนะนำเพื่อความปลอดภัย: ใส่เพียง "เลขที่", "ชื่อสมมติ" หรือ "ชื่อจริง (ไม่ใส่นามสกุล)"</span>';
+  }
+  if ($('#btn-privacy-ok')) $('#btn-privacy-ok').textContent = en ? '✅ Got it, Continue' : '✅ รับทราบและใช้งานต่อ';
 }
 
 $('#btn-lang')?.addEventListener('click', () => {
@@ -5222,6 +5289,25 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW err:', e));
   });
+}
+
+// ==================================================================
+// 🛡️ แถบแจ้งความปลอดภัย & PDPA (แสดงครั้งแรกที่เปิดเว็บ)
+// ==================================================================
+const PRIVACY_KEY = 'tc_privacy_ok_v1';
+function showPrivacyBanner() {
+  $('#privacy-banner')?.classList.remove('hidden');
+}
+$('#btn-privacy-ok')?.addEventListener('click', () => {
+  try { localStorage.setItem(PRIVACY_KEY, '1'); } catch {}
+  $('#privacy-banner')?.classList.add('hidden');
+  try { audio(); SFX.press(); } catch {}
+});
+$('#btn-privacy')?.addEventListener('click', showPrivacyBanner);
+try {
+  if (!localStorage.getItem(PRIVACY_KEY)) showPrivacyBanner();
+} catch {
+  showPrivacyBanner();
 }
 
 renderRecentClass();
