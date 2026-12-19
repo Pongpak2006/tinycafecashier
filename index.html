@@ -1156,7 +1156,7 @@ body.has-cookie .splash-footer { bottom: 62px; }
 
 <!-- ============ แดชบอร์ดครู ============ -->
 <section id="s-admin" class="screen hidden">
-  <div class="max-w-6xl mx-auto space-y-4">
+  <div class="w-full max-w-[1440px] mx-auto px-1 md:px-4 space-y-4">
         <div class="card p-4 flex flex-wrap gap-3 items-center justify-between">
       <div class="flex flex-wrap items-center gap-2">
         <h1 class="text-xl md:text-2xl font-bold">แดชบอร์ดครู · Tiny Café Cashier</h1>
@@ -3419,7 +3419,7 @@ function renderClassList() {
         </div>
         <div>รหัสห้อง <b class="text-2xl tracking-widest">${c.code || '—'}</b></div>
       </div>
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
         <label class="text-sm">ระดับความยาก
           <select data-set="level" data-id="${c.id}" class="w-full mt-1 rounded-xl p-2 bg-white">
             ${[1,2,3].map(l => `<option value="${l}" ${c.level == l ? 'selected' : ''}>ระดับ ${l}</option>`).join('')}
