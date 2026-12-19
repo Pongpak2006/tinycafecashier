@@ -671,6 +671,29 @@ body.xmas-admin {
   padding: 6px 12px;
   border-radius: 999px;
 }
+/* ========== ป้ายสถานะออฟไลน์ / รอส่งคะแนน (มุมซ้ายล่าง) ========== */
+#net-pill {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 62;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: 'Prompt', 'Noto Sans Thai', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  background: #fff3cd;
+  color: #7c4a03;
+  border: 1.5px solid #f0c98f;
+  box-shadow: 0 4px 12px rgba(0,0,0,.18);
+  cursor: pointer;
+}
+#net-pill.offline { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+#net-pill.synced { background: #dcfce7; color: #166534; border-color: #86efac; }
+#net-pill.hidden { display: none !important; }
 </style>
 </head>
 <body>
@@ -1020,6 +1043,12 @@ body.xmas-admin {
     <div class="card p-4 flex flex-wrap gap-3 items-center justify-between">
       <h1 class="text-xl md:text-2xl font-bold">แดชบอร์ดครู · Tiny Café Cashier</h1>
       <div class="flex flex-wrap gap-2">
+      <select id="adm-theme" class="rounded-2xl px-3 py-2 bg-white shadow-inner text-sm font-bold" title="เปลี่ยนธีมเว็บไซต์">
+          <option value="christmas">🎄 คริสต์มาส</option>
+          <option value="default">☕ คาเฟ่ปกติ</option>
+          <option value="newyear">🎉 ปีใหม่ / วันเด็ก</option>
+          <option value="songkran">💦 สงกรานต์</option>
+        </select>
         <button id="btn-admin-back" class="btn btn-sec">⬅ หน้าเกม</button>
         <button id="btn-signout" class="btn btn-sec">ออกจากระบบ</button>
       </div>
@@ -1354,6 +1383,7 @@ body.xmas-admin {
     </div>
   </div>
 </div>
+  <button type="button" id="net-pill" class="hidden" title="แตะเพื่อลองส่งคะแนนที่ค้างอยู่"></button>
   <!-- เลเยอร์สติกเกอร์ลอยขึ้นหน้าจอ (ไม่บังการกด) -->
 <div id="react-layer"></div>
 
@@ -1400,7 +1430,7 @@ const AGORA_APP_ID = "b1916905e9384015add9e062517acb45";
 const AGORA_TOKEN_API = "https://tinycafe-voice.netlify.app/.netlify/functions/agora-token";
 
 // 🎨 เลือกธีมตรงนี้ได้เลยในอนาคต: 'christmas' | 'default' | 'newyear' | 'songkran'
-const ACTIVE_THEME = 'christmas';
+let ACTIVE_THEME = 'christmas';
 
 const THEMES = {
   christmas: {
@@ -1461,11 +1491,11 @@ const THEMES = {
     ]
   }
 };
-const THEME = THEMES[ACTIVE_THEME] || THEMES.default;
+let THEME = THEMES[ACTIVE_THEME] || THEMES.default;
 // ==================================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, getDocs, getDoc, doc, setDoc, deleteDoc, query, where, limit, onSnapshot, serverTimestamp, runTransaction, orderBy }
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, getDoc, doc, setDoc, deleteDoc, query, where, limit, onSnapshot, serverTimestamp, runTransaction, orderBy }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
          sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged, updateProfile,
@@ -1557,7 +1587,13 @@ const isDemo = firebaseConfig.apiKey === "YOUR_API_KEY";
 let db = null, auth = null;
 if (!isDemo) {
   const app = initializeApp(firebaseConfig);
-  db = getFirestore(app);
+    try {
+    db = initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    });
+  } catch {
+    db = getFirestore(app);
+  }
   auth = getAuth(app);
   auth.languageCode = 'th';
 }
@@ -1596,7 +1632,7 @@ const LEVELS = {
   2: { n:[2,3], min:50,  max:500,  bills:[100,500,1000], patience:0, label:'ระดับ 2 (ปานกลาง)' },
   3: { n:[3,4], min:100, max:1000, bills:[500,1000],     patience:0, label:'ระดับ 3 (ยาก)' }
 };
-const CUSTOMERS = THEME.customers;
+let CUSTOMERS = THEME.customers;
 if (S.reduce) document.body.classList.add('reduce-motion');
 
 // ---------- เสียง ----------
@@ -1648,7 +1684,7 @@ const MELODIES = {
            698,698,698,698, 698,659,659,659, 659,587,587,659, 587,784,0,0],
   cafe:   [523,659,784,659, 587,698,880,698, 659,784,1047,784, 587,659,523,0]
 };
-const MELODY = MELODIES[THEME.music] || MELODIES.cafe;
+let MELODY = MELODIES[THEME.music] || MELODIES.cafe;
 const BASS = [131,131,165,165,147,147,196,196];
 let musicTimer = null, musicNext = 0, musicStep = 0;
 function playNote(f, t, type, vol, dur) {
@@ -1807,44 +1843,36 @@ function applyTheme() {
 const LIVE_CODE = new URLSearchParams(location.search).get('game');
 if (LIVE_CODE && db) LIVE_PENDING = LIVE_CODE;
 let CLASS_CODE_URL = new URLSearchParams(location.search).get('code');
-const dataReady = LIVE_PENDING
-  ? Promise.resolve()
-  : loadAll().catch(e => { console.error(e); return msgLogin('โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'); });
+const dataReady = (!db && !LIVE_PENDING) ? loadAll() : Promise.resolve();
 
 $('#btn-splash').addEventListener('click', async () => {
   audio(); startMusic();
   $('#splash-start').classList.add('hidden');
   $('#splash-load').classList.remove('hidden');
+  $('#splash-bar').style.transition = 'width .9s linear';
   $('#splash-bar').style.width = '0%';
-  void $('#splash-bar').offsetWidth; // บังคับให้แถบเริ่มวิ่งจาก 0% บน iOS/Safari
+  void $('#splash-bar').offsetWidth;
   $('#splash-bar').style.width = '100%';
 
   if (LIVE_PENDING) {
     const c = LIVE_PENDING; LIVE_PENDING = null;
-    $('#splash-load p').textContent = 'กำลังเข้าห้องเกมสด...';
+    $('#splash-load p').textContent = isEN() ? 'Joining live game...' : 'กำลังเข้าห้องเกมสด...';
     try {
-      await startLiveJoin(c);
+      await withTimeout(startLiveJoin(c), 9000);
     } catch (e) {
       console.error(e);
       LIVE_PENDING = c;
       $('#splash-start').classList.remove('hidden');
       $('#splash-load').classList.add('hidden');
-      await notice('เชื่อมต่อไม่สำเร็จ', 'ลองกดเข้าเกมอีกครั้งนะ');
+      await notice('เชื่อมต่อไม่สำเร็จ', 'เน็ตอาจช้าหรือหลุด ลองกดเข้าเกมอีกครั้งนะ');
     }
     return;
   }
 
-  const splashTimeout = sleep(8000).then(() => 'timeout');
-  const splashResult = await Promise.race([
-    Promise.all([dataReady, sleep(2200)]).then(() => 'ok'),
-    splashTimeout
-  ]);
-  if (splashResult === 'timeout') {
-    $('#splash-load p').textContent = 'สัญญาณช้า กำลังลองใหม่...';
-    await dataReady;
-  }
+  await Promise.all([dataReady, sleep(950)]);
   if (isDemo) msgLogin('🧪 โหมดทดสอบ: ยังไม่ได้ตั้งค่า Firebase ข้อมูลจำลองใช้งานได้');
   show('s-login');
+  flushPendingScores();
     if (CLASS_CODE_URL && /^\d{4}$/.test(CLASS_CODE_URL)) {
     const autoCode = CLASS_CODE_URL;
     CLASS_CODE_URL = null;
@@ -1909,7 +1937,47 @@ $('#btn-code').addEventListener('click', async () => {
     }
 
     // กรณีกรอกรหัสห้องเรียน 4 หลัก (โหมดปกติ)
-    const cls = await findClassByCode(code);
+        let cls = null, fromCache = false;
+    const cached = loadClassCache(code);
+
+    if (db && navigator.onLine) {
+      try {
+        cls = await withTimeout(findClassByCode(code), 6000);
+        if (cls) {
+          const [sSnap, mSnap] = await withTimeout(Promise.all([
+            getDocs(query(collection(db, 'Students'), where('classroom', '==', cls.id))),
+            getDocs(query(collection(db, 'Menus'), where('classroom', '==', cls.id)))
+          ]), 6000);
+          S.students = sSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+          S.menus = mSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+          saveClassCache(code, cls, S.students, S.menus);
+        }
+      } catch (netErr) {
+        console.warn('online check slow/failed, using cache:', netErr);
+        if (cached?.cls) {
+          cls = cached.cls;
+          S.students = cached.students || [];
+          S.menus = cached.menus || [];
+          fromCache = true;
+        } else {
+          throw netErr;
+        }
+      }
+    } else if (!db) {
+      cls = await findClassByCode(code);
+      if (cls) await loadAll();
+    } else if (cached?.cls) {
+      cls = cached.cls;
+      S.students = cached.students || [];
+      S.menus = cached.menus || [];
+      fromCache = true;
+    } else {
+      resetCodeStatus();
+      st.style.color = '#c9302c';
+      st.textContent = '📡 ตอนนี้ออฟไลน์ และเครื่องนี้ยังไม่เคยจำห้องรหัสนี้ไว้';
+      return;
+    }
+
     if (!cls) {
       S.cls = null; S.stu = null;
       resetCodeStatus();
@@ -1918,16 +1986,7 @@ $('#btn-code').addEventListener('click', async () => {
       renderStudentPick();
       return;
     }
-    if (db) {
-      const [sSnap, mSnap] = await Promise.all([
-        getDocs(query(collection(db, 'Students'), where('classroom', '==', cls.id))),
-        getDocs(query(collection(db, 'Menus'), where('classroom', '==', cls.id)))
-      ]);
-      S.students = sSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      S.menus = mSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-    } else {
-      await loadAll();
-    }
+
     S.cls = cls; S.stu = null;
     msgLogin('');
     $('#stu-selected').textContent = '';
@@ -1936,18 +1995,20 @@ $('#btn-code').addEventListener('click', async () => {
     saveRecentClass(cls.code, cls.classroom_name);
 
     const count = S.students.filter(s => s.classroom === cls.id).length;
-    btn.textContent = '✅ ตรวจแล้ว';
-    btn.style.background = '#2e7d32';
+    btn.textContent = fromCache ? '📦 แคชเครื่อง' : '✅ ตรวจแล้ว';
+    btn.style.background = fromCache ? '#b45309' : '#2e7d32';
     btn.style.color = '#fff';
-    btn.style.boxShadow = '0 5px 0 #1b5e20';
-    st.style.color = '#2e7d32';
-    st.textContent = `✅ พบห้องเรียน: ${cls.classroom_name} (${count} คน)`;
+    btn.style.boxShadow = fromCache ? '0 5px 0 #78350f' : '0 5px 0 #1b5e20';
+    st.style.color = fromCache ? '#b45309' : '#2e7d32';
+    st.textContent = fromCache
+      ? `📦 โหมดออฟไลน์: พบห้อง ${cls.classroom_name} (${count} คน) จากข้อมูลในเครื่อง`
+      : `✅ พบห้องเรียน: ${cls.classroom_name} (${count} คน)`;
     $('#inp-stu-search').focus();
   } catch (e) {
     console.error(e);
     resetCodeStatus();
     st.style.color = '#c9302c';
-    st.textContent = '⚠️ ตรวจสอบไม่สำเร็จ ลองเช็กอินเทอร์เน็ตอีกครั้ง';
+    st.textContent = '⚠️ เน็ตช้าหรือเชื่อมต่อไม่ได้ ลองกดอีกครั้งหรือใช้โหมดทดลองเล่น';
   } finally {
     btn.disabled = false;
   }
@@ -2291,22 +2352,37 @@ async function endGame() {
     duration, timeup: S.timeUp, time_limit: S.limitSec,
     timestamp: new Date().toISOString()
   };
-    $('#res-save').textContent = 'กำลังบันทึกคะแนน...';
-  try {
-    if (S.trial) { $('#res-save').textContent = '🧪 โหมดทดลองเล่น ไม่บันทึกคะแนน'; throw 'trial'; }
-    await putDoc('Scores', 'r' + Date.now() + rand(100, 999), rec, false);
-    $('#res-save').textContent = '✅ บันทึกคะแนนแล้ว';
+      $('#res-save').textContent = isEN() ? 'Saving score...' : 'กำลังบันทึกคะแนน...';
+  const scoreId = 'r' + Date.now() + rand(100, 999);
+  if (S.trial) {
+    $('#res-save').textContent = isEN() ? '🧪 Free trial — score not saved' : '🧪 โหมดทดลองเล่น ไม่บันทึกคะแนน';
+  } else if (db && !navigator.onLine) {
+    queuePendingScore(scoreId, rec);
+    $('#res-save').textContent = isEN()
+      ? '💾 Offline: Score saved on device and will sync automatically'
+      : '💾 โหมดออฟไลน์: เก็บคะแนนไว้ในเครื่องแล้ว จะส่งอัตโนมัติเมื่อเน็ตกลับมา';
+  } else {
+    try {
+      await withTimeout(putDoc('Scores', scoreId, rec, false), 6000);
+      $('#res-save').textContent = isEN() ? '✅ Score saved!' : '✅ บันทึกคะแนนแล้ว';
     } catch (err) {
-    if (err !== 'trial') {
-      console.error(err);
-      $('#res-save').textContent = '⚠️ บันทึกไม่สำเร็จ ลองเชื่อมต่ออินเทอร์เน็ตแล้วเล่นใหม่';
+      console.warn('save score queued offline:', err);
+      queuePendingScore(scoreId, rec);
+      $('#res-save').textContent = isEN()
+        ? '💾 Slow internet: Score saved on device and will auto-sync'
+        : '💾 เน็ตช้า/หลุด: เก็บคะแนนไว้ในเครื่องแล้ว จะส่งอัตโนมัติเมื่อเน็ตพร้อม';
     }
   }
-  const all = await fetchScores(S.cls.id).catch(() => []);
+
+  let all = [];
+  if (!db || navigator.onLine) {
+    all = await withTimeout(fetchScores(S.cls.id), 4000).catch(() => []);
+  }
+  if (!S.trial && !all.some(t => t.timestamp === rec.timestamp)) all.push(rec);
   const top = [...all].sort((a, b) => b.total_sales - a.total_sales).slice(0, 5);
   $('#res-top').innerHTML = top.length ? top.map(t =>
     `<li class="${t.timestamp === rec.timestamp ? 'font-extrabold text-[var(--coral)]' : ''}">${esc(t.name)} — ${fmt(t.total_sales)} ฿</li>`
-  ).join('') : '<li class="list-none opacity-70">ยังไม่มีข้อมูล</li>';
+  ).join('') : `<li class="list-none opacity-70">${isEN() ? 'No data yet' : 'ยังไม่มีข้อมูล'}</li>`;
 }
 const stat = (k, v) => `<div class="card p-2" style="box-shadow:none;background:#fff8ea"><div class="text-xs opacity-70">${k}</div><div class="text-lg font-bold">${v}</div></div>`;
 
@@ -2416,8 +2492,16 @@ $('#btn-start').addEventListener('click', async () => {
   try {
     const max = S.cls.maxPlays ?? 1;
     if (max > 0) {
-      const used = (await fetchScores(S.cls.id)).filter(x => x.student_id === S.stu.id).length;
-      if (used >= max) return msgLogin(`คุณเล่นครบ ${max} ครั้งแล้วค่ะ`);
+            let remoteUsed = 0;
+      if (!db || navigator.onLine) {
+        try {
+          remoteUsed = (await withTimeout(fetchScores(S.cls.id), 4500)).filter(x => x.student_id === S.stu.id).length;
+        } catch (err) {
+          console.warn('skip remote maxPlays check (offline/slow):', err);
+        }
+      }
+      const localUsed = getPendingScores().filter(x => x.rec?.classroom === S.cls.id && x.rec?.student_id === S.stu.id).length;
+      if (remoteUsed + localUsed >= max) return msgLogin(`คุณเล่นครบ ${max} ครั้งแล้วค่ะ`);
     }
     msgLogin('');
     openHowto();
@@ -3351,6 +3435,12 @@ async function startLiveJoin(code) {
   }
   const g = snap.data();
   // ใช้รายชื่อที่ครูแนบมากับห้องเกมสดเลย (ไม่ต้องยิงโหลดซ้ำ 60 เครื่อง)
+
+    // โหลดรูปเมนูเกมสดล่วงหน้า กันภาพดีเลย์ตอนเปลี่ยนข้อ
+  (g.questions || []).forEach(q => (q.items || []).forEach(m => {
+    if (m.img) { const im = new Image(); im.src = m.img; }
+  }));
+
   if (Array.isArray(g.students) && g.students.length) {
     S.students = g.students.map(s => ({ ...s, classroom: g.cid }));
   } else if (!S.students.some(s => s.classroom === g.cid)) {
@@ -3500,6 +3590,7 @@ function startLiveClock(limitSec) {
 function beginQuestion() {
   const L = LIVE, g = L?.game;
   if (!g || L.phase === 'done' || L.phase === 'ranked') return;
+  clearTimeout(L.nextTmr);
   if (L.qi + 1 >= g.questions.length) return finishGame();
   const limitSec = Math.max(5, Number(g.limit) || 20);
   L.qi++;
@@ -3509,17 +3600,19 @@ function beginQuestion() {
   stopSpeak(); clearScratch(); closeScratch();
   const q = g.questions[L.qi];
   stopMusic();
-  show('s-game');
+  if ($('#s-game').classList.contains('hidden')) show('s-game');
   startAmbient();
-    $('#g-level').textContent = '⭐'.repeat(g.level) + ' ' + levelText(g.level);
+  $('#g-level').textContent = '⭐'.repeat(g.level) + ' ' + levelText(g.level);
   $('#g-score').textContent = '🪙 ' + fmt(L.score);
   $('#g-round').textContent = isEN() ? `Q ${L.qi + 1}/${g.questions.length}` : `ข้อ ${L.qi + 1}/${g.questions.length}`;
   $('#g-combo').style.visibility = 'hidden';
   $('#cust-face').textContent = q.cust.face;
   $('#cust-name').textContent = custName(q.cust.name);
+  setMood('wait');
   $('#order').innerHTML = orderHtml(q.items);
   if (q.mode === 'change') showBill(q.bill);
   else $('#bill-area').classList.add('hidden');
+  $('#display').style.color = '';
   $('#display').textContent = '—';
   $('#prompt').textContent = q.mode === 'change'
     ? (isEN() ? 'Find the total, then calculate the change!' : 'คิดยอดรวมแล้ว ทอนจากธนบัตรกี่บาท?')
@@ -3533,32 +3626,40 @@ function endQuestion(correct, val, pts, ms) {
   const L = LIVE, g = L?.game;
   if (!g || L.phase !== 'q') return;
   clearTimeout(L.tmr);
+  clearTimeout(L.nextTmr);
   clearInterval(L.timer);
   L.phase = 'reveal';
   stopSpeak(); closeScratch();
   if (correct) L.correctN++;
   L.score += pts;
   const q = g.questions[L.qi];
-  $('#patience-wrap').classList.add('hidden');
-  $('#g-clock').classList.add('hidden');
   $('#g-clock').style.background = '';
   $('#g-clock').style.color = '';
   $('#g-score').textContent = '🪙 ' + fmt(L.score);
-  $('#display').textContent = q.answer + ' ฿';
+  $('#display').style.color = correct ? '#16a34a' : '#dc2626';
+  $('#display').textContent = fmt(q.answer) + ' ฿';
   $('#prompt').textContent = correct
     ? (isEN() ? `✅ Correct! +${pts} pts` : `✅ ถูก! +${pts} คะแนน`)
-    : (isEN() ? `❌ Answer: ${q.answer} ฿` : `❌ เฉลย ${q.answer} ฿`);
+    : (isEN() ? `❌ Answer: ${fmt(q.answer)} ฿` : `❌ เฉลย ${fmt(q.answer)} ฿`);
+  setMood(correct ? 'happy' : 'confused');
   correct ? SFX.ok() : SFX.bad();
+  if (correct) fxAt($('#g-score'), `+${pts}`);
   setDoc(doc(db, 'LiveGames', L.code, 'answers', `${L.sid}_${L.qi}`),
     { sid: L.sid, qi: L.qi, value: val, correct, ms, pts }).catch(console.error);
   setDoc(doc(db, 'LiveGames', L.code, 'players', L.sid),
     { score: L.score, correct: L.correctN, qi: L.qi + 1 }, { merge: true }).catch(console.error);
-  setTimeout(beginQuestion, 2000);
+  // ตอบถูกไปต่อไว 0.65 วิ / ตอบผิดโชว์เฉลย 1.1 วิ (กด ✔ ข้ามได้ทันที)
+  L.nextTmr = setTimeout(beginQuestion, correct ? 650 : 1100);
 }
 
 function liveKey(k) {
   const L = LIVE;
-  if (!L?.game || L.phase !== 'q') return;
+  if (!L?.game) return;
+  if (L.phase === 'reveal' && k === 'ok') {
+    clearTimeout(L.nextTmr);
+    return beginQuestion();
+  }
+  if (L.phase !== 'q') return;
   SFX.press();
   if (/^\d$/.test(k)) { if (L.input.length < 6) L.input += k; }
   else if (k === 'back') L.input = L.input.slice(0, -1);
@@ -3583,22 +3684,24 @@ async function finishGame() {
   L.phase = 'done';
   clearInterval(L.timer);
   clearTimeout(L.tmr);
+  clearTimeout(L.nextTmr);
   stopAmbient();
   $('#patience-wrap').classList.add('hidden');
   $('#g-clock').classList.add('hidden');
   $('#g-clock').style.background = '';
   $('#g-clock').style.color = '';
+  $('#display').style.color = '';
   setDoc(doc(db, 'LiveGames', L.code, 'players', L.sid),
     { done: true, score: L.score, correct: L.correctN }, { merge: true }).catch(console.error);
   const acc = L.correctN / g.questions.length;
   const stars = acc >= 0.9 ? 3 : acc >= 0.7 ? 2 : 1;
-  show('s-game');
+  if ($('#s-game').classList.contains('hidden')) show('s-game');
   $('#cust-face').textContent = '🏁';
   $('#cust-name').textContent = L.name;
   $('#order').innerHTML = '';
   $('#bill-area').classList.add('hidden');
   $('#display').textContent = '—';
-    $('#prompt').textContent = isEN() ? 'Game Over!' : 'จบเกมแล้ว!';
+  $('#prompt').textContent = isEN() ? 'Game Over!' : 'จบเกมแล้ว!';
   confetti();
   SFX.win();
   showFeedback(true, '⭐'.repeat(stars) + '☆'.repeat(3 - stars),
@@ -4825,9 +4928,153 @@ $('#btn-lang')?.addEventListener('click', () => {
   applyLang();
 });
 
+// ==================================================================
+// 🎨 สลับธีมจากแดชบอร์ดครู (ซิงก์ไปทุกเครื่องอัตโนมัติ ไม่ต้องแก้โค้ด)
+// ==================================================================
+function setActiveTheme(name, save = false) {
+  if (!THEMES[name]) name = 'christmas';
+  ACTIVE_THEME = name;
+  THEME = THEMES[ACTIVE_THEME];
+  CUSTOMERS = THEME.customers;
+  MELODY = MELODIES[THEME.music] || MELODIES.cafe;
+  try { localStorage.setItem('tc_theme', ACTIVE_THEME); } catch {}
+  if ($('#adm-theme')) $('#adm-theme').value = ACTIVE_THEME;
+  applyTheme();
+  if (typeof applyLang === 'function') applyLang();
+  if (musicTimer) { stopMusic(); startMusic(); }
+  if (save && db) {
+    setDoc(doc(db, 'LiveGames', '_site_theme'), { theme: ACTIVE_THEME, updatedAt: Date.now() }, { merge: true }).catch(console.error);
+  }
+}
+
+$('#adm-theme')?.addEventListener('change', e => {
+  SFX.press();
+  setActiveTheme(e.target.value, true);
+});
+
+try {
+  const savedTheme = localStorage.getItem('tc_theme');
+  if (savedTheme && THEMES[savedTheme]) ACTIVE_THEME = savedTheme;
+} catch {}
+setActiveTheme(ACTIVE_THEME, false);
+
+if (db) {
+  onSnapshot(doc(db, 'LiveGames', '_site_theme'), snap => {
+    const t = snap.data()?.theme;
+    if (t && THEMES[t] && t !== ACTIVE_THEME) setActiveTheme(t, false);
+  }, () => {});
+}
+
+// ==================================================================
+// 📡 ระบบกึ่งออนไลน์: แคชห้องเรียนในเครื่อง + คิวซิงก์คะแนนอัตโนมัติ
+// ==================================================================
+const PENDING_SCORES_KEY = 'tc_pending_scores';
+let syncingScores = false;
+
+function withTimeout(promise, ms = 6000) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+  ]);
+}
+
+function saveClassCache(code, cls, students, menus) {
+  if (!code || !cls) return;
+  try {
+    localStorage.setItem('tc_cls_cache_' + code, JSON.stringify({
+      cls, students: students || [], menus: menus || [], savedAt: Date.now()
+    }));
+  } catch {}
+}
+
+function loadClassCache(code) {
+  if (!code) return null;
+  try {
+    return JSON.parse(localStorage.getItem('tc_cls_cache_' + code) || 'null');
+  } catch { return null; }
+}
+
+function getPendingScores() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(PENDING_SCORES_KEY) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+
+function setPendingScores(arr) {
+  try { localStorage.setItem(PENDING_SCORES_KEY, JSON.stringify(arr)); } catch {}
+  updateNetPill();
+}
+
+function queuePendingScore(id, rec) {
+  const list = getPendingScores();
+  if (!list.some(x => x.id === id)) {
+    list.push({ id, rec });
+    setPendingScores(list);
+  }
+}
+
+function updateNetPill(justSynced = 0) {
+  const pill = $('#net-pill');
+  if (!pill) return;
+  const n = getPendingScores().length;
+  pill.classList.remove('offline', 'synced');
+
+  if (justSynced > 0 && n === 0) {
+    pill.textContent = isEN() ? `✅ Synced ${justSynced} score(s)` : `✅ ส่งคะแนนที่ค้าง ${justSynced} รายการแล้ว`;
+    pill.classList.add('synced');
+    pill.classList.remove('hidden');
+    setTimeout(() => updateNetPill(0), 3500);
+    return;
+  }
+  if (!navigator.onLine) {
+    pill.textContent = n > 0
+      ? (isEN() ? `📡 Offline · ${n} score(s) queued` : `📡 ออฟไลน์ · รอส่ง ${n} คะแนน`)
+      : (isEN() ? '📡 Offline Mode' : '📡 ออฟไลน์ (เล่นจากแคชได้)');
+    pill.classList.add('offline');
+    pill.classList.remove('hidden');
+  } else if (n > 0) {
+    pill.textContent = syncingScores
+      ? (isEN() ? `⏳ Syncing ${n} score(s)...` : `⏳ กำลังส่งคะแนน (${n})...`)
+      : (isEN() ? `⏳ ${n} score(s) pending · Tap to sync` : `⏳ รอส่ง ${n} คะแนน · แตะเพื่อส่ง`);
+    pill.classList.remove('hidden');
+  } else {
+    pill.classList.add('hidden');
+  }
+}
+
+async function flushPendingScores() {
+  if (!db || !navigator.onLine || syncingScores) { updateNetPill(); return; }
+  const list = getPendingScores();
+  if (!list.length) { updateNetPill(); return; }
+  syncingScores = true;
+  updateNetPill();
+
+  const remain = [];
+  let sent = 0;
+  for (const item of list) {
+    try {
+      await withTimeout(putDoc('Scores', item.id, item.rec, false), 6000);
+      sent++;
+    } catch (e) {
+      remain.push(item);
+    }
+  }
+  syncingScores = false;
+  setPendingScores(remain);
+  if (sent > 0) updateNetPill(sent);
+}
+
+window.addEventListener('online', () => { updateNetPill(); flushPendingScores(); });
+window.addEventListener('offline', () => updateNetPill());
+$('#net-pill')?.addEventListener('click', () => { if (navigator.onLine) flushPendingScores(); });
+setInterval(() => {
+  if (navigator.onLine && getPendingScores().length) flushPendingScores();
+}, 25000);
+updateNetPill();
+flushPendingScores();
+
 renderRecentClass();
-applyTheme();
-applyLang();
 show('s-splash');
 </script>
 </body>
