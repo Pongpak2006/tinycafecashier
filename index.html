@@ -702,29 +702,37 @@ body.xmas-admin {
   right: 0;
   bottom: 0;
   z-index: 98;
-  background: rgba(255, 253, 247, .97);
+  background: rgba(62, 36, 20, .94);
+  color: #fff8ea;
   backdrop-filter: blur(8px);
-  border-top: 2px solid #e0b98a;
-  box-shadow: 0 -6px 20px rgba(74, 42, 24, .14);
-  padding: 9px 16px calc(9px + env(safe-area-inset-bottom));
+  border-top: 2px solid rgba(255, 226, 122, .45);
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, .18);
+  padding: 10px 18px calc(10px + env(safe-area-inset-bottom));
   animation: cookieUp .3s ease-out;
 }
 #privacy-banner.hidden { display: none !important; }
 .privacy-inner {
-  max-width: 1240px;
+  max-width: 1120px;
   margin: 0 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
+  justify-content: center;
+  gap: 8px 18px;
+}
+.privacy-inner p {
+  flex: 0 1 auto;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 0;
 }
 .priv-more-link {
   background: none;
   border: 0;
   padding: 0 2px;
-  margin-left: 4px;
-  color: var(--coral);
+  margin-left: 5px;
+  color: #ffe27a;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -732,21 +740,33 @@ body.xmas-admin {
   white-space: nowrap;
 }
 .priv-ok-btn {
-  padding: 6px 16px !important;
+  background: #ffe27a !important;
+  color: #4a2a18 !important;
+  padding: 6px 18px !important;
   font-size: 13px !important;
-  border-radius: 12px !important;
-  box-shadow: 0 3px 0 var(--coralDark) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 3px 0 #c99a2e !important;
   white-space: nowrap;
 }
 .priv-ok-btn:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--coralDark) !important;
+  box-shadow: 0 1px 0 #c99a2e !important;
 }
 .priv-sec-box {
   background: #fff8ea;
   border: 1.5px solid #f0c98f;
   border-radius: 16px;
   padding: 12px 14px;
+}
+
+/* ดันปุ่มครูและเมนูล่างขึ้นอัตโนมัติตอนแถบคุกกี้แสดงอยู่ ไม่ให้ซ้อนทับกัน */
+#btn-teacher-splash, .splash-footer { transition: bottom .25s ease; }
+body.has-cookie #btn-teacher-splash { bottom: 96px; }
+body.has-cookie .splash-footer { bottom: 62px; }
+@media (max-width: 640px) {
+  .privacy-inner p { text-align: left; font-size: 12px; }
+  body.has-cookie #btn-teacher-splash { bottom: 138px; }
+  body.has-cookie .splash-footer { bottom: 104px; }
 }
 @keyframes cookieUp {
   from { opacity: 0; transform: translateY(100%); }
@@ -5404,9 +5424,13 @@ if ('serviceWorker' in navigator) {
 // ==================================================================
 const PRIVACY_KEY = 'tc_privacy_ok_v1';
 
+function setCookieBar(showBar) {
+  $('#privacy-banner')?.classList.toggle('hidden', !showBar);
+  document.body.classList.toggle('has-cookie', !!showBar);
+}
 function acceptPrivacy() {
   try { localStorage.setItem(PRIVACY_KEY, '1'); } catch {}
-  $('#privacy-banner')?.classList.add('hidden');
+  setCookieBar(false);
   $('#privacy-modal')?.classList.add('hidden');
   try { audio(); SFX.press(); } catch {}
 }
@@ -5424,9 +5448,9 @@ $('#privacy-modal')?.addEventListener('click', e => {
 });
 
 try {
-  if (!localStorage.getItem(PRIVACY_KEY)) $('#privacy-banner')?.classList.remove('hidden');
+  if (!localStorage.getItem(PRIVACY_KEY)) setCookieBar(true);
 } catch {
-  $('#privacy-banner')?.classList.remove('hidden');
+  setCookieBar(true);
 }
 
 renderRecentClass();
