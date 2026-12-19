@@ -474,6 +474,7 @@ body.xmas-admin {
   top: 56px; bottom: auto; right: 10px;
   flex-direction: column-reverse;
 }
+#chat-wrap.chat-above-help { bottom: 58px; }
 #chat-fab {
   position: relative; width: 52px; height: 52px; border-radius: 50%;
   background: var(--coral); color: #fff; font-size: 24px;
@@ -4550,14 +4551,59 @@ function setChatOpen(open) {
   }
 }
 
+function getGlobalChatUser() {
+  if (S.isAdmin && S.me) {
+    return { sid: S.me.uid || 'HOST', name: S.me.displayName || 'คุณครู', isHost: true };
+  }
+  let sid = '';
+  try {
+    sid = localStorage.getItem('tc_chat_uid') || '';
+    if (!sid) {
+      sid = 'g_' + Date.now() + '_' + rand(100, 999);
+      localStorage.setItem('tc_chat_uid', sid);
+    }
+  } catch { sid = 'g_' + Date.now(); }
+  let nick = '';
+  try { nick = localStorage.getItem('tc_chat_nick') || ''; } catch {}
+  return { sid, name: S.stu?.name || nick || '', isHost: false };
+}
+
+function getGlobalChatUser() {
+  if (S.isAdmin && S.me) {
+    return { sid: S.me.uid || 'HOST', name: S.me.displayName || 'คุณครู', isHost: true };
+  }
+  let sid = '';
+  try {
+    sid = localStorage.getItem('tc_chat_uid') || '';
+    if (!sid) {
+      sid = 'g_' + Date.now() + '_' + rand(100, 999);
+      localStorage.setItem('tc_chat_uid', sid);
+    }
+  } catch { sid = 'g_' + Date.now(); }
+  let nick = '';
+  try { nick = localStorage.getItem('tc_chat_nick') || ''; } catch {}
+  return { sid, name: S.stu?.name || nick || '', isHost: false };
+}
+
 function syncChatScreen(id) {
   CURRENT_SCREEN = id;
+
+  // เปิดแชทส่วนกลางอัตโนมัติบนหน้าเข้าเล่นและแดชบอร์ดครู
+  if (db && (id === 's-admin' || id === 's-login')) {
+    const me = getGlobalChatUser();
+    if (CHAT.room !== '_global_chat' || CHAT.me?.sid !== me.sid || CHAT.me?.isHost !== me.isHost) {
+      openChatRoom('_global_chat', me, false);
+      return;
+    }
+  }
+
   const allow = !!CHAT.room && (
+    (CHAT.room === '_global_chat' && (id === 's-admin' || id === 's-login')) ||
     (id === 's-hostlive' && !!liveHost?.code) ||
     (id === 's-howto' && !!LIVE?.sid) ||
     (['s-howto', 's-result'].includes(id) && !LIVE?.game && !S.trial && !!S.cls?.id)
   );
-  if (!allow && ['s-splash', 's-login', 's-admin', 's-teacher', 's-credit'].includes(id)) {
+  if (!allow && ['s-splash', 's-teacher', 's-credit'].includes(id)) {
     closeChatRoom();
     return;
   }
@@ -4566,6 +4612,7 @@ function syncChatScreen(id) {
   if (!allow && CHAT.open) setChatOpen(false);
   wrap.classList.toggle('hidden', !allow);
   wrap.classList.remove('chat-in-game');
+  wrap.classList.toggle('chat-above-help', id === 's-login' || id === 's-admin');
 }
 
 function openChatRoom(roomKey, me, withReactions = false) {
@@ -4577,8 +4624,10 @@ function openChatRoom(roomKey, me, withReactions = false) {
   CHAT.loaded = false;
   CHAT.joinedAt = Date.now();
   CHAT.seenReact.clear();
-  $('#chat-title').textContent = roomKey.startsWith('cls_') ? '💬 แชทห้องเรียน' : '💬 แชทเกมสด';
-  $('#chat-list').innerHTML = '<div class="text-xs text-center opacity-60 py-4">ยังไม่มีข้อความ ทักทายเพื่อนได้เลย!</div>';
+  $('#chat-title').textContent = roomKey === '_global_chat'
+    ? (isEN() ? '🌐 Community Chat' : '🌐 แชทส่วนกลาง (แลกเปลี่ยน)')
+    : roomKey.startsWith('cls_') ? '💬 แชทห้องเรียน' : '💬 แชทเกมสด';
+  $('#chat-list').innerHTML = '<div class="text-xs text-center opacity-60 py-4">ยังไม่มีข้อความ ทักทายหรือแลกเปลี่ยนกันได้เลย!</div>';
   setChatOpen(false);
   updateChatBadge();
 
@@ -4596,7 +4645,7 @@ function openChatRoom(roomKey, me, withReactions = false) {
     renderChatMessages(rows);
   }, err => console.error('chat listen err:', err));
 
-      if (withReactions) {
+  if (withReactions) {
     if (me.isHost) startReactions(roomKey);
     else $('#stu-react-box')?.classList.remove('hidden');
   }
@@ -4627,6 +4676,22 @@ async function sendChatText(raw) {
   if (!db || !CHAT.room || !CHAT.me) return;
   const text = String(raw || '').trim().slice(0, 100);
   if (!text) return;
+    if (CHAT.room === '_global_chat' && !CHAT.me.isHost && !CHAT.me.name) {
+    if (S.stu?.name) {
+      CHAT.me.name = S.stu.name;
+    } else {
+      const r = await dialog({
+        title: '🌐 ตั้งชื่อเล่นสำหรับแชทส่วนกลาง',
+        text: 'เพื่อความปลอดภัย แนะนำให้ใส่เพียงชื่อเล่นหรือชื่อสมมติ (ไม่ใส่นามสกุล)',
+        okText: 'เริ่มแชท',
+        fields: [{ key: 'nick', label: 'ชื่อเล่น / ชื่อสมมติ', value: '' }]
+      });
+      if (!r?.nick) return;
+      if (hasBadWord(r.nick)) return chatWarn('⚠️ กรุณาตั้งชื่อเล่นที่สุภาพนะ');
+      CHAT.me.name = r.nick.slice(0, 24);
+      try { localStorage.setItem('tc_chat_nick', CHAT.me.name); } catch {}
+    }
+  }
   if (Date.now() - CHAT.lastSent < 2200) return chatWarn('⏳ รอสักครู่ค่อยส่งข้อความถัดไปนะ');
   if (hasBadWord(text)) {
     SFX.bad();
