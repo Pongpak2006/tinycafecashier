@@ -784,10 +784,80 @@ body.has-cookie .splash-footer { bottom: 62px; }
 #site-announce.hidden { display: none !important; }
 #maint-overlay {
   position: fixed; inset: 0; z-index: 96;
-  background: rgba(255, 248, 234, .97); backdrop-filter: blur(6px);
+  background-color: var(--cream);
+  background-image: repeating-conic-gradient(rgba(240, 201, 143, .32) 0% 25%, transparent 0% 50%);
+  background-size: 56px 56px;
+  animation: maintBgMove 16s linear infinite;
   display: flex; align-items: center; justify-content: center; padding: 16px;
+  overflow: hidden;
 }
 #maint-overlay.hidden { display: none !important; }
+@keyframes maintBgMove { to { background-position: 56px 56px; } }
+
+.maint-card {
+  position: relative; overflow: hidden; padding-top: 26px !important;
+  border: 3px solid #f0c98f;
+}
+.maint-awning {
+  position: absolute; top: 0; left: 0; right: 0; height: 18px;
+  background: repeating-linear-gradient(90deg, var(--coral) 0 22px, #fffdf7 22px 44px);
+  border-bottom: 3px solid var(--coralDark);
+}
+.maint-sign {
+  display: inline-block; padding: 5px 16px; border-radius: 999px;
+  background: var(--coral); color: #fff; font-family: 'Prompt', sans-serif;
+  font-size: 13px; font-weight: 800; letter-spacing: .4px;
+  box-shadow: 0 4px 0 var(--coralDark);
+  transform-origin: top center;
+  animation: signSwing 2.6s ease-in-out infinite;
+}
+@keyframes signSwing {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+.maint-stage {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 12px 0 4px;
+}
+.maint-mascot {
+  position: relative; width: 108px; height: 108px; border-radius: 50%;
+  background: radial-gradient(circle, #fffdf7 40%, #ffe8b8 100%);
+  border: 3px dashed #e09f5a;
+  box-shadow: 0 7px 0 #e0b98a, 0 12px 20px rgba(107,68,35,.15);
+  font-size: 58px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  animation: bob 1.8s ease-in-out infinite;
+  transition: transform .08s; user-select: none;
+}
+.maint-mascot:active { transform: scale(.9) translateY(4px); }
+.maint-mascot .chef-hat {
+  position: absolute; top: -14px; font-size: 28px;
+  animation: wobble 2.2s ease-in-out infinite;
+}
+.maint-mascot .gear-spin {
+  position: absolute; right: -6px; bottom: -2px; font-size: 26px;
+  animation: spin 4.5s linear infinite;
+}
+.maint-pop {
+  position: absolute; left: 50%; top: 36%; pointer-events: none;
+  font-size: 24px; font-weight: 800;
+  animation: maintFloat 1s ease-out forwards;
+}
+@keyframes maintFloat {
+  from { opacity: 1; transform: translate(-50%, 0) scale(.8); }
+  to   { opacity: 0; transform: translate(calc(-50% + var(--mx, 0px)), -78px) scale(1.25); }
+}
+.maint-bar {
+  height: 12px; border-radius: 999px; background: #f3dcc0; overflow: hidden;
+  border: 1.5px solid #e0b98a;
+}
+.maint-bar-fill {
+  height: 100%; width: 100%;
+  background: repeating-linear-gradient(-45deg, var(--accent) 0 12px, #7ff0bd 12px 24px);
+  background-size: 34px 34px;
+  animation: maintStripe 1s linear infinite;
+}
+@keyframes maintStripe { to { background-position: 34px 0; } }
 .sa-box {
   background: #fff8ea; border: 1.5px solid #f0c98f;
   border-radius: 18px; padding: 14px;
@@ -818,15 +888,39 @@ body.has-cookie .splash-footer { bottom: 62px; }
 
 <!-- หน้าปิดปรับปรุงระบบชั่วคราว (แอดมินหลักยังเข้าได้) -->
 <div id="maint-overlay" class="hidden">
-  <div class="card p-6 md:p-8 max-w-md w-full text-center space-y-3">
-    <div class="text-5xl">🛠️</div>
-    <h2 class="text-2xl font-extrabold">กำลังปรับปรุงระบบชั่วคราว</h2>
-    <p class="text-sm opacity-85 leading-relaxed">เว็บไซต์ Tiny Café Cashier อยู่ระหว่างการอัปเดตและดูแลระบบ กรุณากลับมาใช้งานใหม่อีกครั้งในภายหลังครับ</p>
+  <div class="card maint-card p-6 md:p-7 max-w-md w-full text-center space-y-3">
+    <div class="maint-awning"></div>
     <div class="pt-2">
-      <button type="button" id="btn-maint-admin" class="teacher-link text-sm">👑 สำหรับผู้ดูแลระบบ (เข้าสู่ระบบ)</button>
+      <span class="maint-sign">🪧 CLOSED · พักครัวอัปเกรดร้าน</span>
+    </div>
+
+    <div id="maint-stage" class="maint-stage">
+      <button type="button" id="maint-mascot" class="maint-mascot" title="แตะเพื่อช่วยเชฟหมีอบขนม!">
+        <span class="chef-hat">👨‍🍳</span>
+        <span id="maint-face">🐻</span>
+        <span class="gear-spin">⚙️</span>
+      </button>
+      <div class="text-xs font-bold opacity-75 mt-2">👆 แตะเชฟหมีเพื่อช่วยอบขนมระหว่างรอ!</div>
+      <div id="maint-tap-badge" class="hidden mt-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-[#fff2b2] text-[#7c2d12] shadow-sm"></div>
+    </div>
+
+    <h2 class="text-2xl font-extrabold">กำลังปรับปรุงร้านชั่วคราว</h2>
+    <p class="text-sm opacity-85 leading-relaxed">
+      เชฟประจำร้าน <b>Tiny Café Cashier</b> กำลังอัปเดตเมนูและดูแลระบบใหม่ให้สนุกกว่าเดิม กลับมาเจอกันเร็วๆ นี้นะครับ!
+    </p>
+
+    <div class="sa-box space-y-1.5 py-2.5">
+      <div id="maint-fun-status" class="text-xs font-bold">🍪 กำลังอบคุกกี้ล็อตใหม่...</div>
+      <div class="maint-bar"><div class="maint-bar-fill"></div></div>
+    </div>
+
+    <div class="flex flex-col gap-1.5 pt-1">
+      <button type="button" id="btn-maint-reload" class="btn btn-sec w-full text-sm py-2.5">🚪 เคาะประตูดูว่าร้านเปิดหรือยัง</button>
+      <button type="button" id="btn-maint-admin" class="teacher-link text-xs">👑 สำหรับผู้ดูแลระบบ (เข้าสู่ระบบ)</button>
     </div>
   </div>
 </div>
+
 
 <!-- ============ หน้าโลโก้ (Splash) ============ -->
 <section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col">
@@ -6136,6 +6230,63 @@ $('#btn-force-refresh')?.addEventListener('click', async () => {
 $('#btn-maint-admin')?.addEventListener('click', () => {
   show('s-teacher');
   setAuthMode('login');
+});
+const MAINT_MSGS = [
+  '🍪 กำลังอบคุกกี้ล็อตใหม่...',
+  '🪙 กำลังนับเหรียญทอนใส่ลิ้นชัก...',
+  '🧋 กำลังชงชาเย็นหวาน 50%...',
+  '🧹 กำลังปัดกวาดเช็ดโต๊ะในร้าน...',
+  '🛠️ กำลังขันนอตเครื่องคิดเงิน...',
+  '🍰 กำลังแต่งหน้าเค้กสตรอว์เบอร์รี...'
+];
+const MAINT_TREATS = ['🍪', '🧁', '🍩', '🍰', '🥐', '🧋', '✨'];
+let maintMsgIdx = 0;
+let maintTaps = 0;
+
+setInterval(() => {
+  if ($('#maint-overlay')?.classList.contains('hidden')) return;
+  maintMsgIdx = (maintMsgIdx + 1) % MAINT_MSGS.length;
+  if ($('#maint-fun-status')) $('#maint-fun-status').textContent = MAINT_MSGS[maintMsgIdx];
+}, 3200);
+
+$('#maint-mascot')?.addEventListener('click', () => {
+  maintTaps++;
+  try {
+    audio();
+    maintTaps % 10 === 0 ? SFX.coin() : SFX.press();
+  } catch {}
+  if (maintTaps % 10 === 0) confetti(35);
+
+  const stage = $('#maint-stage');
+  if (stage) {
+    const p = document.createElement('span');
+    p.className = 'maint-pop';
+    p.style.setProperty('--mx', rand(-55, 55) + 'px');
+    p.textContent = maintTaps % 10 === 0 ? '🎉 +10!' : pick(MAINT_TREATS);
+    stage.appendChild(p);
+    setTimeout(() => p.remove(), 1050);
+  }
+
+  const face = $('#maint-face');
+  if (face) {
+    face.textContent = maintTaps % 10 === 0 ? '🤩' : '🐻';
+    if (maintTaps % 10 === 0) setTimeout(() => { face.textContent = '🐻'; }, 700);
+  }
+
+  const badge = $('#maint-tap-badge');
+  if (badge) {
+    const rank = maintTaps >= 50 ? '👑 สุดยอดเชฟในตำนาน!'
+      : maintTaps >= 30 ? '🔥 เชฟมือทอง!'
+      : maintTaps >= 10 ? '⭐ ผู้ช่วยเชฟตัวจริง!'
+      : '🍪 ผู้ช่วยฝึกหัด';
+    badge.textContent = `อบขนมช่วยเชฟแล้ว ${fmt(maintTaps)} ชิ้น · ${rank}`;
+    badge.classList.remove('hidden');
+  }
+});
+
+$('#btn-maint-reload')?.addEventListener('click', () => {
+  try { audio(); SFX.press(); } catch {}
+  location.reload();
 });
 $('#sa-theme')?.addEventListener('change', e => {
   SFX.press();
