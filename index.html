@@ -1859,20 +1859,44 @@ if (LIVE_CODE && db) LIVE_PENDING = LIVE_CODE;
 let CLASS_CODE_URL = new URLSearchParams(location.search).get('code');
 const dataReady = (!db && !LIVE_PENDING) ? loadAll() : Promise.resolve();
 
+function preloadImg(src) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(resolve);
+    img.onerror = resolve;
+    img.src = src;
+  });
+}
+
 $('#btn-splash').addEventListener('click', async () => {
   audio(); startMusic();
+  const bar = $('#splash-bar');
+  const txt = $('#splash-load p');
+  const setProgress = (pct, th, en) => {
+    bar.style.transition = 'width .45s ease-out';
+    bar.style.width = pct + '%';
+    if (txt) txt.textContent = isEN() ? en : th;
+  };
+
   $('#splash-start').classList.add('hidden');
   $('#splash-load').classList.remove('hidden');
-  $('#splash-bar').style.transition = 'width .9s linear';
-  $('#splash-bar').style.width = '0%';
-  void $('#splash-bar').offsetWidth;
-  $('#splash-bar').style.width = '100%';
+  bar.style.transition = 'none';
+  bar.style.width = '0%';
+  void bar.offsetWidth;
+
+  // โหลดและถอดรหัสภาพพื้นหลัง โลโก้ ฟอนต์ และวอร์มเสียงอ่านไว้เบื้องหลังทันที
+  const assetsReady = withTimeout(Promise.all([
+    preloadImg('assets/bg-play.webp'),
+    preloadImg('assets/logo.webp'),
+    document.fonts ? document.fonts.ready : Promise.resolve(),
+    Promise.resolve('speechSynthesis' in window ? window.speechSynthesis.getVoices() : [])
+  ]), 3000).catch(() => {});
 
   if (LIVE_PENDING) {
     const c = LIVE_PENDING; LIVE_PENDING = null;
-    $('#splash-load p').textContent = isEN() ? 'Joining live game...' : 'กำลังเข้าห้องเกมสด...';
+    setProgress(45, 'กำลังเชื่อมต่อห้องเกมสด...', 'Joining live game...');
     try {
-      await withTimeout(startLiveJoin(c), 9000);
+      await Promise.all([withTimeout(startLiveJoin(c), 9000), assetsReady]);
     } catch (e) {
       console.error(e);
       LIVE_PENDING = c;
@@ -1883,11 +1907,27 @@ $('#btn-splash').addEventListener('click', async () => {
     return;
   }
 
-  await Promise.all([dataReady, sleep(950)]);
+  // ขั้นที่ 1: โหลดภาพพื้นหลังและฉากในร้าน
+  setProgress(30, 'กำลังจัดร้านและโหลดภาพพื้นหลัง...', 'Setting up the café...');
+  await Promise.all([assetsReady, sleep(650)]);
+
+  // ขั้นที่ 2: เตรียมเมนู ฟอนต์ และระบบเสียง
+  setProgress(65, 'กำลังเตรียมเมนูและระบบเสียง...', 'Preparing menus & audio...');
+  await Promise.all([dataReady, sleep(650)]);
+
+  // ขั้นที่ 3: เตรียมข้อมูลห้องล่าสุดและซิงก์คะแนนที่ค้าง
+  setProgress(92, 'กำลังเช็กข้อมูลห้องเรียน...', 'Checking classroom data...');
+  renderRecentClass();
+  await Promise.all([Promise.race([flushPendingScores(), sleep(600)]), sleep(550)]);
+
+  // ขั้นที่ 4: พร้อมเปิดร้าน
+  setProgress(100, 'พร้อมเปิดร้านแล้ว! ✨', 'Ready to open! ✨');
+  await sleep(400);
+
   if (isDemo) msgLogin('🧪 โหมดทดสอบ: ยังไม่ได้ตั้งค่า Firebase ข้อมูลจำลองใช้งานได้');
   show('s-login');
-  flushPendingScores();
-    if (CLASS_CODE_URL && /^\d{4}$/.test(CLASS_CODE_URL)) {
+
+  if (CLASS_CODE_URL && /^\d{4}$/.test(CLASS_CODE_URL)) {
     const autoCode = CLASS_CODE_URL;
     CLASS_CODE_URL = null;
     $('#inp-code').value = autoCode;
@@ -2625,14 +2665,44 @@ function setAuthMode(m) {
   $('#btn-auth-submit').textContent = m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครครู';
   $('#auth-msg').textContent = '';
 }
+let authBusy = false;
+function setAuthMsg(text, kind = 'info') {
+  const el = $('#auth-msg');
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = kind === 'err' ? '#c9302c' : kind === 'ok' ? '#2e7d32' : '';
+  el.style.fontWeight = text ? '700' : '';
+}
+function setAuthBusy(busy, btnLabel = '') {
+  authBusy = busy;
+  ['#btn-auth-submit', '#btn-auth-google', '#btn-auth-ms', '#btn-auth-reset'].forEach(sel => {
+    const el = $(sel);
+    if (el) el.disabled = busy;
+  });
+  $('#btn-auth-submit').textContent = busy
+    ? (btnLabel || '⏳ กำลังดำเนินการ...')
+    : (authMode === 'login' ? 'เข้าสู่ระบบ' : 'สมัครครู');
+}
+
+['#t-email', '#t-pass', '#t-name'].forEach(sel => {
+  $(sel)?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') $('#btn-auth-submit').click();
+  });
+});
+
 $('#btn-auth-submit').addEventListener('click', async () => {
-  if (!auth) return $('#auth-msg').textContent = 'โหมดทดสอบ ไม่ต้องสมัคร';
+  if (authBusy) return;
+  if (!auth) return setAuthMsg('โหมดทดสอบ ไม่ต้องสมัคร');
   const email = $('#t-email').value.trim(), pass = $('#t-pass').value;
-  const amsg = t => $('#auth-msg').textContent = t;
+  if (!email) return setAuthMsg('⚠️ กรุณากรอกอีเมลก่อนนะ', 'err');
+  if (pass.length < 6) return setAuthMsg('⚠️ รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร', 'err');
+
+  setAuthBusy(true, authMode === 'signup' ? '⏳ กำลังสมัครสมาชิก...' : '⏳ กำลังเข้าสู่ระบบ...');
+  setAuthMsg(authMode === 'signup' ? '⏳ กำลังสร้างบัญชีครู...' : '⏳ กำลังตรวจสอบอีเมลและรหัสผ่าน...');
   try {
     if (authMode === 'signup') {
       const name = $('#t-name').value.trim();
-      if (!name) return amsg('กรุณากรอกชื่อ-นามสกุลครู');
+      if (!name) return setAuthMsg('⚠️ กรุณากรอกชื่อ-นามสกุลครู', 'err');
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       await updateProfile(cred.user, { displayName: name });
       await sendEmailVerification(cred.user);
@@ -2646,36 +2716,59 @@ $('#btn-auth-submit').addEventListener('click', async () => {
       if (!cred.user.emailVerified) {
         await sendEmailVerification(cred.user);
         await signOut(auth);
-        return amsg('ยังไม่ได้ยืนยันอีเมล ระบบส่งลิงก์ยืนยันใหม่ให้แล้ว');
+        return setAuthMsg('⚠️ ยังไม่ได้ยืนยันอีเมล ระบบส่งลิงก์ยืนยันใหม่ให้แล้ว', 'err');
       }
       refreshTeacher(cred.user);
+      setAuthBusy(true, '✅ กำลังโหลดแดชบอร์ด...');
+      setAuthMsg('✅ เข้าสู่ระบบสำเร็จ! กำลังโหลดข้อมูลห้องเรียน...', 'ok');
       await openAdmin();
+      setAuthMsg('');
     }
-  } catch (e) { amsg(errText(e.code)); }
+  } catch (e) {
+    setAuthMsg('❌ ' + errText(e.code), 'err');
+  } finally {
+    setAuthBusy(false);
+  }
 });
+
 $('#btn-auth-reset').addEventListener('click', async () => {
-  if (!auth) return;
+  if (authBusy || !auth) return;
   const email = $('#t-email').value.trim();
-  if (!email) return $('#auth-msg').textContent = 'กรอกอีเมลก่อนนะ';
-  await sendPasswordResetEmail(auth, email).catch(() => {});
-  $('#auth-msg').textContent = 'ถ้าอีเมลนี้มีบัญชี ระบบส่งลิงก์ตั้งรหัสใหม่ให้แล้ว';
+  if (!email) return setAuthMsg('⚠️ กรอกอีเมลก่อนนะ', 'err');
+  setAuthBusy(true, '⏳ กำลังส่งลิงก์...');
+  setAuthMsg('⏳ กำลังส่งลิงก์ตั้งรหัสผ่านใหม่...');
+  try {
+    await sendPasswordResetEmail(auth, email);
+    setAuthMsg('✅ ส่งลิงก์ตั้งรหัสใหม่ไปที่อีเมลแล้ว (เช็กใน Junk/Spam ด้วยนะ)', 'ok');
+  } catch (e) {
+    setAuthMsg('❌ ' + errText(e.code), 'err');
+  } finally {
+    setAuthBusy(false);
+  }
 });
+
 $('#btn-eye').addEventListener('click', () => { const p = $('#t-pass'); p.type = p.type === 'password' ? 'text' : 'password'; });
 
 async function loginWithProvider(provider) {
-  if (!auth) return $('#auth-msg').textContent = 'โหมดทดสอบ ไม่ต้องเข้าสู่ระบบ';
-  $('#auth-msg').textContent = 'กำลังเชื่อมต่อบัญชี...';
+  if (authBusy) return;
+  if (!auth) return setAuthMsg('โหมดทดสอบ ไม่ต้องเข้าสู่ระบบ');
+  setAuthBusy(true, '⏳ กำลังเชื่อมต่อบัญชี...');
+  setAuthMsg('⏳ กำลังเปิดหน้าต่างเข้าสู่ระบบ...');
   try {
     const cred = await signInWithPopup(auth, provider);
     refreshTeacher(cred.user);
-    $('#auth-msg').textContent = '';
+    setAuthBusy(true, '✅ กำลังโหลดแดชบอร์ด...');
+    setAuthMsg('✅ เข้าสู่ระบบสำเร็จ! กำลังโหลดข้อมูลห้องเรียน...', 'ok');
     await openAdmin();
+    setAuthMsg('');
   } catch (e) {
     if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') {
-      $('#auth-msg').textContent = '';
+      setAuthMsg('');
       return;
     }
-    $('#auth-msg').textContent = errText(e.code);
+    setAuthMsg('❌ ' + errText(e.code), 'err');
+  } finally {
+    setAuthBusy(false);
   }
 }
 
@@ -4949,9 +5042,11 @@ $('#btn-lang')?.addEventListener('click', () => {
 });
 
 // ==================================================================
-// 🎨 สลับธีมจากแดชบอร์ดครู (ซิงก์ไปทุกเครื่องอัตโนมัติ ไม่ต้องแก้โค้ด)
+// 🎨 สลับธีมจากแดชบอร์ดครู (เสถียร + ซิงก์ทุกเครื่อง + กันดีดกลับ)
 // ==================================================================
-function setActiveTheme(name, save = false) {
+let themeLockUntil = 0;
+
+function applyThemeLocal(name) {
   if (!THEMES[name]) name = 'christmas';
   ACTIVE_THEME = name;
   THEME = THEMES[ACTIVE_THEME];
@@ -4962,8 +5057,35 @@ function setActiveTheme(name, save = false) {
   applyTheme();
   if (typeof applyLang === 'function') applyLang();
   if (musicTimer) { stopMusic(); startMusic(); }
-  if (save && db) {
-    setDoc(doc(db, 'LiveGames', '_site_theme'), { theme: ACTIVE_THEME, updatedAt: Date.now() }, { merge: true }).catch(console.error);
+}
+
+async function setActiveTheme(name, save = false) {
+  applyThemeLocal(name);
+  if (!save || !db || !S.isAdmin || !S.me) return;
+
+  themeLockUntil = Date.now() + 4000;
+  const sel = $('#adm-theme');
+  if (sel) sel.disabled = true;
+  try {
+    await withTimeout(setDoc(doc(db, 'LiveGames', '_site_theme'), {
+      theme: ACTIVE_THEME,
+      teacherUid: S.me.uid,
+      updatedAt: Date.now()
+    }, { merge: true }), 6000);
+    SFX.ok();
+  } catch (err) {
+    console.warn('Theme cloud sync blocked:', err.code || err.message);
+    if (err.code === 'permission-denied') {
+      await notice(
+        'เปลี่ยนธีมเฉพาะเครื่องนี้แล้ว',
+        'หากต้องการให้ธีมซิงก์ไปเครื่องนักเรียนทุกคน ให้เพิ่มกฎสำหรับ LiveGames/_site_theme ใน Firebase Firestore Rules'
+      );
+    }
+  } finally {
+    if (sel) {
+      sel.value = ACTIVE_THEME;
+      sel.disabled = false;
+    }
   }
 }
 
@@ -4976,12 +5098,14 @@ try {
   const savedTheme = localStorage.getItem('tc_theme');
   if (savedTheme && THEMES[savedTheme]) ACTIVE_THEME = savedTheme;
 } catch {}
-setActiveTheme(ACTIVE_THEME, false);
+applyThemeLocal(ACTIVE_THEME);
 
 if (db) {
   onSnapshot(doc(db, 'LiveGames', '_site_theme'), snap => {
+    if (Date.now() < themeLockUntil) return;
+    if (snap.metadata.hasPendingWrites) return;
     const t = snap.data()?.theme;
-    if (t && THEMES[t] && t !== ACTIVE_THEME) setActiveTheme(t, false);
+    if (t && THEMES[t] && t !== ACTIVE_THEME) applyThemeLocal(t);
   }, () => {});
 }
 
