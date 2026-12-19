@@ -1155,9 +1155,12 @@ body.has-cookie .splash-footer { bottom: 62px; }
     <!-- รายชื่อ -->
     <div id="tab-students" class="card p-5 space-y-4 hidden">
       <select id="adm-class" class="rounded-2xl p-3 bg-white shadow-inner w-full md:w-auto"></select>
-      <div class="rounded-2xl p-4 space-y-2" style="background:#fff8ea">
-        <div class="font-bold">📥 นำเข้าจากไฟล์ (.xlsx / .csv)</div>
-        <p class="text-sm opacity-80">คอลัมน์ A = เลขที่ คอลัมน์ B = ชื่อ-นามสกุล (แถวหัวตารางจะถูกข้ามให้อัตโนมัติ)</p>
+            <div class="rounded-2xl p-4 space-y-2" style="background:#fff8ea">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="font-bold">📥 นำเข้าจากไฟล์ (.xlsx / .csv)</div>
+          <button type="button" id="btn-sample-stu" class="chip text-xs sm:text-sm">⬇ โหลดไฟล์ตัวอย่าง (.xlsx)</button>
+        </div>
+        <p class="text-sm opacity-80">คอลัมน์ A = เลขที่ · คอลัมน์ B = ชื่อนักเรียน (แนะนำใส่ชื่อจริงไม่ใส่นามสกุล หรือชื่อสมมติ · แถวหัวตารางข้ามให้อัตโนมัติ)</p>
         <div class="flex flex-wrap gap-2 items-center">
           <input id="inp-file" type="file" accept=".xlsx,.xls,.csv" class="flex-1 min-w-0 text-sm" />
           <button id="btn-import" class="btn">นำเข้า</button>
@@ -1205,10 +1208,20 @@ body.has-cookie .splash-footer { bottom: 62px; }
           <div class="relative h-64"><canvas id="ch-acc"></canvas></div>
         </div>
       </div>
-      <div class="card p-4 overflow-x-auto max-h-[60vh]">
-        <table class="tbl w-full"><thead><tr>
-          <th>เลขที่</th><th>ชื่อ-นามสกุล</th><th>สถานะ</th><th>ครั้ง</th><th>ยอดสูงสุด</th><th>แม่นบวก</th><th>แม่นทอน</th><th>เวลาเฉลี่ย</th><th></th>
-        </tr></thead><tbody id="dash-rows"></tbody></table>
+      <div class="card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="dash-filters" class="flex flex-wrap gap-2">
+            <button type="button" class="chip active text-sm" data-dfilter="all">👥 ทั้งหมด (<span id="df-all">0</span>)</button>
+            <button type="button" class="chip text-sm" data-dfilter="unplayed">⚪ ยังไม่เล่น (<span id="df-unplayed">0</span>)</button>
+            <button type="button" class="chip text-sm" data-dfilter="remedial">⚠️ ควรซ่อมเสริม (<span id="df-remedial">0</span>)</button>
+          </div>
+          <span class="text-xs opacity-70">* ควรซ่อมเสริม = แม่นบวกหรือแม่นทอนต่ำกว่า 50%</span>
+        </div>
+        <div class="overflow-x-auto max-h-[60vh]">
+          <table class="tbl w-full"><thead><tr>
+            <th>เลขที่</th><th>ชื่อ-นามสกุล</th><th>สถานะ</th><th>ครั้ง</th><th>ยอดสูงสุด</th><th>แม่นบวก</th><th>แม่นทอน</th><th>เวลาเฉลี่ย</th><th></th>
+          </tr></thead><tbody id="dash-rows"></tbody></table>
+        </div>
       </div>
     </div>
 
@@ -2219,6 +2232,17 @@ $('#btn-code').addEventListener('click', async () => {
       return;
     }
 
+    if (cls.locked) {
+      S.cls = null; S.stu = null;
+      resetCodeStatus();
+      st.style.color = '#c9302c';
+      st.textContent = isEN()
+        ? `🔒 Room "${cls.classroom_name}" is temporarily closed by the teacher`
+        : `🔒 ห้องเรียน "${cls.classroom_name}" ปิดรับคำตอบชั่วคราว (รอครูเปิดห้องก่อนนะ)`;
+      renderStudentPick();
+      return;
+    }
+
     S.cls = cls; S.stu = null;
     msgLogin('');
     $('#stu-selected').textContent = '';
@@ -2722,6 +2746,22 @@ $('#btn-start').addEventListener('click', async () => {
   S.trial = false;
   starting = true;
   try {
+        if (S.cls.locked) {
+      return msgLogin(isEN()
+        ? '🔒 This classroom is temporarily closed by the teacher'
+        : '🔒 ห้องนี้ปิดรับคำตอบชั่วคราว (รอครูเปิดห้องก่อนนะ)');
+    }
+    if (db && navigator.onLine) {
+      try {
+        const fresh = await withTimeout(getDoc(doc(db, 'Classrooms', S.cls.id)), 3500);
+        if (fresh.exists() && fresh.data()?.locked) {
+          S.cls.locked = true;
+          return msgLogin(isEN()
+            ? '🔒 This classroom is temporarily closed by the teacher'
+            : '🔒 ห้องนี้ปิดรับคำตอบชั่วคราว (รอครูเปิดห้องก่อนนะ)');
+        }
+      } catch {}
+    }
     const max = S.cls.maxPlays ?? 1;
     if (max > 0) {
             let remoteUsed = 0;
@@ -3046,8 +3086,13 @@ function renderClassList() {
         <input type="number" min="${min}" data-set="${set}" data-id="${c.id}" value="${val}" class="w-full mt-1 rounded-xl p-2 bg-white" />
       </label>`;
     return `<li class="rounded-2xl p-4 space-y-3" style="background:#fff8ea">
-      <div class="flex flex-wrap justify-between items-center gap-2">
-        <div><b class="text-lg">${esc(c.classroom_name)}</b> · ${n} คน</div>
+            <div class="flex flex-wrap justify-between items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <b class="text-lg">${esc(c.classroom_name)}</b> · ${n} คน
+          ${c.locked
+            ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#fee2e2] text-[#b91c1c]">🔒 ปิดรับคำตอบ</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#dcfce7] text-[#166534]">🟢 เปิดใช้งาน</span>'}
+        </div>
         <div>รหัสห้อง <b class="text-2xl tracking-widest">${c.code || '—'}</b></div>
       </div>
       <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
@@ -3064,6 +3109,8 @@ function renderClassList() {
       </div>
       <div class="flex flex-wrap gap-2">
         <button class="chip" data-qr-class="${c.id}">📱 คิวอาร์เข้าห้อง</button>
+        <button class="chip" data-copy-link="${c.id}">📋 คัดลอกลิงก์ห้อง</button>
+        <button class="chip" data-lock-class="${c.id}" style="${c.locked ? 'background:#fee2e2;color:#991b1b' : ''}">${c.locked ? '🔓 เปิดรับคำตอบ' : '🔒 ล็อกห้องชั่วคราว'}</button>
         <button class="chip" data-rename-class="${c.id}">✏️ แก้ชื่อห้อง</button>
         <button class="chip" data-gen-code="${c.id}">🎲 สร้างรหัสใหม่</button>
         <button class="chip" data-del-class="${c.id}">🗑 ลบห้อง</button>
@@ -3095,6 +3142,26 @@ $('#class-list').addEventListener('click', async e => {
     </div>`;
     new QRCode($('#cls-qr-canvas'), { text: url, width: 240, height: 240 });
     $('#qr-zoom').classList.remove('hidden');
+  }
+    if (d.copyLink) {
+    const cl = getC(d.copyLink);
+    if (!cl?.code) return notice('ยังไม่มีรหัสห้อง');
+    const url = `${location.origin}${location.pathname}?code=${cl.code}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const t = document.createElement('textarea');
+      t.value = url; document.body.appendChild(t); t.select();
+      document.execCommand('copy'); t.remove();
+    }
+    const old = e.target.textContent;
+    e.target.textContent = '✅ คัดลอกลิงก์แล้ว';
+    setTimeout(() => e.target.textContent = old, 1800);
+  }
+  if (d.lockClass) {
+    const cl = getC(d.lockClass);
+    if (!cl) return;
+    await updateClass(cl, { locked: !cl.locked });
   }
   if (d.renameClass) {
     const cl = getC(d.renameClass);
@@ -3138,6 +3205,21 @@ function renderStudentRows() {
   $('#inp-no').value = (list.at(-1)?.no || 0) + 1;
 }
 $('#adm-class').addEventListener('change', renderStudentRows);
+$('#btn-sample-stu')?.addEventListener('click', () => {
+  if (!window.XLSX) return notice('ยังไม่พร้อมสร้างไฟล์', 'ลองรีเฟรชหน้าแล้วกดใหม่อีกครั้ง');
+  const rows = [
+    ['เลขที่', 'ชื่อนักเรียน (แนะนำไม่ใส่นามสกุล หรือใช้ชื่อสมมติ)'],
+    [1, 'ด.ช.สมชาย'],
+    [2, 'ด.ญ.สมหญิง'],
+    [3, 'น้องบีม'],
+    [4, 'น้องแพร']
+  ];
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 10 }, { wch: 38 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'รายชื่อนักเรียน');
+  XLSX.writeFile(wb, 'ตัวอย่างรายชื่อ_TinyCafe.xlsx');
+});
 
 $('#btn-import').addEventListener('click', async () => {
   const f = $('#inp-file').files[0];
@@ -3216,6 +3298,14 @@ function subscribeScores() {
 $('#dash-class').addEventListener('change', subscribeScores);
 $('#dash-level').addEventListener('change', renderDash);
 $('#dash-search').addEventListener('input', renderDash);
+let dashFilter = 'all';
+$('#dash-filters')?.addEventListener('click', e => {
+  const btn = e.target.closest('[data-dfilter]');
+  if (!btn) return;
+  dashFilter = btn.dataset.dfilter;
+  $$('#dash-filters [data-dfilter]').forEach(b => b.classList.toggle('active', b === btn));
+  renderDash();
+});
 
 function dashRows() {
   const cid = $('#dash-class').value, lv = $('#dash-level').value, q = $('#dash-search').value.trim().toLowerCase();
@@ -3248,16 +3338,34 @@ function renderDash() {
     card('แม่นการบวก', pctTxt(pctNum(sum('add_correct'), sum('add_wrong')))) +
     card('แม่นการทอนเงิน', pctTxt(pctNum(sum('change_correct'), sum('change_wrong'))));
 
-  const rows = students.map(s => ({ s, st: studentStats(scores.filter(x => x.student_id === s.id)) }));
-  $('#dash-rows').innerHTML = rows.map(({ s, st }) => `<tr>
+    const isRemedial = st => st.played > 0 && ((st.add !== null && st.add < 50) || (st.chg !== null && st.chg < 50));
+  const rows = students.map(s => {
+    const st = studentStats(scores.filter(x => x.student_id === s.id));
+    return { s, st, remedial: isRemedial(st) };
+  });
+
+  if ($('#df-all')) $('#df-all').textContent = rows.length;
+  if ($('#df-unplayed')) $('#df-unplayed').textContent = rows.filter(r => !r.st.played).length;
+  if ($('#df-remedial')) $('#df-remedial').textContent = rows.filter(r => r.remedial).length;
+
+  const filtered = rows.filter(r =>
+    dashFilter === 'unplayed' ? !r.st.played :
+    dashFilter === 'remedial' ? r.remedial : true
+  );
+
+  $('#dash-rows').innerHTML = filtered.map(({ s, st, remedial }) => `<tr style="${remedial ? 'background:#fff5f5' : ''}">
       <td>${s.no}</td><td>${esc(s.name)}</td>
-      <td>${st.played ? '🟢 เล่นแล้ว' : '⚪ ยังไม่เล่น'}</td>
+      <td>${!st.played ? '⚪ ยังไม่เล่น' : (remedial ? '<span class="text-[#c9302c] font-bold">⚠️ ควรซ่อมเสริม</span>' : '🟢 เล่นแล้ว')}</td>
       <td>${st.played}</td>
       <td>${st.played ? fmt(st.best) + ' ฿' : '—'}</td>
-      <td>${pctTxt(st.add)}</td><td>${pctTxt(st.chg)}</td>
+      <td class="${st.add !== null && st.add < 50 ? 'text-[#c9302c] font-bold' : ''}">${pctTxt(st.add)}</td>
+      <td class="${st.chg !== null && st.chg < 50 ? 'text-[#c9302c] font-bold' : ''}">${pctTxt(st.chg)}</td>
       <td>${st.avgTime ? fmtTime(st.avgTime) : '—'}</td>
       <td><button class="chip" data-hist="${s.id}">ดูประวัติ</button></td></tr>`
-  ).join('') || `<tr><td colspan="9" class="opacity-70">ไม่มีข้อมูล</td></tr>`;
+  ).join('') || `<tr><td colspan="9" class="opacity-70 text-center py-4">${
+    dashFilter === 'unplayed' ? '🎉 ทุกคนในห้องเล่นครบแล้ว!' :
+    dashFilter === 'remedial' ? '🎉 ไม่มีนักเรียนที่ต้องซ่อมเสริมในกลุ่มนี้' : 'ไม่มีข้อมูล'
+  }</td></tr>`;
   drawCharts(rows);
 }
 function drawCharts(rows) {
