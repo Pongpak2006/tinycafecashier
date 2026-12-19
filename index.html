@@ -773,9 +773,45 @@ body.has-cookie .splash-footer { bottom: 62px; }
   from { opacity: 0; transform: translateY(100%); }
   to { opacity: 1; transform: translateY(0); }
 }
+/* ========== แถบประกาศด่วน & โหมดปิดปรับปรุง ========== */
+#site-announce {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 97;
+  background: linear-gradient(90deg, #b45309, #d97706);
+  color: #fffdf7; padding: 7px 14px;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-size: 13px; font-weight: 700; box-shadow: 0 3px 10px rgba(0,0,0,.18);
+}
+#site-announce.hidden { display: none !important; }
+#maint-overlay {
+  position: fixed; inset: 0; z-index: 96;
+  background: rgba(255, 248, 234, .97); backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+#maint-overlay.hidden { display: none !important; }
+.sa-box {
+  background: #fff8ea; border: 1.5px solid #f0c98f;
+  border-radius: 18px; padding: 14px;
+}
 </style>
 </head>
 <body>
+<!-- แถบประกาศด่วน (ควบคุมจากแอดมินหลัก) -->
+<div id="site-announce" class="hidden" role="status">
+  <span id="site-announce-text" class="text-center"></span>
+  <button type="button" id="site-announce-close" class="px-2 py-0.5 rounded-lg bg-black/20 text-xs shrink-0">✖</button>
+</div>
+
+<!-- หน้าปิดปรับปรุงระบบชั่วคราว (แอดมินหลักยังเข้าได้) -->
+<div id="maint-overlay" class="hidden">
+  <div class="card p-6 md:p-8 max-w-md w-full text-center space-y-3">
+    <div class="text-5xl">🛠️</div>
+    <h2 class="text-2xl font-extrabold">กำลังปรับปรุงระบบชั่วคราว</h2>
+    <p class="text-sm opacity-85 leading-relaxed">เว็บไซต์ Tiny Café Cashier อยู่ระหว่างการอัปเดตและดูแลระบบ กรุณากลับมาใช้งานใหม่อีกครั้งในภายหลังครับ</p>
+    <div class="pt-2">
+      <button type="button" id="btn-maint-admin" class="teacher-link text-sm">👑 สำหรับผู้ดูแลระบบ (เข้าสู่ระบบ)</button>
+    </div>
+  </div>
+</div>
 
 <!-- ============ หน้าโลโก้ (Splash) ============ -->
 <section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col">
@@ -1121,15 +1157,12 @@ body.has-cookie .splash-footer { bottom: 62px; }
 <!-- ============ แดชบอร์ดครู ============ -->
 <section id="s-admin" class="screen hidden">
   <div class="max-w-6xl mx-auto space-y-4">
-    <div class="card p-4 flex flex-wrap gap-3 items-center justify-between">
-      <h1 class="text-xl md:text-2xl font-bold">แดชบอร์ดครู · Tiny Café Cashier</h1>
+        <div class="card p-4 flex flex-wrap gap-3 items-center justify-between">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-xl md:text-2xl font-bold">แดชบอร์ดครู · Tiny Café Cashier</h1>
+        <span id="admin-role-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#fff3dd]">🧑‍🏫 ครูผู้สอน</span>
+      </div>
       <div class="flex flex-wrap gap-2">
-      <select id="adm-theme" class="rounded-2xl px-3 py-2 bg-white shadow-inner text-sm font-bold" title="เปลี่ยนธีมเว็บไซต์">
-          <option value="christmas">🎄 คริสต์มาส</option>
-          <option value="default">☕ คาเฟ่ปกติ</option>
-          <option value="newyear">🎉 ปีใหม่ / วันเด็ก</option>
-          <option value="songkran">💦 สงกรานต์</option>
-        </select>
         <button id="btn-admin-back" class="btn btn-sec">⬅ หน้าเกม</button>
         <button id="btn-signout" class="btn btn-sec">ออกจากระบบ</button>
       </div>
@@ -1142,6 +1175,8 @@ body.has-cookie .splash-footer { bottom: 62px; }
       <button class="chip admin-tab" data-tab="rank">🏆 อันดับ</button>
       <button id="btn-open-hostlive" class="chip">🎮 เปิดเกมสด</button>
       <button class="chip admin-tab" data-tab="menus">🍔 เมนู</button>
+      <button class="chip admin-tab" data-tab="questions">📝 โจทย์</button>
+      <button id="nav-super" class="chip admin-tab hidden" data-tab="super" style="background:#fff2b2;color:#7c2d12">👑 แอดมินหลัก</button>
     </nav>
 
     <!-- ห้องเรียน -->
@@ -1255,6 +1290,121 @@ body.has-cookie .splash-footer { bottom: 62px; }
   <div id="podium" class="flex gap-3 justify-center items-end flex-wrap"></div>
   <ul id="rank-list" class="space-y-2"></ul>
 </div>
+        <!-- โจทย์ปัจจุบัน & คลังโจทย์กำหนดเอง (ทุกระดับ) -->
+    <div id="tab-questions" class="card p-5 space-y-4 hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-2 items-center">
+          <select id="q-class" class="rounded-2xl p-3 bg-white shadow-inner"></select>
+          <select id="q-level" class="rounded-2xl p-3 bg-white shadow-inner">
+            <option value="1">⭐ ระดับ 1 (ง่าย · ไม่เกิน 200 ฿)</option>
+            <option value="2">⭐⭐ ระดับ 2 (ปานกลาง · ไม่เกิน 500 ฿)</option>
+            <option value="3">⭐⭐⭐ ระดับ 3 (ยาก · ไม่เกิน 1,000 ฿)</option>
+          </select>
+        </div>
+        <span id="q-mode-badge" class="px-3 py-1.5 rounded-full text-xs font-bold bg-[#eaf5e6] text-[#1b5e20]"></span>
+      </div>
+
+      <p class="text-xs sm:text-sm opacity-80">
+        ดูตัวอย่างโจทย์ที่ระบบสุ่มจากเมนูในห้องได้ทุกระดับ หรือสร้าง/แก้ไข <b>คลังโจทย์กำหนดเอง</b> ทีละข้อ (หากกำหนดโจทย์เองไว้ เกมทั้งโหมดปกติและเกมสดจะดึงโจทย์ชุดนี้ไปออกก่อน หากน้อยกว่าจำนวนข้อต่อเกมจะสุ่มเสริมจากเมนูให้ครบ)
+      </p>
+
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="btn-q-preview" class="btn btn-sec text-sm">🎲 สุ่มดูตัวอย่างโจทย์</button>
+        <button type="button" id="btn-q-gen-bank" class="btn btn-sec text-sm">✨ สร้างชุดโจทย์จากเมนู (เพื่อแก้ไข)</button>
+        <button type="button" id="btn-q-add" class="btn text-sm">+ เพิ่มโจทย์เอง</button>
+        <button type="button" id="btn-q-reset" class="chip text-sm">🔄 ล้างคลัง (ใช้สุ่มอัตโนมัติ)</button>
+      </div>
+
+      <div id="q-preview-box" class="hidden sa-box space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-bold text-sm">👀 ตัวอย่างโจทย์ที่ระบบจะสุ่มให้เด็กเห็น (ยังไม่ถูกบันทึก)</div>
+          <button type="button" id="btn-q-preview-close" class="chip text-xs">✖ ซ่อน</button>
+        </div>
+        <div id="q-preview-list" class="grid md:grid-cols-2 gap-2"></div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="font-bold">📚 คลังโจทย์ที่ครูกำหนดไว้ในระดับนี้</div>
+        <div id="q-list" class="grid md:grid-cols-2 gap-3"></div>
+      </div>
+    </div>
+
+    <!-- แดชบอร์ดแอดมินหลัก (เห็นเฉพาะ Super Admin) -->
+    <div id="tab-super" class="space-y-4 hidden">
+      <div class="card p-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-extrabold">👑 ศูนย์ควบคุมแอดมินหลัก (Super Admin)</h2>
+          <p class="text-xs opacity-75">จัดการธีม ประกาศด่วน โหมดปิดปรับปรุง รับแจ้งปัญหา และดูภาพรวมทั้งระบบ</p>
+        </div>
+        <button type="button" id="btn-sa-refresh" class="btn btn-sec text-sm">🔄 รีเฟรชข้อมูล</button>
+      </div>
+
+      <div id="sa-cards" class="grid grid-cols-2 md:grid-cols-5 gap-3"></div>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <!-- ควบคุมหน้าเว็บ -->
+        <div class="card p-5 space-y-3">
+          <h3 class="font-extrabold text-lg">⚙️ ควบคุมเว็บไซต์ส่วนกลาง</h3>
+
+          <div class="sa-box space-y-1.5">
+            <label class="block text-sm font-bold">🎨 ธีมเว็บไซต์ (ซิงก์ทุกเครื่องทันที)
+              <select id="sa-theme" class="w-full mt-1 rounded-xl p-2.5 bg-white shadow-inner font-bold">
+                <option value="christmas">🎄 คริสต์มาส</option>
+                <option value="default">☕ คาเฟ่ปกติ</option>
+                <option value="newyear">🎉 ปีใหม่ / วันเด็ก</option>
+                <option value="songkran">💦 สงกรานต์</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="sa-box space-y-2">
+            <label class="flex items-center gap-2 text-sm font-bold cursor-pointer">
+              <input type="checkbox" id="sa-ann-on" class="w-4 h-4" />
+              <span>📢 เปิดแถบประกาศด่วนด้านบนหน้าเว็บ</span>
+            </label>
+            <input id="sa-ann-text" maxlength="180" placeholder="เช่น แจ้งอัปเดตฟีเจอร์ใหม่ หรือ ปิดปรับปรุงคืนนี้ 22.00 น." class="w-full rounded-xl p-2.5 bg-white shadow-inner text-sm" />
+            <button type="button" id="btn-sa-save-ann" class="btn text-sm py-2 px-4">💾 บันทึกประกาศ</button>
+          </div>
+
+          <div class="sa-box space-y-2.5">
+            <label class="flex items-center justify-between gap-2 text-sm font-bold cursor-pointer">
+              <span>🛠️ โหมดปิดปรับปรุงระบบ (บล็อกผู้ใช้ทั่วไปชั่วคราว)</span>
+              <input type="checkbox" id="sa-maint" class="w-5 h-5" />
+            </label>
+            <label class="flex items-center justify-between gap-2 text-sm font-bold cursor-pointer">
+              <span>🌐 เปิดใช้งานแชทส่วนกลาง (แลกเปลี่ยน)</span>
+              <input type="checkbox" id="sa-chat-on" class="w-5 h-5" checked />
+            </label>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" id="btn-sa-clear-chat" class="chip text-xs">🗑 ล้างแชทส่วนกลาง</button>
+              <button type="button" id="btn-sa-clean-live" class="chip text-xs">🧹 ล้างห้องเกมสดเก่า (จบแล้ว / เกิน 7 วัน)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- กล่องรับแจ้งปัญหา -->
+        <div class="card p-5 space-y-3 flex flex-col">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-extrabold text-lg">🐞 กล่องรับแจ้งปัญหาจากผู้ใช้</h3>
+            <span id="sa-rep-count" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#fee2e2] text-[#b91c1c]">0</span>
+          </div>
+          <div id="sa-reports" class="space-y-2 overflow-y-auto max-h-[380px] pr-1"></div>
+        </div>
+      </div>
+
+      <!-- รายชื่อครูและสถิติการใช้งาน -->
+      <div class="card p-5 space-y-3">
+        <h3 class="font-extrabold text-lg">👩‍🏫 รายชื่อครูและการใช้งานทั้งหมด</h3>
+        <div class="overflow-x-auto max-h-[50vh]">
+          <table class="tbl w-full">
+            <thead>
+              <tr><th>ชื่อครู</th><th>อีเมล</th><th>จำนวนห้อง</th><th>นักเรียน</th><th>เข้าใช้งานล่าสุด</th></tr>
+            </thead>
+            <tbody id="sa-teachers"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
 
   </div>
 
@@ -1269,6 +1419,39 @@ body.has-cookie .splash-footer { bottom: 62px; }
       <div class="overflow-x-auto"><table class="tbl w-full"><thead><tr>
         <th>วันที่</th><th>ระดับ</th><th>ยอดขาย</th><th>บวกถูก/ผิด</th><th>ทอนถูก/ผิด</th><th>เวลาที่ใช้</th><th>คอมโบสูงสุด</th><th>ลบ</th>
       </tr></thead><tbody id="modal-rows"></tbody></table></div>
+    </div>
+  </div>
+    <!-- Modal เพิ่ม/แก้ไขโจทย์กำหนดเอง -->
+  <div id="q-edit-modal" class="hidden fixed inset-0 bg-[rgba(107,68,35,.45)] flex items-center justify-center p-4 z-50">
+    <div class="card p-5 max-w-lg w-full max-h-[88dvh] flex flex-col gap-3">
+      <div class="flex justify-between items-center">
+        <h3 id="q-edit-title" class="text-lg font-extrabold">📝 เพิ่ม / แก้ไขโจทย์</h3>
+        <button type="button" id="q-edit-close" class="chip text-sm">✖</button>
+      </div>
+      <div class="overflow-y-auto space-y-3 pr-1">
+        <div>
+          <div class="text-sm font-bold mb-1.5">1. แตะเลือกเมนูอาหาร (1–4 รายการ · แตะซ้ำได้)</div>
+          <div id="q-edit-menus" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="sa-box space-y-2">
+          <div class="text-sm font-bold">รายการในโจทย์นี้:</div>
+          <div id="q-edit-selected" class="flex flex-wrap gap-1.5"></div>
+          <div id="q-edit-total" class="text-sm font-extrabold"></div>
+        </div>
+        <div class="space-y-1">
+          <label class="block text-sm font-bold">2. การคิดเงินทอน (ลูกค้าจ่ายธนบัตร)
+            <select id="q-edit-bill" class="w-full mt-1 rounded-xl p-2.5 bg-white shadow-inner">
+              <option value="0">ไม่คิดเงินทอน (บวกยอดรวมอย่างเดียว)</option>
+              <option value="100">ธนบัตร 100 บาท</option>
+              <option value="500">ธนบัตร 500 บาท</option>
+              <option value="1000">ธนบัตร 1,000 บาท</option>
+            </select>
+          </label>
+          <p id="q-edit-change-hint" class="text-xs font-bold opacity-80"></p>
+        </div>
+        <p id="q-edit-msg" class="text-xs font-bold text-[#c9302c]"></p>
+      </div>
+      <button type="button" id="q-edit-save" class="btn w-full text-sm">💾 บันทึกโจทย์ข้อนี้</button>
     </div>
   </div>
 </section>
@@ -1450,17 +1633,25 @@ body.has-cookie .splash-footer { bottom: 62px; }
 </div>
 
 <!-- กล่องแจ้งปัญหา / ติดต่อ (เปิดจากหน้าแรก) -->
-<div id="contact-dlg" class="hidden fixed inset-0 z-[96] bg-[rgba(107,68,35,.45)] flex items-center justify-center p-4">
-  <div class="card p-5 max-w-sm w-full space-y-3 text-center">
+<div id="contact-dlg" class="hidden fixed inset-0 z-[97] bg-[rgba(107,68,35,.45)] flex items-center justify-center p-4">
+  <div class="card p-5 max-w-md w-full space-y-3">
     <div class="flex justify-between items-center">
-      <h3 class="text-lg font-bold">✉️ แจ้งปัญหา / ติดต่อ</h3>
+      <h3 class="text-lg font-bold">✉️ แจ้งปัญหา / ติดต่อผู้ดูแล</h3>
       <button type="button" id="contact-close" class="chip">✖</button>
     </div>
-    <p class="text-sm opacity-85">หากพบปัญหาการใช้งาน เว็บค้าง หรือมีข้อสงสัย สามารถติดต่อสอบถามได้ที่</p>
-    <div class="rounded-2xl p-3 font-bold text-base select-all" style="background:#fff8ea">contact@pongpakch.com</div>
-    <div class="flex gap-2">
-      <a href="mailto:contact@pongpakch.com?subject=%E0%B9%81%E0%B8%88%E0%B9%89%E0%B8%87%E0%B8%9B%E0%B8%B1%E0%B8%8D%E0%B8%AB%E0%B8%B2%20Tiny%20Caf%C3%A9%20Cashier" class="btn flex-1 text-sm">📧 ส่งอีเมล</a>
-      <button type="button" class="btn btn-sec flex-1 text-sm btn-copy-email">📋 คัดลอก</button>
+    <div class="sa-box space-y-2 text-left">
+      <div class="text-sm font-bold">🐞 ส่งข้อความแจ้งปัญหาในเว็บทันที</div>
+      <input id="rep-name" maxlength="60" placeholder="ชื่อเล่น หรือ อีเมลติดต่อกลับ (เว้นว่างได้)" class="w-full rounded-xl p-2.5 bg-white shadow-inner text-sm" />
+      <textarea id="rep-msg" rows="3" maxlength="800" placeholder="อธิบายปัญหาที่พบ เช่น กดปุ่มไหนไม่ได้, รหัสห้องเข้าไม่ได้..." class="w-full rounded-xl p-2.5 bg-white shadow-inner text-sm"></textarea>
+      <button type="button" id="btn-report-send" class="btn w-full text-sm py-2">📨 ส่งแจ้งผู้ดูแลระบบ</button>
+      <p id="rep-status" class="text-xs font-bold text-center"></p>
+    </div>
+    <div class="text-center space-y-2 pt-1">
+      <div class="text-xs opacity-75">หรือติดต่อผ่านอีเมลโดยตรง: <b>contact@pongpakch.com</b></div>
+      <div class="flex gap-2">
+        <a href="mailto:contact@pongpakch.com?subject=%E0%B9%81%E0%B8%88%E0%B9%89%E0%B8%87%E0%B8%9B%E0%B8%B1%E0%B8%8D%E0%B8%AB%E0%B8%B2%20Tiny%20Caf%C3%A9%20Cashier" class="chip flex-1 text-center text-xs">📧 ส่งอีเมล</a>
+        <button type="button" class="chip flex-1 text-xs btn-copy-email">📋 คัดลอกอีเมล</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1698,6 +1889,11 @@ const THEMES = {
   }
 };
 let THEME = THEMES[ACTIVE_THEME] || THEMES.default;
+// 👑 อีเมลแอดมินหลัก (เพิ่มอีเมลอื่นต่อท้ายในวงเล็บได้)
+const SUPER_ADMINS = ['pongpakchokrak@gmail.com'];
+let SITE_CFG = { announceOn: false, announceText: '', maintenance: false, chatEnabled: true };
+let announceDismissed = false;
+
 // ==================================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1745,6 +1941,7 @@ const show = id => {
   document.body.classList.toggle('play-bg', ['s-login','s-game','s-howto','s-teacher','s-credit','s-join'].includes(id));
   document.body.classList.toggle('xmas-admin', id === 's-admin');
   syncChatScreen(id);
+  syncMaintenanceOverlay(id);
   stopSpeak(); closeScratch();
 };
 function fixViewport() {
@@ -1830,7 +2027,7 @@ const S = {
   stats: { total_sales:0, add_correct:0, add_wrong:0, change_correct:0, change_wrong:0 },
   timer: null, patience: 1,
   clock: null, startedAt: 0, limitSec: 0, timeUp: false,
-  me: null, isAdmin: false, soundOn: true, trial: false,
+  me: null, isAdmin: false, isSuper: false, soundOn: true, trial: false,
   reduce: matchMedia('(prefers-reduced-motion: reduce)').matches
 };
 const LEVELS = {
@@ -2373,17 +2570,42 @@ const orderHtml = items => items.map(m =>
 ).join('');
 
 // ---------- เกมปกติ ----------
+function normalizeCustomQ(q) {
+  const items = (q.items || []).map(m => ({
+    name: m.name || '', en: m.en || '', price: Number(m.price) || 0,
+    emoji: m.emoji || '🍽️', img: m.img || '', gone: false
+  }));
+  const total = items.reduce((a, m) => a + m.price, 0);
+  const bill = q.bill && Number(q.bill) > total ? Number(q.bill) : null;
+  return {
+    items, sum: total, removed: null, total,
+    bill, change: bill ? bill - total : 0, cust: pick(CUSTOMERS)
+  };
+}
+
+function buildRoundsForGame(cls, lv, qCount) {
+  const custom = Array.isArray(cls?.customQuestions?.[String(lv)]) ? cls.customQuestions[String(lv)] : [];
+  if (custom.length) {
+    const picked = shuffle([...custom]).slice(0, qCount).map(normalizeCustomQ);
+    const remain = qCount - picked.length;
+    if (remain > 0) {
+      const chgN = calcChangeCount(remain);
+      const extraModes = shuffle([...Array(chgN).fill(true), ...Array(remain - chgN).fill(false)]);
+      picked.push(...extraModes.map(w => makeRound(lv, cls, w)));
+    }
+    return shuffle(picked);
+  }
+  const changeCount = calcChangeCount(qCount);
+  const modes = shuffle([...Array(changeCount).fill(true), ...Array(qCount - changeCount).fill(false)]);
+  return modes.map(wantChange => makeRound(lv, cls, wantChange));
+}
+
 async function startGame() {
   audio(); stopMusic();
   S.level = S.cls.level || 1;
   const qCount = Math.max(1, S.cls.questionCount ?? 8);
   S.total = qCount;
-  const changeCount = calcChangeCount(qCount);
-  const modes = shuffle([
-    ...Array(changeCount).fill(true),
-    ...Array(qCount - changeCount).fill(false)
-  ]);
-  S.rounds = modes.map(wantChange => makeRound(S.level, S.cls, wantChange));
+  S.rounds = buildRoundsForGame(S.cls, S.level, qCount);
   S.stats = { total_sales:0, add_correct:0, add_wrong:0, change_correct:0, change_wrong:0 };
   S.combo = 0; S.maxCombo = 0; S.score = 0; S.idx = 0; S.timeUp = false;
   S.limitSec = (S.cls.minutes || 0) * 60;
@@ -2850,6 +3072,41 @@ $$('.btn-copy-email').forEach(btn => btn.addEventListener('click', async () => {
   btn.textContent = '✅ คัดลอกแล้ว';
   setTimeout(() => btn.textContent = old, 1800);
 }));
+  $('#btn-report-send')?.addEventListener('click', async () => {
+  const msg = $('#rep-msg')?.value.trim() || '';
+  const st = $('#rep-status');
+  if (!msg) {
+    st.style.color = '#c9302c';
+    st.textContent = '⚠️ กรุณาพิมพ์รายละเอียดปัญหาที่พบก่อนส่งนะ';
+    return;
+  }
+  const btn = $('#btn-report-send');
+  btn.disabled = true;
+  btn.textContent = '⏳ กำลังส่ง...';
+  try {
+    const id = 'rep_' + Date.now() + '_' + rand(100, 999);
+    const payload = {
+      name: ($('#rep-name')?.value.trim() || S.me?.displayName || S.stu?.name || 'ผู้ใช้งานทั่วไป').slice(0, 60),
+      email: S.me?.email || '',
+      message: msg.slice(0, 800),
+      screen: CURRENT_SCREEN,
+      ua: navigator.userAgent.slice(0, 160),
+      status: 'open',
+      ts: Date.now()
+    };
+    if (db) await withTimeout(setDoc(doc(db, 'Reports', id), payload), 6000);
+    $('#rep-msg').value = '';
+    st.style.color = '#2e7d32';
+    st.textContent = '✅ ส่งข้อมูลให้ผู้ดูแลระบบเรียบร้อยแล้ว ขอบคุณที่แจ้งครับ!';
+  } catch (e) {
+    console.error(e);
+    st.style.color = '#c9302c';
+    st.textContent = '❌ ส่งไม่สำเร็จ ลองส่งผ่านอีเมลด้านล่างแทนนะ';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📨 ส่งแจ้งผู้ดูแลระบบ';
+  }
+});
 
 // ==================================================================
 // 🧑‍🏫 ครู: เข้าสู่ระบบ
@@ -2858,12 +3115,33 @@ function refreshTeacher(u) {
   S.me = u;
   const isOAuth = !!u && u.providerData?.some(p => p.providerId !== 'password');
   S.isAdmin = !!u && (u.emailVerified === true || isOAuth);
+  S.isSuper = S.isAdmin && !!u?.email && SUPER_ADMINS.includes(u.email.toLowerCase());
+
+  $('#nav-super')?.classList.toggle('hidden', !S.isSuper);
+  if ($('#admin-role-badge')) {
+    $('#admin-role-badge').textContent = S.isSuper ? '👑 แอดมินหลัก' : '🧑‍🏫 ครูผู้สอน';
+    $('#admin-role-badge').style.background = S.isSuper ? '#fff2b2' : '#fff3dd';
+  }
   $('#btn-teacher-splash').textContent = S.isAdmin
-    ? '🔓 ' + (u.displayName || u.email) + ' · เข้าแดชบอร์ด'
+    ? (S.isSuper ? '👑 ' : '🔓 ') + (u.displayName || u.email) + ' · เข้าแดชบอร์ด'
     : '🧑‍🏫 แตะเพื่อเข้าสู่ระบบ / สมัคร';
+
+  if (S.isAdmin && db && u?.uid) {
+    setDoc(doc(db, 'Teachers', u.uid), {
+      uid: u.uid,
+      email: u.email || '',
+      name: u.displayName || u.email || 'ครูผู้สอน',
+      lastLogin: Date.now()
+    }, { merge: true }).catch(() => {});
+  }
+  syncMaintenanceOverlay();
 }
 if (db) onAuthStateChanged(auth, refreshTeacher);
-else { S.isAdmin = true; $('#btn-teacher-splash').textContent = '🧑‍🏫 (โหมดทดสอบ)'; }
+else {
+  S.isAdmin = true; S.isSuper = true;
+  $('#nav-super')?.classList.remove('hidden');
+  $('#btn-teacher-splash').textContent = '👑 (โหมดทดสอบ)';
+}
 
 $('#btn-teacher-splash').addEventListener('click', () => {
   audio();
@@ -3057,13 +3335,16 @@ async function openAdmin() {
   setTab('classes');
 }
 
-const TABS = ['classes', 'students', 'dash', 'rank', 'menus'];
+const TABS = ['classes', 'students', 'dash', 'rank', 'menus', 'questions', 'super'];
 function setTab(name) {
+  if (name === 'super' && !S.isSuper) return;
   $$('.admin-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  TABS.forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== name));
+  TABS.forEach(t => $('#tab-' + t)?.classList.toggle('hidden', t !== name));
   if (name === 'dash') subscribeScores();
   if (name === 'rank') renderRank();
   if (name === 'menus') renderMenus();
+  if (name === 'questions') renderQuestionsTab();
+  if (name === 'super') loadSuperAdmin();
 }
 $$('.admin-tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
 $('#btn-rank-expand').addEventListener('click', () => {
@@ -3073,11 +3354,15 @@ $('#btn-rank-expand').addEventListener('click', () => {
 
 function fillClassSelects() {
   const opts = S.classes.map(c => `<option value="${c.id}">${esc(c.classroom_name)}</option>`).join('');
-  ['#adm-class', '#dash-class', '#menu-class', '#rank-class', '#live-class'].forEach(id => {
-    $(id).innerHTML = opts;
+  ['#adm-class', '#dash-class', '#menu-class', '#rank-class', '#live-class', '#q-class'].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    const prev = el.value;
+    el.innerHTML = opts;
+    if (prev && S.classes.some(c => c.id === prev)) el.value = prev;
   });
 }
-function renderAdmin() { renderClassList(); renderStudentRows(); renderMenus(); }
+function renderAdmin() { renderClassList(); renderStudentRows(); renderMenus(); renderQuestionsTab(); }
 
 function renderClassList() {
   $('#class-list').innerHTML = S.classes.map(c => {
@@ -3630,13 +3915,16 @@ async function createLiveGame() {
   try {
     const lv = Number($('#live-level').value), limit = Number($('#live-time').value);
     const n = Math.max(1, cls.questionCount ?? 8);
-    // ทุกระดับมีข้อทอนเงินน้อยในสัดส่วน 4/14 (เช่น 14 ข้อ มีทอน 4 ข้อ)
-    const changeCount = calcChangeCount(n);
-    const modes = shuffle([
-      ...Array(changeCount).fill('change'),
-      ...Array(n - changeCount).fill('total')
-    ]);
-    const questions = modes.map(mode => liveQuestion(cls, lv, mode));
+        const questions = buildRoundsForGame(cls, lv, n).map(r => {
+      const mode = r.bill ? 'change' : 'total';
+      return {
+        items: r.items.map(m => ({ name: m.name, en: m.en || '', price: m.price, emoji: m.emoji || '', img: m.img || '', gone: false })),
+        sum: r.sum, removed: null, total: r.total,
+        bill: mode === 'change' ? r.bill : 0,
+        change: mode === 'change' ? r.change : 0,
+        mode, answer: mode === 'change' ? r.change : r.total, cust: r.cust
+      };
+    });
     const students = S.students
       .filter(s => s.classroom === cls.id)
       .map(s => ({ id: s.id, no: s.no, name: s.name }));
@@ -4571,8 +4859,8 @@ function getGlobalChatUser() {
 function syncChatScreen(id) {
   CURRENT_SCREEN = id;
 
-  // เปิดแชทส่วนกลางอัตโนมัติบนหน้าเข้าเล่นและแดชบอร์ดครู
-  if (db && (id === 's-admin' || id === 's-login')) {
+    const globalChatOk = SITE_CFG.chatEnabled !== false;
+  if (db && globalChatOk && (id === 's-admin' || id === 's-login')) {
     const me = getGlobalChatUser();
     if (CHAT.room !== '_global_chat' || CHAT.me?.sid !== me.sid || CHAT.me?.isHost !== me.isHost) {
       openChatRoom('_global_chat', me, false);
@@ -4581,11 +4869,12 @@ function syncChatScreen(id) {
   }
 
   const allow = !!CHAT.room && (
-    (CHAT.room === '_global_chat' && (id === 's-admin' || id === 's-login')) ||
+    (CHAT.room === '_global_chat' && globalChatOk && (id === 's-admin' || id === 's-login')) ||
     (id === 's-hostlive' && !!liveHost?.code) ||
     (id === 's-howto' && !!LIVE?.sid) ||
     (['s-howto', 's-result'].includes(id) && !LIVE?.game && !S.trial && !!S.cls?.id)
   );
+
   if (!allow && ['s-splash', 's-teacher', 's-credit'].includes(id)) {
     closeChatRoom();
     return;
@@ -5393,7 +5682,217 @@ $('#btn-lang')?.addEventListener('click', () => {
 });
 
 // ==================================================================
-// 🎨 สลับธีมจากแดชบอร์ดครู (เสถียร + ซิงก์ทุกเครื่อง + กันดีดกลับ)
+// 📝 แท็บโจทย์ปัจจุบัน & คลังโจทย์กำหนดเอง (ฝั่งครู)
+// ==================================================================
+let qEditState = { idx: -1, items: [], bill: 0 };
+
+function renderQCard(q, idx, editable = false) {
+  const prices = q.items.map(m => m.price).join(' + ');
+  const calcTxt = q.bill
+    ? `รวม: ${prices} = <b>${fmt(q.total)} ฿</b> · จ่าย <b>${fmt(q.bill)} ฿</b> → ทอน <b>${fmt(q.change)} ฿</b>`
+    : `รวม: ${prices} = <b>${fmt(q.total)} ฿</b> (ไม่คิดเงินทอน)`;
+  const actions = editable
+    ? `<div class="flex gap-1 shrink-0">
+        <button type="button" class="chip text-xs" data-q-edit="${idx}">✏️</button>
+        <button type="button" class="chip text-xs" data-q-del="${idx}">🗑</button>
+      </div>`
+    : '';
+  return `<div class="sa-box space-y-2">
+    <div class="flex items-center justify-between gap-2">
+      <div class="font-extrabold text-sm">ข้อที่ ${idx + 1} ${q.bill ? '💵 (บวก + ทอน)' : '➕ (บวกยอดรวม)'}</div>
+      ${actions}
+    </div>
+    <div class="flex flex-wrap gap-1.5">
+      ${q.items.map(m => `<span class="px-2 py-0.5 rounded-lg bg-white text-xs font-semibold border border-[#f0c98f]">${esc(m.emoji || '🍽️')} ${esc(m.name)} (${m.price}฿)</span>`).join('')}
+    </div>
+    <div class="text-xs opacity-90">${calcTxt}</div>
+  </div>`;
+}
+
+function renderQuestionsTab() {
+  const cid = $('#q-class')?.value;
+  const lv = String($('#q-level')?.value || '1');
+  const cls = getC(cid);
+  const badge = $('#q-mode-badge');
+  const listEl = $('#q-list');
+  if (!cls || !listEl) return;
+
+  const custom = Array.isArray(cls.customQuestions?.[lv]) ? cls.customQuestions[lv] : [];
+  if (badge) {
+    badge.textContent = custom.length
+      ? `📌 ใช้โจทย์ที่ครูกำหนด (${custom.length} ข้อ)`
+      : '🎲 โหมดสุ่มอัตโนมัติจากเมนู';
+    badge.style.background = custom.length ? '#fff2b2' : '#eaf5e6';
+    badge.style.color = custom.length ? '#7c2d12' : '#1b5e20';
+  }
+  listEl.innerHTML = custom.length
+    ? custom.map((q, i) => renderQCard(normalizeCustomQ(q), i, true)).join('')
+    : '<div class="col-span-full text-sm opacity-70 py-4 text-center">ยังไม่ได้กำหนดโจทย์เองในระดับนี้ (ระบบจะสุ่มโจทย์จากเมนูให้อัตโนมัติ หรือกดปุ่มด้านบนเพื่อสร้าง/เพิ่มโจทย์เอง)</div>';
+}
+
+async function saveCustomQuestions(cid, lv, list) {
+  const cls = getC(cid);
+  if (!cls) return;
+  const map = { ...(cls.customQuestions || {}) };
+  if (list.length) map[String(lv)] = list;
+  else delete map[String(lv)];
+  await updateClass(cls, { customQuestions: map });
+}
+
+$('#q-class')?.addEventListener('change', () => { $('#q-preview-box')?.classList.add('hidden'); renderQuestionsTab(); });
+$('#q-level')?.addEventListener('change', () => { $('#q-preview-box')?.classList.add('hidden'); renderQuestionsTab(); });
+$('#btn-q-preview-close')?.addEventListener('click', () => $('#q-preview-box')?.classList.add('hidden'));
+
+$('#btn-q-preview')?.addEventListener('click', () => {
+  const cls = getC($('#q-class')?.value);
+  const lv = Number($('#q-level')?.value || 1);
+  if (!cls) return notice('ยังไม่มีห้องเรียน');
+  if (!S.menus.some(m => m.classroom === cls.id)) return notice('ห้องนี้ยังไม่มีเมนู', 'เพิ่มเมนูในแท็บ 🍔 เมนู ก่อนนะ');
+  const qCount = Math.max(1, cls.questionCount ?? 8);
+  const chgN = calcChangeCount(qCount);
+  const modes = shuffle([...Array(chgN).fill(true), ...Array(qCount - chgN).fill(false)]);
+  const sample = modes.map(w => makeRound(lv, cls, w));
+  $('#q-preview-list').innerHTML = sample.map((q, i) => renderQCard(q, i, false)).join('');
+  $('#q-preview-box').classList.remove('hidden');
+});
+
+$('#btn-q-gen-bank')?.addEventListener('click', async () => {
+  const cls = getC($('#q-class')?.value);
+  const lv = Number($('#q-level')?.value || 1);
+  if (!cls) return notice('ยังไม่มีห้องเรียน');
+  if (!S.menus.some(m => m.classroom === cls.id)) return notice('ห้องนี้ยังไม่มีเมนู');
+  const qCount = Math.max(1, cls.questionCount ?? 8);
+  if (!await dialog({
+    title: `สร้างชุดโจทย์ระดับ ${lv} จากเมนู?`,
+    text: `ระบบจะสุ่มโจทย์ ${qCount} ข้อลงคลังของระดับนี้ (ทับชุดเดิมหากมี) เพื่อให้ครูแก้ไขทีละข้อได้`,
+    okText: 'สร้างชุดโจทย์'
+  })) return;
+  const chgN = calcChangeCount(qCount);
+  const modes = shuffle([...Array(chgN).fill(true), ...Array(qCount - chgN).fill(false)]);
+  const generated = modes.map(w => {
+    const r = makeRound(lv, cls, w);
+    return {
+      items: r.items.map(m => ({ name: m.name, en: m.en || '', price: m.price, emoji: m.emoji || '🍽️', img: m.img || '' })),
+      total: r.total, bill: r.bill || 0, change: r.change || 0
+    };
+  });
+  await saveCustomQuestions(cls.id, lv, generated);
+  $('#q-preview-box')?.classList.add('hidden');
+  renderQuestionsTab();
+});
+
+$('#btn-q-reset')?.addEventListener('click', async () => {
+  const cls = getC($('#q-class')?.value);
+  const lv = String($('#q-level')?.value || '1');
+  if (!cls?.customQuestions?.[lv]?.length) return notice('ระดับนี้ใช้ระบบสุ่มอัตโนมัติอยู่แล้ว');
+  if (!await dialog({
+    title: `ล้างคลังโจทย์ระดับ ${lv}?`,
+    text: 'เกมจะกลับไปสุ่มโจทย์อัตโนมัติจากเมนูในห้องเหมือนเดิม',
+    okText: 'ล้างคลัง', danger: true
+  })) return;
+  await saveCustomQuestions(cls.id, lv, []);
+  renderQuestionsTab();
+});
+
+function renderQEditModal() {
+  const total = qEditState.items.reduce((a, m) => a + m.price, 0);
+  const bill = Number($('#q-edit-bill').value) || 0;
+  $('#q-edit-selected').innerHTML = qEditState.items.length
+    ? qEditState.items.map((m, i) => `<button type="button" class="chip text-xs" data-q-rem="${i}">${esc(m.emoji || '🍽️')} ${esc(m.name)} (${m.price}฿) ✖</button>`).join('')
+    : '<span class="text-xs opacity-65">ยังไม่ได้เลือกรายการอาหาร (แตะเมนูด้านบน)</span>';
+  $('#q-edit-total').textContent = `ยอดรวม: ${fmt(total)} บาท`;
+  $('#q-edit-total').style.color = total > 1000 ? '#c9302c' : '';
+  if (bill > 0) {
+    $('#q-edit-change-hint').textContent = bill > total
+      ? `✅ ลูกค้าจ่าย ${fmt(bill)} ฿ → เงินทอน = ${fmt(bill - total)} บาท`
+      : `⚠️ ธนบัตร (${fmt(bill)} ฿) ต้องมากกว่ายอดรวม (${fmt(total)} ฿)`;
+  } else {
+    $('#q-edit-change-hint').textContent = 'ข้อนี้เด็กจะตอบเฉพาะยอดรวมทั้งหมด';
+  }
+  $('#q-edit-msg').textContent = '';
+}
+
+function openQEditModal(editIdx = -1) {
+  const cls = getC($('#q-class')?.value);
+  const lv = String($('#q-level')?.value || '1');
+  if (!cls) return notice('ยังไม่มีห้องเรียน');
+  const menus = S.menus.filter(m => m.classroom === cls.id && m.price > 0);
+  if (!menus.length) return notice('ห้องนี้ยังไม่มีเมนู', 'เพิ่มเมนูในแท็บ 🍔 เมนู ก่อนนะ');
+
+  const existing = editIdx >= 0 ? cls.customQuestions?.[lv]?.[editIdx] : null;
+  qEditState = {
+    idx: editIdx,
+    items: existing ? existing.items.map(m => ({ ...m })) : [],
+    bill: existing?.bill || 0
+  };
+  $('#q-edit-title').textContent = editIdx >= 0 ? `✏️ แก้ไขโจทย์ข้อที่ ${editIdx + 1} (ระดับ ${lv})` : `➕ เพิ่มโจทย์เอง (ระดับ ${lv})`;
+  $('#q-edit-bill').value = String(qEditState.bill || 0);
+  $('#q-edit-menus').innerHTML = menus.map(m =>
+    `<button type="button" class="chip text-xs" data-q-add-menu="${m.id}">${esc(m.emoji || '🍽️')} ${esc(m.name)} (${m.price}฿)</button>`
+  ).join('');
+  renderQEditModal();
+  $('#q-edit-modal').classList.remove('hidden');
+}
+
+$('#btn-q-add')?.addEventListener('click', () => openQEditModal(-1));
+$('#q-edit-close')?.addEventListener('click', () => $('#q-edit-modal').classList.add('hidden'));
+$('#q-edit-modal')?.addEventListener('click', e => { if (e.target.id === 'q-edit-modal') $('#q-edit-modal').classList.add('hidden'); });
+$('#q-edit-bill')?.addEventListener('change', renderQEditModal);
+
+$('#q-edit-menus')?.addEventListener('click', e => {
+  const id = e.target.closest('[data-q-add-menu]')?.dataset.qAddMenu;
+  if (!id) return;
+  if (qEditState.items.length >= 4) return $('#q-edit-msg').textContent = '⚠️ เลือกได้สูงสุด 4 รายการต่อข้อ';
+  const m = S.menus.find(x => x.id === id);
+  if (!m) return;
+  qEditState.items.push({ name: m.name, en: m.en || '', price: Number(m.price) || 0, emoji: m.emoji || '🍽️', img: m.img || '' });
+  renderQEditModal();
+});
+
+$('#q-edit-selected')?.addEventListener('click', e => {
+  const i = e.target.closest('[data-q-rem]')?.dataset.qRem;
+  if (i === undefined) return;
+  qEditState.items.splice(Number(i), 1);
+  renderQEditModal();
+});
+
+$('#q-edit-save')?.addEventListener('click', async () => {
+  const cls = getC($('#q-class')?.value);
+  const lv = String($('#q-level')?.value || '1');
+  if (!cls) return;
+  if (!qEditState.items.length) return $('#q-edit-msg').textContent = '⚠️ เลือกเมนูอาหารอย่างน้อย 1 รายการก่อนนะ';
+  const total = qEditState.items.reduce((a, m) => a + m.price, 0);
+  if (total > 1000) return $('#q-edit-msg').textContent = '⚠️ ยอดรวมต้องไม่เกิน 1,000 บาท';
+  const bill = Number($('#q-edit-bill').value) || 0;
+  if (bill > 0 && bill <= total) return $('#q-edit-msg').textContent = '⚠️ ธนบัตรต้องมีค่ามากกว่ายอดรวมอาหาร';
+
+  const qObj = { items: qEditState.items, total, bill, change: bill ? bill - total : 0 };
+  const list = Array.isArray(cls.customQuestions?.[lv]) ? [...cls.customQuestions[lv]] : [];
+  if (qEditState.idx >= 0) list[qEditState.idx] = qObj;
+  else list.push(qObj);
+  await saveCustomQuestions(cls.id, lv, list);
+  $('#q-edit-modal').classList.add('hidden');
+  renderQuestionsTab();
+});
+
+$('#q-list')?.addEventListener('click', async e => {
+  const editI = e.target.closest('[data-q-edit]')?.dataset.qEdit;
+  const delI = e.target.closest('[data-q-del]')?.dataset.qDel;
+  const cls = getC($('#q-class')?.value);
+  const lv = String($('#q-level')?.value || '1');
+  if (!cls) return;
+  if (editI !== undefined) return openQEditModal(Number(editI));
+  if (delI !== undefined) {
+    if (!await dialog({ title: `ลบโจทย์ข้อที่ ${Number(delI) + 1}?`, okText: 'ลบ', danger: true })) return;
+    const list = [...(cls.customQuestions?.[lv] || [])];
+    list.splice(Number(delI), 1);
+    await saveCustomQuestions(cls.id, lv, list);
+    renderQuestionsTab();
+  }
+});
+
+// ==================================================================
+// 👑 ศูนย์ควบคุมแอดมินหลัก (ธีม, ประกาศ, ปิดปรับปรุง, สถิติ, แจ้งปัญหา)
 // ==================================================================
 let themeLockUntil = 0;
 
@@ -5404,45 +5903,221 @@ function applyThemeLocal(name) {
   CUSTOMERS = THEME.customers;
   MELODY = MELODIES[THEME.music] || MELODIES.cafe;
   try { localStorage.setItem('tc_theme', ACTIVE_THEME); } catch {}
-  if ($('#adm-theme')) $('#adm-theme').value = ACTIVE_THEME;
+  if ($('#sa-theme')) $('#sa-theme').value = ACTIVE_THEME;
   applyTheme();
   if (typeof applyLang === 'function') applyLang();
   if (musicTimer) { stopMusic(); startMusic(); }
 }
 
-async function setActiveTheme(name, save = false) {
-  applyThemeLocal(name);
-  if (!save || !db || !S.isAdmin || !S.me) return;
+function syncAnnouncementBar() {
+  const bar = $('#site-announce');
+  if (!bar) return;
+  const showBar = !!SITE_CFG.announceOn && !!SITE_CFG.announceText && !announceDismissed;
+  if ($('#site-announce-text')) $('#site-announce-text').textContent = '📢 ' + (SITE_CFG.announceText || '');
+  bar.classList.toggle('hidden', !showBar);
+}
 
+function syncMaintenanceOverlay(screenId = CURRENT_SCREEN) {
+  const ov = $('#maint-overlay');
+  if (!ov) return;
+  const block = !!SITE_CFG.maintenance && !S.isSuper && screenId !== 's-teacher';
+  ov.classList.toggle('hidden', !block);
+}
+
+function applySiteConfig(cfg = {}) {
+  const prevAnn = SITE_CFG.announceText;
+  SITE_CFG = {
+    announceOn: !!cfg.announceOn,
+    announceText: String(cfg.announceText || ''),
+    maintenance: !!cfg.maintenance,
+    chatEnabled: cfg.chatEnabled !== false
+  };
+  if (SITE_CFG.announceText !== prevAnn) announceDismissed = false;
+  if (cfg.theme && THEMES[cfg.theme] && cfg.theme !== ACTIVE_THEME && Date.now() >= themeLockUntil) {
+    applyThemeLocal(cfg.theme);
+  }
+  if ($('#sa-theme')) $('#sa-theme').value = ACTIVE_THEME;
+  if ($('#sa-ann-on')) $('#sa-ann-on').checked = SITE_CFG.announceOn;
+  if ($('#sa-ann-text') && document.activeElement !== $('#sa-ann-text')) $('#sa-ann-text').value = SITE_CFG.announceText;
+  if ($('#sa-maint')) $('#sa-maint').checked = SITE_CFG.maintenance;
+  if ($('#sa-chat-on')) $('#sa-chat-on').checked = SITE_CFG.chatEnabled;
+  syncAnnouncementBar();
+  syncMaintenanceOverlay();
+  syncChatScreen(CURRENT_SCREEN);
+}
+
+async function saveSiteConfig(patch) {
+  if (!S.isSuper) return notice('สิทธิ์ไม่เพียงพอ', 'เฉพาะแอดมินหลักเท่านั้นที่แก้ไขการตั้งค่าเว็บได้');
+  applySiteConfig({ ...SITE_CFG, theme: ACTIVE_THEME, ...patch });
+  if (!db) return;
   themeLockUntil = Date.now() + 4000;
-  const sel = $('#adm-theme');
-  if (sel) sel.disabled = true;
   try {
-    await withTimeout(setDoc(doc(db, 'LiveGames', '_site_theme'), {
-      theme: ACTIVE_THEME,
-      teacherUid: S.me.uid,
-      updatedAt: Date.now()
+    await withTimeout(setDoc(doc(db, 'LiveGames', '_site_config'), {
+      ...SITE_CFG,
+      theme: patch.theme || ACTIVE_THEME,
+      updatedAt: Date.now(),
+      updatedBy: S.me?.email || ''
     }, { merge: true }), 6000);
+    if (patch.theme) {
+      await setDoc(doc(db, 'LiveGames', '_site_theme'), { theme: patch.theme, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+    }
     SFX.ok();
   } catch (err) {
-    console.warn('Theme cloud sync blocked:', err.code || err.message);
-    if (err.code === 'permission-denied') {
-      await notice(
-        'เปลี่ยนธีมเฉพาะเครื่องนี้แล้ว',
-        'หากต้องการให้ธีมซิงก์ไปเครื่องนักเรียนทุกคน ให้เพิ่มกฎสำหรับ LiveGames/_site_theme ใน Firebase Firestore Rules'
-      );
-    }
-  } finally {
-    if (sel) {
-      sel.value = ACTIVE_THEME;
-      sel.disabled = false;
-    }
+    console.error('saveSiteConfig err:', err);
+    await notice('บันทึกตั้งค่าไม่สำเร็จ', err.message || 'ตรวจสอบกฎ Firestore Rules ของ LiveGames/_site_config');
   }
 }
 
-$('#adm-theme')?.addEventListener('change', e => {
+$('#site-announce-close')?.addEventListener('click', () => {
+  announceDismissed = true;
+  syncAnnouncementBar();
+});
+$('#btn-maint-admin')?.addEventListener('click', () => {
+  show('s-teacher');
+  setAuthMode('login');
+});
+$('#sa-theme')?.addEventListener('change', e => {
   SFX.press();
-  setActiveTheme(e.target.value, true);
+  applyThemeLocal(e.target.value);
+  saveSiteConfig({ theme: e.target.value });
+});
+$('#btn-sa-save-ann')?.addEventListener('click', async () => {
+  await saveSiteConfig({
+    announceOn: !!$('#sa-ann-on')?.checked,
+    announceText: $('#sa-ann-text')?.value.trim() || ''
+  });
+  await notice('บันทึกประกาศแล้ว ✅');
+});
+$('#sa-maint')?.addEventListener('change', e => saveSiteConfig({ maintenance: !!e.target.checked }));
+$('#sa-chat-on')?.addEventListener('change', e => saveSiteConfig({ chatEnabled: !!e.target.checked }));
+
+async function loadSuperAdmin() {
+  if (!S.isSuper) return;
+  const btn = $('#btn-sa-refresh');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังโหลด...'; }
+  try {
+    if (!db) {
+      $('#sa-cards').innerHTML = '<div class="card p-3 col-span-full text-sm">โหมดทดสอบ (ไม่ได้เชื่อม Firebase)</div>';
+      return;
+    }
+    const [tSnap, cSnap, sSnap, scSnap, lSnap, rSnap] = await Promise.all([
+      getDocs(collection(db, 'Teachers')).catch(() => ({ docs: [] })),
+      getDocs(collection(db, 'Classrooms')),
+      getDocs(collection(db, 'Students')),
+      getDocs(collection(db, 'Scores')),
+      getDocs(collection(db, 'LiveGames')),
+      getDocs(collection(db, 'Reports')).catch(() => ({ docs: [] }))
+    ]);
+
+    const allClasses = cSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const allStudents = sSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const allScores = scSnap.docs.map(d => d.data());
+    const liveGames = lSnap.docs
+      .filter(d => !d.id.startsWith('_') && !d.id.startsWith('cls_'))
+      .map(d => ({ id: d.id, ...d.data() }));
+    const reports = rSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+    // รวมรายชื่อครูจาก Teachers + เจ้าของห้องเรียน
+    const tMap = new Map();
+    tSnap.docs.forEach(d => {
+      const x = d.data();
+      const key = (x.email || d.id).toLowerCase();
+      tMap.set(key, { name: x.name || x.email || 'ครู', email: x.email || '—', lastLogin: x.lastLogin || 0, classes: 0, students: 0 });
+    });
+    allClasses.forEach(c => {
+      const key = String(c.created_by || c.teacherUid || 'unknown').toLowerCase();
+      if (!tMap.has(key)) tMap.set(key, { name: c.created_by || 'ครู', email: c.created_by || '—', lastLogin: 0, classes: 0, students: 0 });
+      const row = tMap.get(key);
+      row.classes++;
+      row.students += allStudents.filter(s => s.classroom === c.id).length;
+    });
+    const teachers = [...tMap.values()].sort((a, b) => b.classes - a.classes || b.lastLogin - a.lastLogin);
+
+    const kpi = (k, v) => `<div class="card p-3"><div class="text-xs opacity-70">${k}</div><div class="text-2xl font-extrabold">${v}</div></div>`;
+    const activeLive = liveGames.filter(g => g.status && g.status !== 'done').length;
+    $('#sa-cards').innerHTML =
+      kpi('👩‍🏫 ครูทั้งหมด', fmt(teachers.length)) +
+      kpi('🏫 ห้องเรียนทั้งหมด', fmt(allClasses.length)) +
+      kpi('👧 นักเรียนทั้งหมด', fmt(allStudents.length)) +
+      kpi('🎮 รอบที่เล่นแล้ว', fmt(allScores.length)) +
+      kpi('📡 เกมสด (เปิดอยู่)', `${activeLive}/${liveGames.length}`);
+
+    $('#sa-teachers').innerHTML = teachers.map(t => `<tr>
+      <td class="font-bold">${esc(t.name)}</td>
+      <td>${esc(t.email)}</td>
+      <td>${t.classes}</td>
+      <td>${t.students}</td>
+      <td>${t.lastLogin ? new Date(t.lastLogin).toLocaleString('th-TH') : '—'}</td>
+    </tr>`).join('') || '<tr><td colspan="5" class="opacity-70 text-center py-4">ยังไม่มีข้อมูลครู</td></tr>';
+
+    const openRep = reports.filter(r => r.status !== 'done').length;
+    if ($('#sa-rep-count')) $('#sa-rep-count').textContent = openRep ? `รอแก้ไข ${openRep}` : `ทั้งหมด ${reports.length}`;
+    $('#sa-reports').innerHTML = reports.map(r => {
+      const done = r.status === 'done';
+      return `<div class="sa-box space-y-1.5 text-sm" style="${done ? 'opacity:.65;background:#f3f4f6' : ''}">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-bold">${esc(r.name || 'ผู้ใช้')} ${r.email ? `<span class="text-xs opacity-70">(${esc(r.email)})</span>` : ''}</div>
+          <span class="text-[11px] opacity-65">${r.ts ? new Date(r.ts).toLocaleString('th-TH') : ''}</span>
+        </div>
+        <p class="whitespace-pre-line text-xs sm:text-sm">${esc(r.message)}</p>
+        <div class="text-[11px] opacity-60 truncate">หน้า: ${esc(r.screen || '—')} · ${esc(r.ua || '')}</div>
+        <div class="flex gap-1.5 pt-1">
+          <button type="button" class="chip text-xs" data-rep-toggle="${r.id}" data-rep-done="${done ? '1' : '0'}">${done ? '↩ เปิดอีกครั้ง' : '✅ แก้ไขแล้ว'}</button>
+          <button type="button" class="chip text-xs" data-rep-del="${r.id}">🗑 ลบ</button>
+        </div>
+      </div>`;
+    }).join('') || '<div class="text-sm opacity-70 text-center py-8">🎉 ยังไม่มีข้อความแจ้งปัญหา</div>';
+  } catch (e) {
+    console.error('loadSuperAdmin err:', e);
+    await notice('โหลดข้อมูลแอดมินไม่สำเร็จ', e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 รีเฟรชข้อมูล'; }
+  }
+}
+
+$('#btn-sa-refresh')?.addEventListener('click', loadSuperAdmin);
+$('#sa-reports')?.addEventListener('click', async e => {
+  if (!S.isSuper || !db) return;
+  const tog = e.target.closest('[data-rep-toggle]');
+  if (tog) {
+    const next = tog.dataset.repDone === '1' ? 'open' : 'done';
+    await setDoc(doc(db, 'Reports', tog.dataset.repToggle), { status: next }, { merge: true });
+    loadSuperAdmin();
+    return;
+  }
+  const del = e.target.closest('[data-rep-del]');
+  if (del) {
+    if (!await dialog({ title: 'ลบรายงานปัญหานี้?', okText: 'ลบ', danger: true })) return;
+    await deleteDoc(doc(db, 'Reports', del.dataset.repDel));
+    loadSuperAdmin();
+  }
+});
+
+$('#btn-sa-clear-chat')?.addEventListener('click', async () => {
+  if (!S.isSuper || !db) return;
+  if (!await dialog({ title: 'ล้างข้อความแชทส่วนกลางทั้งหมด?', text: 'ลบข้อความในห้องแชทส่วนกลางทั้งหมด (กู้คืนไม่ได้)', okText: 'ล้างแชท', danger: true })) return;
+  const snap = await getDocs(collection(db, 'LiveGames', '_global_chat', 'chat'));
+  for (const d of snap.docs) await deleteDoc(d.ref);
+  await notice('ล้างแชทส่วนกลางแล้ว ✅', `ลบทั้งหมด ${snap.size} ข้อความ`);
+});
+
+$('#btn-sa-clean-live')?.addEventListener('click', async () => {
+  if (!S.isSuper || !db) return;
+  if (!await dialog({ title: 'ล้างห้องเกมสดเก่า?', text: 'จะลบห้องเกมสดที่จบเกมแล้ว หรือสร้างค้างไว้เกิน 7 วัน', okText: 'ล้างห้องเก่า', danger: true })) return;
+  const snap = await getDocs(collection(db, 'LiveGames'));
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  let removed = 0;
+  for (const d of snap.docs) {
+    if (d.id.startsWith('_') || d.id.startsWith('cls_')) continue;
+    const x = d.data();
+    const createdMs = x.createdAt ? new Date(x.createdAt).getTime() : 0;
+    if (x.status === 'done' || (createdMs && createdMs < cutoff)) {
+      await deleteDoc(d.ref);
+      removed++;
+    }
+  }
+  await notice('ล้างห้องเกมสดเรียบร้อย ✅', `ลบห้องเก่าออกทั้งหมด ${removed} ห้อง`);
+  loadSuperAdmin();
 });
 
 try {
@@ -5452,9 +6127,12 @@ try {
 applyThemeLocal(ACTIVE_THEME);
 
 if (db) {
-  onSnapshot(doc(db, 'LiveGames', '_site_theme'), snap => {
-    if (Date.now() < themeLockUntil) return;
+  onSnapshot(doc(db, 'LiveGames', '_site_config'), snap => {
     if (snap.metadata.hasPendingWrites) return;
+    if (snap.exists()) applySiteConfig(snap.data());
+  }, () => {});
+  onSnapshot(doc(db, 'LiveGames', '_site_theme'), snap => {
+    if (Date.now() < themeLockUntil || snap.metadata.hasPendingWrites) return;
     const t = snap.data()?.theme;
     if (t && THEMES[t] && t !== ACTIVE_THEME) applyThemeLocal(t);
   }, () => {});
