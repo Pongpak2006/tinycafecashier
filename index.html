@@ -695,40 +695,61 @@ body.xmas-admin {
 #net-pill.synced { background: #dcfce7; color: #166534; border-color: #86efac; }
 #net-pill.hidden { display: none !important; }
 
-/* ========== แถบแจ้งความปลอดภัย & PDPA (ฟีลคุกกี้) ========== */
+/* ========== แถบคุกกี้ / ความปลอดภัยแบบบาง ยาวเต็มจอซ้าย-ขวา ========== */
 #privacy-banner {
   position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 98;
-  max-width: 780px;
+  background: rgba(255, 253, 247, .97);
+  backdrop-filter: blur(8px);
+  border-top: 2px solid #e0b98a;
+  box-shadow: 0 -6px 20px rgba(74, 42, 24, .14);
+  padding: 9px 16px calc(9px + env(safe-area-inset-bottom));
+  animation: cookieUp .3s ease-out;
+}
+#privacy-banner.hidden { display: none !important; }
+.privacy-inner {
+  max-width: 1240px;
   margin: 0 auto;
-  background: #fffdf7;
-  border: 2.5px solid #e0b98a;
-  border-left: 8px solid var(--accent);
-  border-radius: 22px;
-  box-shadow: 0 12px 30px rgba(74, 42, 24, .28);
-  padding: 14px 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  animation: cookieUp .35s ease-out;
+  gap: 8px 16px;
 }
-#privacy-banner.hidden { display: none !important; }
-.privacy-tip {
-  display: inline-block;
-  margin-top: 4px;
-  padding: 3px 9px;
-  border-radius: 10px;
-  background: #eaf5e6;
-  color: #1b5e20;
+.priv-more-link {
+  background: none;
+  border: 0;
+  padding: 0 2px;
+  margin-left: 4px;
+  color: var(--coral);
   font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.priv-ok-btn {
+  padding: 6px 16px !important;
+  font-size: 13px !important;
+  border-radius: 12px !important;
+  box-shadow: 0 3px 0 var(--coralDark) !important;
+  white-space: nowrap;
+}
+.priv-ok-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--coralDark) !important;
+}
+.priv-sec-box {
+  background: #fff8ea;
+  border: 1.5px solid #f0c98f;
+  border-radius: 16px;
+  padding: 12px 14px;
 }
 @keyframes cookieUp {
-  from { opacity: 0; transform: translateY(24px); }
+  from { opacity: 0; transform: translateY(100%); }
   to { opacity: 1; transform: translateY(0); }
 }
 </style>
@@ -1437,21 +1458,104 @@ body.xmas-admin {
   </div>
 </div>
   <button type="button" id="net-pill" class="hidden" title="แตะเพื่อลองส่งคะแนนที่ค้างอยู่"></button>
-  <!-- แถบแจ้งความปลอดภัย & PDPA (ฟีลคุกกี้) -->
+  <!-- แถบคุกกี้ / ความปลอดภัยแบบบาง ยาวเต็มจอซ้าย-ขวา -->
 <aside id="privacy-banner" class="hidden" role="dialog" aria-label="ความปลอดภัยและความเป็นส่วนตัว">
-  <div class="flex-1 min-w-[230px] text-left space-y-1">
-    <div id="priv-title" class="font-extrabold text-sm md:text-base flex items-center gap-1.5">
-      🛡️ ปลอดภัยสำหรับเด็ก · นโยบายความเป็นส่วนตัว (PDPA)
-    </div>
-    <p id="priv-desc" class="text-xs md:text-sm leading-relaxed opacity-90">
-      เว็บไซต์นี้ไม่มีโฆษณา ใช้พื้นที่เก็บข้อมูลในเครื่อง (Cookie / Cache) เพื่อช่วยให้เล่นได้แม้เน็ตช้า และบันทึกเฉพาะคะแนนการเรียนรู้
-      <br><span class="privacy-tip">💡 แนะนำเพื่อความปลอดภัย: ใส่เพียง "เลขที่", "ชื่อสมมติ" หรือ "ชื่อจริง (ไม่ใส่นามสกุล)"</span>
+  <div class="privacy-inner">
+    <p class="text-xs sm:text-sm leading-snug flex-1 min-w-[220px]">
+      <span id="priv-short">🍪 เว็บไซต์นี้ไม่มีโฆษณา ใช้ Cache ช่วยให้เล่นได้แม้เน็ตช้า และเพื่อความปลอดภัยแนะนำให้ใส่เพียง <b>เลขที่ / ชื่อสมมติ / ชื่อจริง (ไม่ใส่นามสกุล)</b></span>
+      <button type="button" id="btn-privacy-more" class="priv-more-link">อ่านเพิ่มเติม</button>
     </p>
-  </div>
-  <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
-    <button type="button" id="btn-privacy-ok" class="btn text-sm py-2.5 px-5 w-full sm:w-auto">✅ รับทราบและใช้งานต่อ</button>
+    <button type="button" id="btn-privacy-ok" class="btn priv-ok-btn">✅ รับทราบ</button>
   </div>
 </aside>
+
+<!-- หน้าต่างรายละเอียดฉบับเต็ม (ความปลอดภัย + วัตถุประสงค์ + ผู้จัดทำ) -->
+<div id="privacy-modal" class="hidden fixed inset-0 z-[99] bg-[rgba(74,42,24,.5)] flex items-center justify-center p-3 md:p-5">
+  <div class="card p-5 max-w-xl w-full max-h-[86dvh] flex flex-col gap-3">
+    <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#f3dcc0]">
+      <h3 id="priv-modal-title" class="text-lg md:text-xl font-extrabold">🛡️ นโยบายความเป็นส่วนตัว วัตถุประสงค์ และผู้จัดทำ</h3>
+      <button type="button" id="priv-modal-close" class="chip text-sm">✖</button>
+    </div>
+
+    <div class="overflow-y-auto space-y-3 text-sm leading-relaxed pr-1">
+      <!-- เนื้อหาภาษาไทย -->
+      <div id="priv-modal-th" class="space-y-3">
+        <div class="priv-sec-box space-y-1.5">
+          <div class="font-extrabold text-base">🎯 วัตถุประสงค์ของเว็บไซต์</div>
+          <ul class="list-disc list-inside space-y-1 opacity-90">
+            <li>พัฒนาเป็นสื่อการสอนคณิตศาสตร์ดิจิทัลสำหรับนักเรียนประถมศึกษา (ป.1–ป.3) เพื่อฝึกทักษะ<b>การบวกเลขไม่เกิน 1,000</b> และ<b>การคิดเงินทอน</b>ผ่านสถานการณ์จำลองร้านอาหาร</li>
+            <li>รองรับทั้งการฝึกฝนรายบุคคล การแข่งขันเกมสดในห้องเรียน (Live Game) และระบบ<b>กึ่งออนไลน์</b>สำหรับพื้นที่ที่อินเทอร์เน็ตช้า</li>
+            <li>รองรับภาษาไทย–อังกฤษ (TH / EN) พร้อมเสียงอ่านโจทย์ เพื่อให้ครูสามารถนำไปบูรณาการร่วมกับรายวิชาอื่นได้</li>
+          </ul>
+        </div>
+
+        <div class="priv-sec-box space-y-1.5" style="background:#eaf5e6;border-color:#a5d6a7">
+          <div class="font-extrabold text-base text-[#1b5e20]">🛡️ ความปลอดภัยและความเป็นส่วนตัว (PDPA)</div>
+          <ul class="list-disc list-inside space-y-1 opacity-90">
+            <li><b>ไม่มีโฆษณา</b> ไม่มีการเก็บข้อมูลเพื่อการพาณิชย์ และไม่เปิดเผยข้อมูลแก่บุคคลภายนอก</li>
+            <li><b>การใช้ Cookie / Cache:</b> เก็บข้อมูลไว้ในเครื่องผู้ใช้เพื่อจำภาษา ธีม ห้องเรียนล่าสุด และสำรองคะแนนชั่วคราวเมื่ออินเทอร์เน็ตหลุด</li>
+            <li><b>คำแนะนำเพื่อความปลอดภัยของนักเรียน:</b> เพื่อหลีกเลี่ยงการเก็บข้อมูลส่วนบุคคลที่เกินจำเป็น แนะนำให้ครูและนักเรียนใช้เพียง <b>"เลขที่"</b>, <b>"ชื่อสมมติ"</b> หรือ <b>"ชื่อจริง (ไม่ใส่นามสกุล)"</b> แทนชื่อ-นามสกุลเต็ม</li>
+            <li><b>สิทธิ์ในการจัดการข้อมูล:</b> คุณครูผู้ดูแลห้องเรียนสามารถแก้ไขหรือลบรายชื่อและผลคะแนนออกจากระบบได้ทุกเมื่อผ่านแดชบอร์ดครู</li>
+          </ul>
+        </div>
+
+        <div class="priv-sec-box space-y-1.5">
+          <div class="font-extrabold text-base">👥 คณะผู้จัดทำและอาจารย์ที่ปรึกษา</div>
+          <ul class="space-y-1 text-xs sm:text-sm">
+            <li>🧑‍🎓 นายทู ไม่มีนามสกุล <span class="opacity-70">(6204009606)</span></li>
+            <li>🧑‍🎓 นางสาวตัสนีม ดือราแม <span class="opacity-70">(6604018496)</span></li>
+            <li>👨‍💻 <b>นายพงศ์ภัค โชครักษ์</b> <span class="opacity-70">(6704001889 · ผู้พัฒนาเกม)</span></li>
+            <li>🧑‍🎓 นายกิตติธัช สาระพันธ์ <span class="opacity-70">(6704014130)</span></li>
+            <li>🧑‍🎓 นางสาวปิรัชญา สุขเจริญ <span class="opacity-70">(6704017398)</span></li>
+            <li>🧑‍🎓 นางสาวปัญจภรณ์ ท่วมเพ็ชร <span class="opacity-70">(6804018791)</span></li>
+          </ul>
+          <div class="pt-1.5 mt-1.5 border-t border-[#e0b98a] font-bold">👩‍🏫 เสนอ อาจารย์ประภาพร วิชญศาสตรา</div>
+          <div class="text-xs opacity-75">✉️ ติดต่อ / แจ้งปัญหาการใช้งาน: <b>contact@pongpakch.com</b></div>
+        </div>
+      </div>
+
+      <!-- เนื้อหาภาษาอังกฤษ -->
+      <div id="priv-modal-en" class="hidden space-y-3">
+        <div class="priv-sec-box space-y-1.5">
+          <div class="font-extrabold text-base">🎯 Purpose & Objectives</div>
+          <ul class="list-disc list-inside space-y-1 opacity-90">
+            <li>An interactive math learning game for primary students (Grades 1–3) to practice <b>addition up to 1,000</b> and <b>calculating change</b> in a café setting.</li>
+            <li>Supports solo practice, real-time classroom competition (Live Game), and <b>semi-online play</b> for slow school networks.</li>
+            <li>Supports Thai & English (TH / EN) with read-aloud questions for cross-subject classroom integration.</li>
+          </ul>
+        </div>
+
+        <div class="priv-sec-box space-y-1.5" style="background:#eaf5e6;border-color:#a5d6a7">
+          <div class="font-extrabold text-base text-[#1b5e20]">🛡️ Kid-Safe & Privacy Policy (PDPA)</div>
+          <ul class="list-disc list-inside space-y-1 opacity-90">
+            <li><b>100% Ad-free</b> with no commercial tracking or third-party data sharing.</li>
+            <li><b>Local Storage / Cache:</b> Used only to remember language, theme, recent classroom, and offline score queues.</li>
+            <li><b>Privacy Recommendation:</b> For student safety, we recommend entering only a <b>student number</b>, <b>nickname/alias</b>, or <b>first name (without surname)</b>.</li>
+            <li><b>Data Control:</b> Teachers can edit or permanently delete student lists and score records anytime from the Teacher Dashboard.</li>
+          </ul>
+        </div>
+
+        <div class="priv-sec-box space-y-1.5">
+          <div class="font-extrabold text-base">👥 Development Team & Advisor</div>
+          <ul class="space-y-1 text-xs sm:text-sm">
+            <li>🧑‍🎓 Mr. Tu (6204009606)</li>
+            <li>🧑‍🎓 Ms. Tasneem Dueraemae (6604018496)</li>
+            <li>👨‍💻 <b>Mr. Pongpak Chokrak</b> (6704001889 · Game Developer)</li>
+            <li>🧑‍🎓 Mr. Kittithat Saraphan (6704014130)</li>
+            <li>🧑‍🎓 Ms. Piratchaya Sukcharoen (6704017398)</li>
+            <li>🧑‍🎓 Ms. Panjaporn Thuamphet (6804018791)</li>
+          </ul>
+          <div class="pt-1.5 mt-1.5 border-t border-[#e0b98a] font-bold">👩‍🏫 Advisor: Ajarn Praphaporn Wichayasastra</div>
+          <div class="text-xs opacity-75">✉️ Contact / Support: <b>contact@pongpakch.com</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pt-1">
+      <button type="button" id="priv-modal-ok" class="btn w-full text-sm">✅ รับทราบและปิดหน้าต่าง</button>
+    </div>
+  </div>
+</div>
   <!-- เลเยอร์สติกเกอร์ลอยขึ้นหน้าจอ (ไม่บังการกด) -->
 <div id="react-layer"></div>
 
@@ -5086,19 +5190,23 @@ function applyLang() {
   if (helpTitle) helpTitle.textContent = en ? '📖 User Guide' : '📖 คู่มือการใช้งาน';
   $('#help-login-th')?.classList.toggle('hidden', en);
   $('#help-login-en')?.classList.toggle('hidden', !en);
-    // แถบความปลอดภัย / PDPA (#privacy-banner)
+      // แถบคุกกี้ / ความปลอดภัย & หน้าต่างอ่านเพิ่มเติม
   if ($('#btn-privacy')) $('#btn-privacy').textContent = en ? '🛡️ Privacy' : '🛡️ ความเป็นส่วนตัว';
-  if ($('#priv-title')) {
-    $('#priv-title').textContent = en
-      ? '🛡️ Kid-Safe · Privacy & Cookie Notice (PDPA)'
-      : '🛡️ ปลอดภัยสำหรับเด็ก · นโยบายความเป็นส่วนตัว (PDPA)';
+  if ($('#priv-short')) {
+    $('#priv-short').innerHTML = en
+      ? '🍪 Ad-free site using local Cache for offline play. For privacy, use only a <b>student number / nickname / first name (no surname)</b>.'
+      : '🍪 เว็บไซต์นี้ไม่มีโฆษณา ใช้ Cache ช่วยให้เล่นได้แม้เน็ตช้า และเพื่อความปลอดภัยแนะนำให้ใส่เพียง <b>เลขที่ / ชื่อสมมติ / ชื่อจริง (ไม่ใส่นามสกุล)</b>';
   }
-  if ($('#priv-desc')) {
-    $('#priv-desc').innerHTML = en
-      ? 'This site is ad-free, uses local storage (Cache) for offline play, and saves only learning scores.<br><span class="privacy-tip">💡 Privacy Tip: Use only a student number, nickname, or first name (no surname).</span>'
-      : 'เว็บไซต์นี้ไม่มีโฆษณา ใช้พื้นที่เก็บข้อมูลในเครื่อง (Cookie / Cache) เพื่อช่วยให้เล่นได้แม้เน็ตช้า และบันทึกเฉพาะคะแนนการเรียนรู้<br><span class="privacy-tip">💡 แนะนำเพื่อความปลอดภัย: ใส่เพียง "เลขที่", "ชื่อสมมติ" หรือ "ชื่อจริง (ไม่ใส่นามสกุล)"</span>';
+  if ($('#btn-privacy-more')) $('#btn-privacy-more').textContent = en ? 'Read more' : 'อ่านเพิ่มเติม';
+  if ($('#btn-privacy-ok')) $('#btn-privacy-ok').textContent = en ? '✅ Got it' : '✅ รับทราบ';
+  if ($('#priv-modal-title')) {
+    $('#priv-modal-title').textContent = en
+      ? '🛡️ Privacy Policy, Objectives & Credits'
+      : '🛡️ นโยบายความเป็นส่วนตัว วัตถุประสงค์ และผู้จัดทำ';
   }
-  if ($('#btn-privacy-ok')) $('#btn-privacy-ok').textContent = en ? '✅ Got it, Continue' : '✅ รับทราบและใช้งานต่อ';
+  if ($('#priv-modal-ok')) $('#priv-modal-ok').textContent = en ? '✅ Got it & Close' : '✅ รับทราบและปิดหน้าต่าง';
+  $('#priv-modal-th')?.classList.toggle('hidden', en);
+  $('#priv-modal-en')?.classList.toggle('hidden', !en);
 }
 
 $('#btn-lang')?.addEventListener('click', () => {
@@ -5292,22 +5400,33 @@ if ('serviceWorker' in navigator) {
 }
 
 // ==================================================================
-// 🛡️ แถบแจ้งความปลอดภัย & PDPA (แสดงครั้งแรกที่เปิดเว็บ)
+// 🛡️ แถบคุกกี้แบบบางเต็มจอ & หน้าต่างอ่านเพิ่มเติม (PDPA + วัตถุประสงค์ + ผู้จัดทำ)
 // ==================================================================
 const PRIVACY_KEY = 'tc_privacy_ok_v1';
-function showPrivacyBanner() {
-  $('#privacy-banner')?.classList.remove('hidden');
-}
-$('#btn-privacy-ok')?.addEventListener('click', () => {
+
+function acceptPrivacy() {
   try { localStorage.setItem(PRIVACY_KEY, '1'); } catch {}
   $('#privacy-banner')?.classList.add('hidden');
+  $('#privacy-modal')?.classList.add('hidden');
   try { audio(); SFX.press(); } catch {}
+}
+function openPrivacyModal() {
+  $('#privacy-modal')?.classList.remove('hidden');
+}
+
+$('#btn-privacy-ok')?.addEventListener('click', acceptPrivacy);
+$('#priv-modal-ok')?.addEventListener('click', acceptPrivacy);
+$('#btn-privacy-more')?.addEventListener('click', openPrivacyModal);
+$('#btn-privacy')?.addEventListener('click', openPrivacyModal);
+$('#priv-modal-close')?.addEventListener('click', () => $('#privacy-modal')?.classList.add('hidden'));
+$('#privacy-modal')?.addEventListener('click', e => {
+  if (e.target.id === 'privacy-modal') $('#privacy-modal')?.classList.add('hidden');
 });
-$('#btn-privacy')?.addEventListener('click', showPrivacyBanner);
+
 try {
-  if (!localStorage.getItem(PRIVACY_KEY)) showPrivacyBanner();
+  if (!localStorage.getItem(PRIVACY_KEY)) $('#privacy-banner')?.classList.remove('hidden');
 } catch {
-  showPrivacyBanner();
+  $('#privacy-banner')?.classList.remove('hidden');
 }
 
 renderRecentClass();
