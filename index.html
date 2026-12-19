@@ -3307,48 +3307,6 @@ async function loginWithProvider(provider) {
   }
 }
 
-
-$('#btn-auth-reset').addEventListener('click', async () => {
-  if (authBusy || !auth) return;
-  const email = $('#t-email').value.trim();
-  if (!email) return setAuthMsg('⚠️ กรอกอีเมลก่อนนะ', 'err');
-  setAuthBusy(true, '⏳ กำลังส่งลิงก์...');
-  setAuthMsg('⏳ กำลังส่งลิงก์ตั้งรหัสผ่านใหม่...');
-  try {
-    await sendPasswordResetEmail(auth, email);
-    setAuthMsg('✅ ส่งลิงก์ตั้งรหัสใหม่ไปที่อีเมลแล้ว (เช็กใน Junk/Spam ด้วยนะ)', 'ok');
-  } catch (e) {
-    setAuthMsg('❌ ' + errText(e.code), 'err');
-  } finally {
-    setAuthBusy(false);
-  }
-});
-
-$('#btn-eye').addEventListener('click', () => { const p = $('#t-pass'); p.type = p.type === 'password' ? 'text' : 'password'; });
-
-async function loginWithProvider(provider) {
-  if (authBusy) return;
-  if (!auth) return setAuthMsg('โหมดทดสอบ ไม่ต้องเข้าสู่ระบบ');
-  setAuthBusy(true, '⏳ กำลังเชื่อมต่อบัญชี...');
-  setAuthMsg('⏳ กำลังเปิดหน้าต่างเข้าสู่ระบบ...');
-  try {
-    const cred = await signInWithPopup(auth, provider);
-    refreshTeacher(cred.user);
-    setAuthBusy(true, '✅ กำลังโหลดแดชบอร์ด...');
-    setAuthMsg('✅ เข้าสู่ระบบสำเร็จ! กำลังโหลดข้อมูลห้องเรียน...', 'ok');
-    await openAdmin();
-    setAuthMsg('');
-  } catch (e) {
-    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') {
-      setAuthMsg('');
-      return;
-    }
-    setAuthMsg('❌ ' + errText(e.code), 'err');
-  } finally {
-    setAuthBusy(false);
-  }
-}
-
 $('#btn-auth-google').addEventListener('click', () => {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
