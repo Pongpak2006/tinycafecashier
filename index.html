@@ -792,6 +792,14 @@ body.has-cookie .splash-footer { bottom: 62px; }
   background: #fff8ea; border: 1.5px solid #f0c98f;
   border-radius: 18px; padding: 14px;
 }
+#update-banner {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 99;
+  background: linear-gradient(90deg, #15803d, #0f766e); color: #fff;
+  padding: 8px 14px; border-radius: 999px;
+  display: flex; align-items: center; gap: 10px; max-width: 94vw;
+  font-size: 13px; font-weight: 700; box-shadow: 0 8px 22px rgba(0,0,0,.28);
+}
+#update-banner.hidden { display: none !important; }
 </style>
 </head>
 <body>
@@ -799,6 +807,13 @@ body.has-cookie .splash-footer { bottom: 62px; }
 <div id="site-announce" class="hidden" role="status">
   <span id="site-announce-text" class="text-center"></span>
   <button type="button" id="site-announce-close" class="px-2 py-0.5 rounded-lg bg-black/20 text-xs shrink-0">✖</button>
+</div>
+  
+<!-- แถบแจ้งเตือนอัปเดตเวอร์ชันใหม่ -->
+<div id="update-banner" class="hidden" role="alert">
+  <span>✨ เว็บไซต์มีเวอร์ชันใหม่แล้ว</span>
+  <button type="button" id="btn-force-refresh" class="px-3 py-1 rounded-full bg-white text-[#14532d] font-extrabold text-xs cursor-pointer">🔄 รีเฟรชทันที</button>
+  <button type="button" id="btn-update-dismiss" class="px-1.5 py-0.5 rounded-lg bg-black/20 text-xs cursor-pointer">✖</button>
 </div>
 
 <!-- หน้าปิดปรับปรุงระบบชั่วคราว (แอดมินหลักยังเข้าได้) -->
@@ -1366,7 +1381,7 @@ body.has-cookie .splash-footer { bottom: 62px; }
             <button type="button" id="btn-sa-save-ann" class="btn text-sm py-2 px-4">💾 บันทึกประกาศ</button>
           </div>
 
-          <div class="sa-box space-y-2.5">
+                    <div class="sa-box space-y-2.5">
             <label class="flex items-center justify-between gap-2 text-sm font-bold cursor-pointer">
               <span>🛠️ โหมดปิดปรับปรุงระบบ (บล็อกผู้ใช้ทั่วไปชั่วคราว)</span>
               <input type="checkbox" id="sa-maint" class="w-5 h-5" />
@@ -1375,10 +1390,21 @@ body.has-cookie .splash-footer { bottom: 62px; }
               <span>🌐 เปิดใช้งานแชทส่วนกลาง (แลกเปลี่ยน)</span>
               <input type="checkbox" id="sa-chat-on" class="w-5 h-5" checked />
             </label>
+            <label class="flex items-center justify-between gap-2 text-sm font-bold cursor-pointer">
+              <span>🎙 เปิดใช้งานระบบไมค์เกมสด (ทั้งเว็บ)</span>
+              <input type="checkbox" id="sa-voice-on" class="w-5 h-5" checked />
+            </label>
             <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" id="btn-sa-push-ver" class="chip text-xs" style="background:#dcfce7;color:#166534">🔄 ประกาศเวอร์ชันใหม่ (แจ้งรีเฟรช)</button>
               <button type="button" id="btn-sa-clear-chat" class="chip text-xs">🗑 ล้างแชทส่วนกลาง</button>
               <button type="button" id="btn-sa-clean-live" class="chip text-xs">🧹 ล้างห้องเกมสดเก่า (จบแล้ว / เกิน 7 วัน)</button>
             </div>
+          </div>
+
+          <div class="sa-box space-y-2">
+            <div class="text-sm font-bold">🚫 คำต้องห้ามเพิ่มเติมในแชท (บล็อกทันทีไม่ต้องแก้โค้ด)</div>
+            <textarea id="sa-badwords" rows="2" placeholder="คั่นด้วยเครื่องหมายจุลภาค (,) หรือขึ้นบรรทัดใหม่ เช่น คำ1, คำ2" class="w-full rounded-xl p-2.5 bg-white shadow-inner text-sm"></textarea>
+            <button type="button" id="btn-sa-save-bw" class="btn btn-sec text-xs py-2 px-4">💾 บันทึกคำต้องห้าม</button>
           </div>
         </div>
 
@@ -1389,6 +1415,32 @@ body.has-cookie .splash-footer { bottom: 62px; }
             <span id="sa-rep-count" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#fee2e2] text-[#b91c1c]">0</span>
           </div>
           <div id="sa-reports" class="space-y-2 overflow-y-auto max-h-[380px] pr-1"></div>
+        </div>
+      </div>
+
+            <div class="grid md:grid-cols-2 gap-4">
+        <!-- กราฟสถิติการเล่นย้อนหลัง + Export -->
+        <div class="card p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-extrabold text-lg">📈 สถิติการเล่นย้อนหลัง</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="sa-chart-days" class="rounded-xl px-2.5 py-1.5 bg-white shadow-inner text-xs font-bold">
+                <option value="7" selected>7 วันล่าสุด</option>
+                <option value="30">30 วันล่าสุด</option>
+              </select>
+              <button type="button" id="btn-sa-export" class="chip text-xs">⬇ Export รายงาน (.xlsx)</button>
+            </div>
+          </div>
+          <div class="relative h-60"><canvas id="sa-ch-usage"></canvas></div>
+        </div>
+
+        <!-- รายการห้องเกมสดที่กำลังเปิดอยู่ -->
+        <div class="card p-5 space-y-3 flex flex-col">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-extrabold text-lg">📡 ห้องเกมสดที่กำลังเปิดอยู่</h3>
+            <span id="sa-live-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#dcfce7] text-[#166534]">0 ห้อง</span>
+          </div>
+          <div id="sa-live-list" class="space-y-2 overflow-y-auto max-h-60 pr-1"></div>
         </div>
       </div>
 
@@ -1891,8 +1943,12 @@ const THEMES = {
 let THEME = THEMES[ACTIVE_THEME] || THEMES.default;
 // 👑 อีเมลแอดมินหลัก (เพิ่มอีเมลอื่นต่อท้ายในวงเล็บได้)
 const SUPER_ADMINS = ['pongpakchokrak@gmail.com'];
-let SITE_CFG = { announceOn: false, announceText: '', maintenance: false, chatEnabled: true };
+let SITE_CFG = {
+  announceOn: false, announceText: '', maintenance: false,
+  chatEnabled: true, voiceEnabled: true, extraBadWords: [], appVersion: 0
+};
 let announceDismissed = false;
+let updateDismissed = false;
 
 // ==================================================================
 
@@ -3966,7 +4022,7 @@ async function createLiveGame() {
     const students = S.students
       .filter(s => s.classroom === cls.id)
       .map(s => ({ id: s.id, no: s.no, name: s.name }));
-    const voiceMode = $('#live-voice')?.value || 'off';
+    const voiceMode = SITE_CFG.voiceEnabled === false ? 'off' : ($('#live-voice')?.value || 'off');
     const code = newLiveCode();
     await setDoc(liveRef(code), {
       code, cid: cls.id, className: cls.classroom_name, teacherUid: S.me.uid,
@@ -4505,7 +4561,7 @@ function attachRemoteAudio(client) {
 
 async function initHostVoice(code, mode) {
   await leaveVoiceRoom();
-  if (!mode || mode === 'off') return;
+  if (!mode || mode === 'off' || SITE_CFG.voiceEnabled === false) return;
   $('#host-voice-bar')?.classList.remove('hidden');
     if (!voiceReady()) {
     $('#host-voice-speaker').textContent = '⚠️ ยังไม่ได้ตั้งค่า AGORA_TOKEN_API';
@@ -4543,7 +4599,7 @@ async function initHostVoice(code, mode) {
 
 async function initStudentVoice(code, mode) {
   await leaveVoiceRoom();
-  if (!mode || mode === 'off') return;
+  if (!mode || mode === 'off' || SITE_CFG.voiceEnabled === false) return;
   stopMusic();
   $('#stu-voice-box')?.classList.remove('hidden');
     if (!voiceReady()) {
@@ -4847,7 +4903,11 @@ function hasBadWord(text) {
   const squashed = clean.replace(/(.)\1+/g, '$1');
   const safeClean = clean.replace(SAFE_WORDS_RE, '');
   const safeSquash = squashed.replace(SAFE_WORDS_RE, '');
-  return BAD_WORDS.some(w => safeClean.includes(w) || safeSquash.includes(w));
+  const extra = (SITE_CFG.extraBadWords || [])
+    .map(w => String(w || '').toLowerCase().replace(/[\s._\-*]/g, ''))
+    .filter(Boolean);
+  const allBad = extra.length ? BAD_WORDS.concat(extra) : BAD_WORDS;
+  return allBad.some(w => safeClean.includes(w) || safeSquash.includes(w));
 }
 
 function chatWarn(msg) {
@@ -5962,13 +6022,45 @@ function syncMaintenanceOverlay(screenId = CURRENT_SCREEN) {
   ov.classList.toggle('hidden', !block);
 }
 
+const APP_VER_KEY = 'tc_app_ver';
+const maskEmail = em => {
+  const raw = String(em || '').trim();
+  if (!raw || !raw.includes('@')) return '—';
+  const [u, d] = raw.split('@');
+  const uMask = u.length <= 2 ? (u[0] || '*') + '***' : u.slice(0, 2) + '***';
+  const dp = d.split('.');
+  const dTail = dp.length > 1 ? '.' + dp[dp.length - 1] : '';
+  const dMask = dp[0] ? dp[0][0] + '***' + dTail : '***';
+  return `${uMask}@${dMask}`;
+};
+
+function syncUpdateBanner() {
+  const bar = $('#update-banner');
+  if (!bar) return;
+  const remoteVer = Number(SITE_CFG.appVersion) || 0;
+  if (!remoteVer || updateDismissed) return bar.classList.add('hidden');
+  let localVer = 0;
+  try {
+    const raw = localStorage.getItem(APP_VER_KEY);
+    if (raw === null) {
+      localStorage.setItem(APP_VER_KEY, String(remoteVer));
+      return bar.classList.add('hidden');
+    }
+    localVer = Number(raw) || 0;
+  } catch {}
+  bar.classList.toggle('hidden', remoteVer <= localVer);
+}
+
 function applySiteConfig(cfg = {}) {
   const prevAnn = SITE_CFG.announceText;
   SITE_CFG = {
     announceOn: !!cfg.announceOn,
     announceText: String(cfg.announceText || ''),
     maintenance: !!cfg.maintenance,
-    chatEnabled: cfg.chatEnabled !== false
+    chatEnabled: cfg.chatEnabled !== false,
+    voiceEnabled: cfg.voiceEnabled !== false,
+    extraBadWords: Array.isArray(cfg.extraBadWords) ? cfg.extraBadWords : [],
+    appVersion: Number(cfg.appVersion) || 0
   };
   if (SITE_CFG.announceText !== prevAnn) announceDismissed = false;
   if (cfg.theme && THEMES[cfg.theme] && cfg.theme !== ACTIVE_THEME && Date.now() >= themeLockUntil) {
@@ -5979,8 +6071,19 @@ function applySiteConfig(cfg = {}) {
   if ($('#sa-ann-text') && document.activeElement !== $('#sa-ann-text')) $('#sa-ann-text').value = SITE_CFG.announceText;
   if ($('#sa-maint')) $('#sa-maint').checked = SITE_CFG.maintenance;
   if ($('#sa-chat-on')) $('#sa-chat-on').checked = SITE_CFG.chatEnabled;
+  if ($('#sa-voice-on')) $('#sa-voice-on').checked = SITE_CFG.voiceEnabled;
+  if ($('#sa-badwords') && document.activeElement !== $('#sa-badwords')) {
+    $('#sa-badwords').value = SITE_CFG.extraBadWords.join(', ');
+  }
+  const lvSel = $('#live-voice');
+  if (lvSel) {
+    lvSel.disabled = !SITE_CFG.voiceEnabled;
+    if (!SITE_CFG.voiceEnabled) lvSel.value = 'off';
+  }
+  if (!SITE_CFG.voiceEnabled && VOICE) leaveVoiceRoom();
   syncAnnouncementBar();
   syncMaintenanceOverlay();
+  syncUpdateBanner();
   syncChatScreen(CURRENT_SCREEN);
 }
 
@@ -6010,6 +6113,26 @@ $('#site-announce-close')?.addEventListener('click', () => {
   announceDismissed = true;
   syncAnnouncementBar();
 });
+$('#btn-update-dismiss')?.addEventListener('click', () => {
+  updateDismissed = true;
+  syncUpdateBanner();
+});
+$('#btn-force-refresh')?.addEventListener('click', async () => {
+  try { localStorage.setItem(APP_VER_KEY, String(SITE_CFG.appVersion || Date.now())); } catch {}
+  if ('caches' in window) {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    } catch {}
+  }
+  if ('serviceWorker' in navigator) {
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.update()));
+    } catch {}
+  }
+  location.reload();
+});
 $('#btn-maint-admin')?.addEventListener('click', () => {
   show('s-teacher');
   setAuthMode('login');
@@ -6028,6 +6151,126 @@ $('#btn-sa-save-ann')?.addEventListener('click', async () => {
 });
 $('#sa-maint')?.addEventListener('change', e => saveSiteConfig({ maintenance: !!e.target.checked }));
 $('#sa-chat-on')?.addEventListener('change', e => saveSiteConfig({ chatEnabled: !!e.target.checked }));
+$('#sa-voice-on')?.addEventListener('change', e => saveSiteConfig({ voiceEnabled: !!e.target.checked }));
+
+$('#btn-sa-save-bw')?.addEventListener('click', async () => {
+  const words = ($('#sa-badwords')?.value || '')
+    .split(/[,\n]/)
+    .map(w => w.trim())
+    .filter(Boolean);
+  const uniq = [...new Set(words)];
+  await saveSiteConfig({ extraBadWords: uniq });
+  await notice('บันทึกคำต้องห้ามแล้ว ✅', uniq.length ? `เพิ่มคำกรองทั้งหมด ${uniq.length} คำ (มีผลทันที)` : 'ล้างรายการคำต้องห้ามเพิ่มเติมแล้ว');
+});
+
+$('#btn-sa-push-ver')?.addEventListener('click', async () => {
+  if (!await dialog({
+    title: '🔄 ประกาศเวอร์ชันใหม่ให้ทุกเครื่อง?',
+    text: 'ทุกเครื่องที่เปิดเว็บอยู่หรือติดแคชเก่าจะเห็นแถบแจ้งเตือนให้กดรีเฟรชเพื่อรับโค้ดล่าสุดทันที',
+    okText: 'ประกาศเลย'
+  })) return;
+  const ver = Date.now();
+  try { localStorage.setItem(APP_VER_KEY, String(ver)); } catch {}
+  await saveSiteConfig({ appVersion: ver });
+  await notice('ประกาศเวอร์ชันใหม่แล้ว ✅', 'ทุกเครื่องจะได้รับแจ้งเตือนให้รีเฟรชอัตโนมัติ');
+});
+
+let saUsageChart = null;
+let saCache = { teachers: [], allClasses: [], allStudents: [], allScores: [], liveGames: [] };
+const localDayKey = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+
+function buildDailyUsage(scores, days) {
+  const counts = {};
+  const today = new Date();
+  const keys = [], labels = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const k = localDayKey(d);
+    keys.push(k);
+    labels.push(`${d.getDate()}/${d.getMonth() + 1}`);
+    counts[k] = 0;
+  }
+  scores.forEach(x => {
+    if (!x.timestamp) return;
+    const dt = new Date(x.timestamp);
+    if (isNaN(dt.getTime())) return;
+    const k = localDayKey(dt);
+    if (k in counts) counts[k]++;
+  });
+  return { keys, labels, values: keys.map(k => counts[k]) };
+}
+
+function drawSaUsageChart() {
+  if (!window.Chart || !$('#sa-ch-usage')) return;
+  const days = Number($('#sa-chart-days')?.value) || 7;
+  const { labels, values } = buildDailyUsage(saCache.allScores, days);
+  saUsageChart?.destroy();
+  saUsageChart = new Chart($('#sa-ch-usage'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'จำนวนรอบที่เล่น',
+        data: values,
+        borderColor: '#d9382f',
+        backgroundColor: 'rgba(217, 56, 47, 0.14)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+}
+
+$('#sa-chart-days')?.addEventListener('change', drawSaUsageChart);
+
+$('#btn-sa-export')?.addEventListener('click', () => {
+  if (!window.XLSX) return notice('ยังไม่พร้อมสร้างไฟล์', 'ลองรีเฟรชหน้าแล้วกดใหม่อีกครั้ง');
+  const days = Number($('#sa-chart-days')?.value) || 7;
+  const daily = buildDailyUsage(saCache.allScores, days);
+  const activeLive = saCache.liveGames.filter(g => g.status && g.status !== 'done').length;
+
+  const overviewRows = [
+    ['รายงานภาพรวมระบบ Tiny Café Cashier', new Date().toLocaleString('th-TH')],
+    [],
+    ['หัวข้อ', 'จำนวน'],
+    ['ครูทั้งหมด (คน)', saCache.teachers.length],
+    ['ห้องเรียนทั้งหมด (ห้อง)', saCache.allClasses.length],
+    ['นักเรียนทั้งหมด (คน)', saCache.allStudents.length],
+    ['จำนวนรอบที่เล่นทั้งหมด (รอบ)', saCache.allScores.length],
+    ['ห้องเกมสดที่เปิดอยู่ตอนนี้ (ห้อง)', activeLive],
+    [],
+    [`สถิติการเล่นย้อนหลัง ${days} วัน`, 'จำนวนรอบที่เล่น'],
+    ...daily.keys.map((k, i) => [k, daily.values[i]])
+  ];
+
+  const teacherRows = [
+    ['ชื่อครู', 'อีเมล (ปกปิด)', 'จำนวนห้อง', 'จำนวนนักเรียน', 'เข้าใช้งานล่าสุด'],
+    ...saCache.teachers.map(t => [
+      (!t.name || String(t.name).includes('@')) ? 'ครูผู้สอน (ยังไม่ระบุชื่อ)' : t.name,
+      maskEmail(t.email),
+      t.classes,
+      t.students,
+      t.lastLogin ? new Date(t.lastLogin).toLocaleString('th-TH') : '—'
+    ])
+  ];
+
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet(overviewRows);
+  ws1['!cols'] = [{ wch: 34 }, { wch: 22 }];
+  const ws2 = XLSX.utils.aoa_to_sheet(teacherRows);
+  ws2['!cols'] = [{ wch: 26 }, { wch: 20 }, { wch: 12 }, { wch: 14 }, { wch: 22 }];
+  XLSX.utils.book_append_sheet(wb, ws1, 'ภาพรวมและสถิติ');
+  XLSX.utils.book_append_sheet(wb, ws2, 'สรุปรายครู');
+  XLSX.writeFile(wb, `รายงานภาพรวม_TinyCafe_${localDayKey(new Date())}.xlsx`);
+});
 
 async function loadSuperAdmin() {
   if (!S.isSuper) return;
@@ -6071,25 +6314,45 @@ async function loadSuperAdmin() {
     });
     const teachers = [...tMap.values()].sort((a, b) => b.classes - a.classes || b.lastLogin - a.lastLogin);
 
+    saCache = { teachers, allClasses, allStudents, allScores, liveGames };
+    drawSaUsageChart();
+
+    const activeLiveGames = liveGames
+      .filter(g => g.status && g.status !== 'done')
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
     const kpi = (k, v) => `<div class="card p-3"><div class="text-xs opacity-70">${k}</div><div class="text-2xl font-extrabold">${v}</div></div>`;
-    const activeLive = liveGames.filter(g => g.status && g.status !== 'done').length;
     $('#sa-cards').innerHTML =
       kpi('👩‍🏫 ครูทั้งหมด', fmt(teachers.length)) +
       kpi('🏫 ห้องเรียนทั้งหมด', fmt(allClasses.length)) +
       kpi('👧 นักเรียนทั้งหมด', fmt(allStudents.length)) +
       kpi('🎮 รอบที่เล่นแล้ว', fmt(allScores.length)) +
-      kpi('📡 เกมสด (เปิดอยู่)', `${activeLive}/${liveGames.length}`);
+      kpi('📡 เกมสด (เปิดอยู่)', `${activeLiveGames.length}/${liveGames.length}`);
 
-        const maskEmail = em => {
-      const raw = String(em || '').trim();
-      if (!raw || !raw.includes('@')) return '—';
-      const [u, d] = raw.split('@');
-      const uMask = u.length <= 2 ? (u[0] || '*') + '***' : u.slice(0, 2) + '***';
-      const dp = d.split('.');
-      const dTail = dp.length > 1 ? '.' + dp[dp.length - 1] : '';
-      const dMask = dp[0] ? dp[0][0] + '***' + dTail : '***';
-      return `${uMask}@${dMask}`;
-    };
+    // Live Monitor: นับจำนวนผู้เล่นในแต่ละห้องที่กำลังเปิดอยู่
+    const liveWithPlayers = await Promise.all(activeLiveGames.slice(0, 20).map(async g => {
+      let pCount = 0;
+      try {
+        const ps = await getDocs(collection(db, 'LiveGames', g.id, 'players'));
+        pCount = ps.size;
+      } catch {}
+      return { ...g, pCount };
+    }));
+
+    if ($('#sa-live-badge')) $('#sa-live-badge').textContent = `${activeLiveGames.length} ห้อง`;
+    if ($('#sa-live-list')) {
+      $('#sa-live-list').innerHTML = liveWithPlayers.map(g => {
+        const stTxt = g.status === 'lobby' ? '🟡 รอผู้เล่น' : '🟢 กำลังแข่ง';
+        const timeTxt = g.createdAt ? new Date(g.createdAt).toLocaleString('th-TH') : '—';
+        return `<div class="sa-box flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div class="min-w-0">
+            <div class="font-extrabold">รหัส <span class="tracking-widest text-[var(--coral)]">${esc(g.code || g.id)}</span> · ${esc(g.className || 'ไม่ระบุห้อง')}</div>
+            <div class="text-xs opacity-75">${stTxt} · ระดับ ${g.level || 1} · ผู้เล่น ${g.pCount} คน · เปิดเมื่อ ${timeTxt}</div>
+          </div>
+          <button type="button" class="chip text-xs" style="background:#fee2e2;color:#991b1b" data-sa-stop-live="${g.id}">🛑 สั่งปิดเกม</button>
+        </div>`;
+      }).join('') || '<div class="text-sm opacity-70 text-center py-8">✅ ไม่มีห้องเกมสดที่เปิดค้างอยู่</div>';
+    }
 
     $('#sa-teachers').innerHTML = teachers.map(t => {
       const cleanName = (!t.name || String(t.name).includes('@')) ? 'ครูผู้สอน (ยังไม่ระบุชื่อ)' : t.name;
@@ -6128,6 +6391,18 @@ async function loadSuperAdmin() {
 }
 
 $('#btn-sa-refresh')?.addEventListener('click', loadSuperAdmin);
+$('#sa-live-list')?.addEventListener('click', async e => {
+  const code = e.target.closest('[data-sa-stop-live]')?.dataset.saStopLive;
+  if (!code || !S.isSuper || !db) return;
+  if (!await dialog({
+    title: `สั่งปิดห้องเกมสด ${code}?`,
+    text: 'ห้องเกมสดนี้จะจบเกมทันทีทั้งฝั่งครูและนักเรียน',
+    okText: 'สั่งปิดเกม', danger: true
+  })) return;
+  await setDoc(doc(db, 'LiveGames', code), { status: 'done' }, { merge: true });
+  loadSuperAdmin();
+});
+
 $('#sa-reports')?.addEventListener('click', async e => {
   if (!S.isSuper || !db) return;
   const tog = e.target.closest('[data-rep-toggle]');
