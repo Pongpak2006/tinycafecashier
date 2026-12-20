@@ -7101,17 +7101,17 @@ show('s-splash');
     e.preventDefault();
     const en = typeof isEN === 'function' && isEN();
     if (!rvSelected) {
-      return notice(en ? 'Please select stars' : 'กรุณาให้คะแนนดาว', en ? 'Tap 1–5 stars first' : 'แตะเลือกดาว 1–5 ดวงก่อนส่งรีวิวนะครับ');
+      return notice(en ? 'Please select stars' : 'กรุณาให้คะแนนดาว', en ? 'Tap 1–5 stars first' : 'แตะเลือกดาว 1–5 ดวงก่อนส่งรีวิวนะคะ');
     }
     const lastTs = Number(localStorage.getItem(RV_CD_KEY) || 0);
     if (Date.now() - lastTs < 30000) {
-      return notice(en ? 'Please wait a moment' : 'ส่งถี่เกินไป', en ? 'Wait 30 seconds before reviewing again' : 'กรุณารอสัก 30 วินาทีก่อนส่งรีวิวอีกครั้งครับ');
+      return notice(en ? 'Please wait a moment' : 'ส่งถี่เกินไป', en ? 'Wait 30 seconds before reviewing again' : 'กรุณารอสัก 30 วินาทีก่อนส่งรีวิวอีกครั้งค่ะ');
     }
     const anon = !!$('#rv-anon')?.checked;
     const rawName = anon ? '' : ($('#rv-name')?.value.trim() || '');
     const comment = $('#rv-comment')?.value.trim() || '';
     if (typeof hasBadWord === 'function' && hasBadWord(`${rawName} ${comment}`)) {
-      return notice(en ? 'Inappropriate language' : 'พบคำไม่สุภาพ', en ? 'Please use friendly words' : 'กรุณาใช้ถ้อยคำที่สุภาพในการรีวิวนะครับ');
+      return notice(en ? 'Inappropriate language' : 'พบคำไม่สุภาพ', en ? 'Please use friendly words' : 'กรุณาใช้ถ้อยคำที่สุภาพในการรีวิวนะคะ');
     }
     if (!db) return notice('โหมดทดสอบ', 'ไม่สามารถบันทึกรีวิวขณะไม่ได้เชื่อมต่อฐานข้อมูล');
 
@@ -7157,15 +7157,16 @@ show('s-splash');
 
   // เชื่อมฐานข้อมูล: นับยอดเข้าใช้งาน + ฟังรีวิวแบบเรียลไทม์
   if (db) {
-    const statsRef = doc(db, 'LiveGames', '_site_stats');
+        const statsRef = doc(db, 'LiveGames', '_site_stats');
     if (!sessionStorage.getItem(VISIT_SESS_KEY)) {
-      sessionStorage.setItem(VISIT_SESS_KEY, '1');
-      setDoc(statsRef, { visits: increment(1), updatedAt: Date.now() }, { merge: true }).catch(() => {});
+      setDoc(statsRef, { visits: increment(1), updatedAt: Date.now() }, { merge: true })
+        .then(() => sessionStorage.setItem(VISIT_SESS_KEY, '1'))
+        .catch(err => console.warn('visit count err:', err));
     }
     onSnapshot(statsRef, snap => {
-      const v = Number(snap.data()?.visits) || 1;
+      const v = Number(snap.data()?.visits) || 0;
       if ($('#visit-count')) $('#visit-count').textContent = fmt(v);
-    }, () => {});
+    }, err => console.warn('visit listen err:', err));
 
     onSnapshot(collection(db, 'LiveGames', '_site_reviews', 'items'), snap => {
       rvItems = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.ts || 0) - (a.ts || 0));
