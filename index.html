@@ -935,6 +935,22 @@ html, body, button, a, input, select, textarea,
 .rv-role-btn.active {
   background: var(--coral) !important; color: #fff !important; border-color: var(--coralDark) !important;
 }
+.rv-reply-box {
+  margin-top: 6px; padding: 8px 10px; border-radius: 12px;
+  background: #fffdf7; border-left: 4px solid var(--coral);
+  box-shadow: inset 0 0 0 1px #f3dcc0;
+}
+.rv-dev-badge {
+  display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px;
+  background: #fff2b2; color: #7c2d12; font-size: 10px; font-weight: 800;
+  vertical-align: middle;
+}
+#sa-reply-modal {
+  position: fixed; inset: 0; z-index: 98;
+  background: rgba(65, 38, 22, .52); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+#sa-reply-modal.hidden { display: none !important; }
 </style>
 </head>
 <body>
@@ -1612,6 +1628,22 @@ html, body, button, a, input, select, textarea,
         </div>
       </div>
 
+            <!-- จัดการรีวิวเกมจากผู้ใช้ (ตอบกลับในชื่อ Tiny Café Cashier / ลบ) -->
+      <div class="card p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-extrabold text-lg">⭐ จัดการรีวิวเกม (ตอบกลับ / ลบ)</h3>
+            <span id="sa-rv-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#fff2b2] text-[#7c2d12]">0 รีวิว</span>
+          </div>
+          <div id="sa-rv-filters" class="flex flex-wrap gap-1.5">
+            <button type="button" class="chip active text-xs" data-sa-rv-filter="all">ทั้งหมด</button>
+            <button type="button" class="chip text-xs" data-sa-rv-filter="unreplied">⏳ ยังไม่ตอบ</button>
+            <button type="button" class="chip text-xs" data-sa-rv-filter="replied">✅ ตอบแล้ว</button>
+          </div>
+        </div>
+        <div id="sa-reviews" class="space-y-2.5 overflow-y-auto max-h-[420px] pr-1"></div>
+      </div>
+
       <!-- รายชื่อครูและสถิติการใช้งาน -->
       <div class="card p-5 space-y-3">
         <h3 class="font-extrabold text-lg">👩‍🏫 รายชื่อครูและการใช้งานทั้งหมด</h3>
@@ -2087,6 +2119,30 @@ html, body, button, a, input, select, textarea,
 
     <!-- รายการความคิดเห็น -->
     <div id="rv-list" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[120px]"></div>
+  </div>
+</div>
+
+  <!-- หน้าต่างตอบกลับรีวิว (เฉพาะแอดมินหลัก ในชื่อ Tiny Café Cashier) -->
+<div id="sa-reply-modal" class="hidden" role="dialog" aria-modal="true">
+  <div class="card p-5 max-w-md w-full space-y-3">
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="text-lg font-extrabold">💬 ตอบกลับรีวิว</h3>
+      <button type="button" id="sa-reply-close" class="chip text-xs px-2.5 py-1">✖</button>
+    </div>
+    <div id="sa-reply-preview" class="sa-box text-xs space-y-1"></div>
+    <form id="sa-reply-form" class="space-y-2.5">
+      <div class="text-xs font-bold opacity-80">
+        ตอบกลับในชื่อ: <span class="text-[#9b1f1a]">☕ Tiny Café Cashier</span> <span class="rv-dev-badge">ผู้พัฒนา</span>
+      </div>
+      <textarea id="sa-reply-text" rows="3" maxlength="400" placeholder="พิมพ์คำขอบคุณหรือคำชี้แจงถึงผู้รีวิว..." class="w-full rounded-xl p-2.5 bg-white shadow-inner text-sm"></textarea>
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" id="btn-sa-reply-del" class="hidden chip text-xs" style="background:#fee2e2;color:#991b1b">🗑 ลบคำตอบ</button>
+        <div class="flex gap-2 ml-auto">
+          <button type="button" id="btn-sa-reply-cancel" class="chip text-xs">ยกเลิก</button>
+          <button type="submit" id="btn-sa-reply-save" class="btn text-xs py-2 px-4">📨 บันทึกคำตอบ</button>
+        </div>
+      </div>
+    </form>
   </div>
 </div>
 <script type="module">
@@ -6957,7 +7013,7 @@ try {
 renderRecentClass();
 show('s-splash');
 
-// ================= ยอดเข้าใช้งาน + ระบบรีวิวเกม =================
+// ================= ยอดเข้าใช้งาน + ระบบรีวิวเกม + ตอบกลับแอดมิน =================
 (() => {
   const VISIT_SESS_KEY = 'tc_visited_sess';
   const RV_CD_KEY = 'tc_rv_cooldown';
@@ -6968,8 +7024,22 @@ show('s-splash');
   let rvSelected = 0;
   let rvRole = 'นักเรียน';
   let rvItems = [];
+  let saRvFilter = 'all';
+  let saReplyTargetId = null;
 
   const starsStr = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+  const fmtDate = ts => ts ? new Date(ts).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '';
+
+  function buildReplyHtml(r, en = false) {
+    if (!r.reply) return '';
+    return `<div class="rv-reply-box">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-extrabold text-xs text-[#9b1f1a]">☕ ${esc(r.replyBy || 'Tiny Café Cashier')} <span class="rv-dev-badge">${en ? 'Developer' : 'ผู้พัฒนา'}</span></span>
+        <span class="text-[10px] opacity-55">${fmtDate(r.replyAt)}</span>
+      </div>
+      <p class="text-xs sm:text-sm whitespace-pre-line mt-1 opacity-90">${esc(r.reply)}</p>
+    </div>`;
+  }
 
   function syncReviewLang() {
     const en = typeof isEN === 'function' && isEN();
@@ -6999,6 +7069,45 @@ show('s-splash');
     if ($('#rv-star-hint')) {
       $('#rv-star-hint').textContent = (en ? STAR_HINTS_EN : STAR_HINTS_TH)[rvSelected] || '';
     }
+  }
+
+  function renderSaReviews() {
+    const box = $('#sa-reviews');
+    const badge = $('#sa-rv-badge');
+    if (!box) return;
+    const total = rvItems.length;
+    const unreplied = rvItems.filter(r => !r.reply).length;
+    if (badge) {
+      badge.textContent = total
+        ? `ทั้งหมด ${fmt(total)} รีวิว${unreplied ? ` · รอตอบ ${fmt(unreplied)}` : ' · ตอบครบแล้ว ✅'}`
+        : 'ยังไม่มีรีวิว';
+    }
+    const filtered = rvItems.filter(r =>
+      saRvFilter === 'unreplied' ? !r.reply :
+      saRvFilter === 'replied' ? !!r.reply : true
+    );
+    box.innerHTML = filtered.map(r => {
+      const icon = ROLE_ICON[r.role] || '💬';
+      const showName = r.anon || !r.name ? 'ไม่ระบุตัวตน' : r.name;
+      return `<div class="sa-box py-3 px-3.5 space-y-1.5 text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="font-bold">
+            ${icon} ${esc(showName)}
+            <span class="text-xs font-normal opacity-65">· ${esc(r.role || 'ผู้ใช้งาน')} · ${fmtDate(r.ts)}</span>
+          </div>
+          <span class="text-sm text-[#f59e0b] tracking-tighter">${starsStr(Number(r.stars) || 5)}</span>
+        </div>
+        ${r.comment ? `<p class="text-xs sm:text-sm whitespace-pre-line opacity-90">${esc(r.comment)}</p>` : '<p class="text-xs opacity-55 italic">(ให้ดาวอย่างเดียว ไม่มีข้อความ)</p>'}
+        ${buildReplyHtml(r, false)}
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          <button type="button" class="chip text-xs" data-rv-reply="${r.id}">${r.reply ? '✏️ แก้ไขคำตอบ' : '💬 ตอบกลับ'}</button>
+          <button type="button" class="chip text-xs" style="background:#fee2e2;color:#991b1b" data-rv-del="${r.id}">🗑 ลบรีวิว</button>
+        </div>
+      </div>`;
+    }).join('') || `<div class="text-sm opacity-70 text-center py-6">${
+      saRvFilter === 'unreplied' ? '🎉 ตอบกลับรีวิวครบทุกรายการแล้ว' :
+      saRvFilter === 'replied' ? 'ยังไม่มีรีวิวที่ตอบกลับ' : 'ยังไม่มีรีวิวจากผู้ใช้'
+    }</div>`;
   }
 
   function renderReviews() {
@@ -7035,23 +7144,99 @@ show('s-splash');
       $('#rv-list').innerHTML = rvItems.map(r => {
         const icon = ROLE_ICON[r.role] || '💬';
         const showName = r.anon || !r.name ? (en ? 'Anonymous' : 'ไม่ระบุตัวตน') : r.name;
-        const dt = r.ts ? new Date(r.ts).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '';
-        const delBtn = S.isSuper
-          ? `<button type="button" class="text-xs px-1.5 py-0.5 rounded bg-[#fee2e2] text-[#991b1b] cursor-pointer" data-rv-del="${r.id}" title="ลบรีวิว">🗑</button>`
+        const adminBtns = S.isSuper
+          ? `<button type="button" class="text-xs px-1.5 py-0.5 rounded bg-[#fff2b2] text-[#7c2d12] cursor-pointer" data-rv-reply="${r.id}" title="${r.reply ? 'แก้ไขคำตอบ' : 'ตอบกลับ'}">💬</button>
+             <button type="button" class="text-xs px-1.5 py-0.5 rounded bg-[#fee2e2] text-[#991b1b] cursor-pointer" data-rv-del="${r.id}" title="ลบรีวิว">🗑</button>`
           : '';
         return `<div class="sa-box py-2.5 px-3 space-y-1 text-sm">
           <div class="flex items-center justify-between gap-2">
             <div class="font-bold truncate">${icon} ${esc(showName)} <span class="text-[11px] font-normal opacity-65">· ${esc(r.role || '')}</span></div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="text-xs text-[#f59e0b] tracking-tighter">${starsStr(Number(r.stars) || 5)}</span>
-              ${delBtn}
+              ${adminBtns}
             </div>
           </div>
           ${r.comment ? `<p class="text-xs sm:text-sm whitespace-pre-line opacity-90">${esc(r.comment)}</p>` : ''}
-          <div class="text-[10px] opacity-55">${dt}</div>
+          <div class="text-[10px] opacity-55">${fmtDate(r.ts)}</div>
+          ${buildReplyHtml(r, en)}
         </div>`;
       }).join('') || `<div class="text-sm opacity-70 text-center py-6">${en ? 'Be the first to review this game! 🌟' : 'ยังไม่มีรีวิว มารีวิวเป็นคนแรกกันเลย! 🌟'}</div>`;
     }
+    renderSaReviews();
+  }
+
+  // เปิดหน้าต่างตอบกลับ (เฉพาะแอดมินหลัก)
+  function openReplyModal(id) {
+    if (!S.isSuper) return;
+    const r = rvItems.find(x => x.id === id);
+    if (!r) return;
+    saReplyTargetId = id;
+    const icon = ROLE_ICON[r.role] || '💬';
+    const showName = r.anon || !r.name ? 'ไม่ระบุตัวตน' : r.name;
+    if ($('#sa-reply-preview')) {
+      $('#sa-reply-preview').innerHTML = `
+        <div class="flex items-center justify-between gap-2 font-bold">
+          <span>${icon} ${esc(showName)} (${esc(r.role || '')})</span>
+          <span class="text-[#f59e0b]">${starsStr(Number(r.stars) || 5)}</span>
+        </div>
+        <div class="opacity-85 whitespace-pre-line">${r.comment ? esc(r.comment) : '(ไม่มีข้อความ)'}</div>`;
+    }
+    if ($('#sa-reply-text')) $('#sa-reply-text').value = r.reply || '';
+    $('#btn-sa-reply-del')?.classList.toggle('hidden', !r.reply);
+    $('#sa-reply-modal')?.classList.remove('hidden');
+    setTimeout(() => $('#sa-reply-text')?.focus(), 50);
+  }
+  const closeReplyModal = () => {
+    saReplyTargetId = null;
+    $('#sa-reply-modal')?.classList.add('hidden');
+  };
+  $('#sa-reply-close')?.addEventListener('click', closeReplyModal);
+  $('#btn-sa-reply-cancel')?.addEventListener('click', closeReplyModal);
+  $('#sa-reply-modal')?.addEventListener('click', e => { if (e.target.id === 'sa-reply-modal') closeReplyModal(); });
+
+  $('#sa-reply-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!S.isSuper || !db || !saReplyTargetId) return;
+    const txt = $('#sa-reply-text')?.value.trim() || '';
+    if (!txt) return notice('กรุณาพิมพ์ข้อความตอบกลับก่อนบันทึก');
+    const btn = $('#btn-sa-reply-save');
+    if (btn) btn.disabled = true;
+    try {
+      await setDoc(doc(db, 'LiveGames', '_site_reviews', 'items', saReplyTargetId), {
+        reply: txt,
+        replyBy: 'Tiny Café Cashier',
+        replyAt: Date.now()
+      }, { merge: true });
+      try { SFX.ok(); } catch {}
+      closeReplyModal();
+    } catch (err) {
+      console.error('save reply err:', err);
+      await notice('บันทึกคำตอบไม่สำเร็จ', err.message || 'กรุณาลองใหม่อีกครั้ง');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  $('#btn-sa-reply-del')?.addEventListener('click', async () => {
+    if (!S.isSuper || !db || !saReplyTargetId) return;
+    if (!await dialog({ title: 'ลบคำตอบของแอดมิน?', text: 'ตัวรีวิวของผู้ใช้จะยังคงอยู่', okText: 'ลบคำตอบ', danger: true })) return;
+    try {
+      await setDoc(doc(db, 'LiveGames', '_site_reviews', 'items', saReplyTargetId), {
+        reply: '', replyBy: '', replyAt: 0
+      }, { merge: true });
+      closeReplyModal();
+    } catch (err) {
+      await notice('ลบคำตอบไม่สำเร็จ', err.message || '');
+    }
+  });
+
+  async function handleReviewAction(e) {
+    const replyId = e.target.closest('[data-rv-reply]')?.dataset.rvReply;
+    if (replyId && S.isSuper) return openReplyModal(replyId);
+    const delId = e.target.closest('[data-rv-del]')?.dataset.rvDel;
+    if (!delId || !S.isSuper || !db) return;
+    if (!await dialog({ title: 'ลบรีวิวนี้?', text: 'ลบแล้วไม่สามารถกู้คืนได้', okText: 'ลบรีวิว', danger: true })) return;
+    await deleteDoc(doc(db, 'LiveGames', '_site_reviews', 'items', delId));
   }
 
   // เปิด-ปิดหน้าต่างรีวิว
@@ -7101,17 +7286,17 @@ show('s-splash');
     e.preventDefault();
     const en = typeof isEN === 'function' && isEN();
     if (!rvSelected) {
-      return notice(en ? 'Please select stars' : 'กรุณาให้คะแนนดาว', en ? 'Tap 1–5 stars first' : 'แตะเลือกดาว 1–5 ดวงก่อนส่งรีวิวนะคะ');
+      return notice(en ? 'Please select stars' : 'กรุณาให้คะแนนดาว', en ? 'Tap 1–5 stars first' : 'แตะเลือกดาว 1–5 ดวงก่อนส่งรีวิวนะครับ');
     }
     const lastTs = Number(localStorage.getItem(RV_CD_KEY) || 0);
     if (Date.now() - lastTs < 30000) {
-      return notice(en ? 'Please wait a moment' : 'ส่งถี่เกินไป', en ? 'Wait 30 seconds before reviewing again' : 'กรุณารอสัก 30 วินาทีก่อนส่งรีวิวอีกครั้งค่ะ');
+      return notice(en ? 'Please wait a moment' : 'ส่งถี่เกินไป', en ? 'Wait 30 seconds before reviewing again' : 'กรุณารอสัก 30 วินาทีก่อนส่งรีวิวอีกครั้งครับ');
     }
     const anon = !!$('#rv-anon')?.checked;
     const rawName = anon ? '' : ($('#rv-name')?.value.trim() || '');
     const comment = $('#rv-comment')?.value.trim() || '';
     if (typeof hasBadWord === 'function' && hasBadWord(`${rawName} ${comment}`)) {
-      return notice(en ? 'Inappropriate language' : 'พบคำไม่สุภาพ', en ? 'Please use friendly words' : 'กรุณาใช้ถ้อยคำที่สุภาพในการรีวิวนะคะ');
+      return notice(en ? 'Inappropriate language' : 'พบคำไม่สุภาพ', en ? 'Please use friendly words' : 'กรุณาใช้ถ้อยคำที่สุภาพในการรีวิวนะครับ');
     }
     if (!db) return notice('โหมดทดสอบ', 'ไม่สามารถบันทึกรีวิวขณะไม่ได้เชื่อมต่อฐานข้อมูล');
 
@@ -7144,20 +7329,27 @@ show('s-splash');
     }
   });
 
-  // แอดมินหลักลบรีวิว
-  $('#rv-list')?.addEventListener('click', async e => {
-    const id = e.target.closest('[data-rv-del]')?.dataset.rvDel;
-    if (!id || !S.isSuper || !db) return;
-    if (!await dialog({ title: 'ลบรีวิวนี้?', okText: 'ลบ', danger: true })) return;
-    await deleteDoc(doc(db, 'LiveGames', '_site_reviews', 'items', id));
+  // ปุ่มตอบกลับ / ลบรีวิว (ทั้งในหน้าต่างรีวิวและในแท็บแอดมินหลัก)
+  $('#rv-list')?.addEventListener('click', handleReviewAction);
+  $('#sa-reviews')?.addEventListener('click', handleReviewAction);
+
+  // ตัวกรองรีวิวในแท็บแอดมินหลัก
+  $('#sa-rv-filters')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-sa-rv-filter]');
+    if (!btn) return;
+    saRvFilter = btn.dataset.saRvFilter || 'all';
+    document.querySelectorAll('#sa-rv-filters [data-sa-rv-filter]').forEach(b => b.classList.toggle('active', b === btn));
+    renderSaReviews();
   });
 
-  // ซิงก์ภาษาเมื่อกดสลับ TH/EN
+  // อัปเดตเมื่อกดเข้าแท็บแอดมินหลัก / รีเฟรช / สลับภาษา
+  $('#nav-super')?.addEventListener('click', () => setTimeout(renderReviews, 0));
+  $('#btn-sa-refresh')?.addEventListener('click', () => setTimeout(renderReviews, 0));
   $('#btn-lang')?.addEventListener('click', () => setTimeout(syncReviewLang, 0));
 
   // เชื่อมฐานข้อมูล: นับยอดเข้าใช้งาน + ฟังรีวิวแบบเรียลไทม์
   if (db) {
-        const statsRef = doc(db, 'LiveGames', '_site_stats');
+    const statsRef = doc(db, 'LiveGames', '_site_stats');
     if (!sessionStorage.getItem(VISIT_SESS_KEY)) {
       setDoc(statsRef, { visits: increment(1), updatedAt: Date.now() }, { merge: true })
         .then(() => sessionStorage.setItem(VISIT_SESS_KEY, '1'))
@@ -7171,7 +7363,7 @@ show('s-splash');
     onSnapshot(collection(db, 'LiveGames', '_site_reviews', 'items'), snap => {
       rvItems = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.ts || 0) - (a.ts || 0));
       renderReviews();
-    }, () => {});
+    }, err => console.warn('reviews listen err:', err));
   } else {
     if ($('#visit-count')) $('#visit-count').textContent = '1';
   }
