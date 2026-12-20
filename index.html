@@ -2279,6 +2279,26 @@ function startSynthMusic() {
     }
   }, 150);
 }
+function primeBgm() {
+  if (!THEME.bgm || !S.soundOn) return;
+  if (!bgmAudio || bgmSrc !== THEME.bgm) {
+    if (bgmAudio) { bgmAudio.pause(); bgmAudio.currentTime = 0; }
+    bgmSrc = THEME.bgm;
+    bgmAudio = new Audio(THEME.bgm);
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.28;
+  }
+  bgmAudio.muted = true;
+  const p = bgmAudio.play();
+  if (p && p.then) {
+    p.then(() => {
+      if (!musicPlaying) { bgmAudio.pause(); bgmAudio.currentTime = 0; }
+      bgmAudio.muted = false;
+    }).catch(() => { bgmAudio.muted = false; });
+  } else {
+    bgmAudio.pause(); bgmAudio.currentTime = 0; bgmAudio.muted = false;
+  }
+}
 function startMusic() {
   if (musicPlaying || !S.soundOn) return;
   musicPlaying = true;
@@ -2290,6 +2310,7 @@ function startMusic() {
       bgmAudio.loop = true;
       bgmAudio.volume = 0.28; // ปรับความดังได้ตั้งแต่ 0.1 (เบาสุด) ถึง 1.0 (ดังสุด)
     }
+    bgmAudio.muted = false;
     const p = bgmAudio.play();
     if (p && p.then) {
       p.then(() => { if (!musicPlaying) bgmAudio?.pause(); })
@@ -2453,7 +2474,7 @@ function preloadImg(src) {
 }
 
 $('#btn-splash').addEventListener('click', async () => {
-  audio(); startMusic();
+  audio(); SFX.press(); primeBgm();
   const bar = $('#splash-bar');
   const txt = $('#splash-load p');
   const setProgress = (pct, th, en) => {
