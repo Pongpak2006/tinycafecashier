@@ -1000,8 +1000,8 @@ html, body, button, a, input, select, textarea,
   <div id="splash-start" class="mt-8 flex flex-col items-center">
     <button id="btn-splash" class="btn">🎮 แตะเพื่อเข้าเกม</button>
     <div id="visit-pill" class="splash-visit" title="จำนวนการเข้าใช้งานเว็บไซต์">
-      <span>👀</span>
-      <span id="visit-prefix">เข้าใช้งาน</span>
+      <span>🛎️</span>
+      <span id="visit-prefix">ต้อนรับลูกค้าแล้ว</span>
       <b id="visit-count">...</b>
       <span id="visit-suffix">ครั้ง</span>
     </div>
@@ -6973,8 +6973,8 @@ show('s-splash');
 
   function syncReviewLang() {
     const en = typeof isEN === 'function' && isEN();
-    if ($('#visit-prefix')) $('#visit-prefix').textContent = en ? 'Visits' : 'เข้าใช้งาน';
-    if ($('#visit-suffix')) $('#visit-suffix').textContent = en ? '' : 'ครั้ง';
+    if ($('#visit-prefix')) $('#visit-prefix').textContent = en ? 'Welcomed' : 'ต้อนรับลูกค้าแล้ว';
+    if ($('#visit-suffix')) $('#visit-suffix').textContent = en ? 'guests' : 'ครั้ง';
     if ($('#rv-title')) $('#rv-title').textContent = en ? '⭐ Tiny Café Cashier Reviews' : '⭐ รีวิว Tiny Café Cashier';
     if ($('#btn-rv-toggle-form')) {
       const open = !$('#rv-form')?.classList.contains('hidden');
