@@ -1,5 +1,5 @@
 // Tiny Café Cashier — Service Worker (กึ่งออนไลน์ / รองรับเปิดเว็บตอนเน็ตหลุด)
-const CACHE_NAME = 'tinycafe-v1';
+const CACHE_NAME = 'tinycafe-v2';
 
 // ไฟล์หลักที่จะเก็บลงเครื่องทันทีตั้งแต่เปิดครั้งแรก
 const CORE_ASSETS = [
@@ -41,7 +41,7 @@ self.addEventListener('activate', event => {
 async function networkFirst(req, ms = 4000) {
   const cache = await caches.open(CACHE_NAME);
   const net = fetch(req).then(res => {
-    if (res && res.ok) cache.put(req, res.clone());
+    if (res && res.status === 200) cache.put(req, res.clone());
     return res;
   }).catch(() => null);
 
@@ -63,7 +63,7 @@ function staleWhileRevalidate(req, event) {
   return caches.open(CACHE_NAME).then(async cache => {
     const cached = await cache.match(req);
     const net = fetch(req).then(res => {
-      if (res && (res.ok || res.type === 'opaque')) {
+      if (res && (res.status === 200 || res.type === 'opaque')) {
         cache.put(req, res.clone());
       }
       return res;
@@ -77,6 +77,46 @@ function staleWhileRevalidate(req, event) {
   });
 }
 
+// สำหรับไฟล์เสียง .mp3: แคชแบบไฟล์เต็ม (200 OK) แล้วหั่นส่ง (206) เพื่อเล่นออฟไลน์ได้ทุกเครื่อง
+async function serveAudioOffline(req) {
+  const cache = await caches.open(CACHE_NAME);
+  let res = await cache.match(req.url);
+  if (!res) {
+    try {
+      const fullRes = await fetch(req.url);
+      if (fullRes.status === 200) {
+        await cache.put(req.url, fullRes.clone());
+      }
+      res = fullRes;
+    } catch {
+      return Response.error();
+    }
+  }
+
+  const range = req.headers.get('range');
+  if (!range) return res;
+
+  const buf = await res.arrayBuffer();
+  const total = buf.byteLength;
+  const m = /bytes=(\d+)-(\d*)/.exec(range);
+  const start = m ? Number(m[1]) : 0;
+  const end = m && m[2] ? Math.min(Number(m[2]), total - 1) : total - 1;
+  if (start >= total || start > end) {
+    return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${total}` } });
+  }
+
+  return new Response(buf.slice(start, end + 1), {
+    status: 206,
+    statusText: 'Partial Content',
+    headers: {
+      'Content-Type': res.headers.get('Content-Type') || 'audio/mpeg',
+      'Content-Range': `bytes ${start}-${end}/${total}`,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': String(end - start + 1)
+    }
+  });
+}
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -87,6 +127,12 @@ self.addEventListener('fetch', event => {
   const sameOrigin = url.origin === self.location.origin;
   const allowExternal = CACHE_HOSTS.includes(url.hostname);
   if (!sameOrigin && !allowExternal) return;
+
+  // แคชและหั่นส่งไฟล์เสียง .mp3 สำหรับโหมดออฟไลน์
+  if (sameOrigin && url.pathname.endsWith('.mp3')) {
+    event.respondWith(serveAudioOffline(req));
+    return;
+  }
 
   if (req.mode === 'navigate' || (sameOrigin && (url.pathname === '/' || url.pathname.endsWith('/index.html')))) {
     event.respondWith(networkFirst(req, 4000));
