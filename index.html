@@ -2000,6 +2000,7 @@ const THEMES = {
     trialTitle: '🎁 ทดลองเล่นฟรี!',
     howtoGoBtn: '🎁 เริ่มเล่นเลย!',
     music: 'jingle',
+    bgm: 'assets/xmas.mp3',
     customers: [
       { face:'🎅', name:'คุณลุงซานต้า' }, { face:'🦌', name:'น้องกวางเรนเดียร์' },
       { face:'⛄', name:'พี่ตุ๊กตาหิมะ' }, { face:'🧝', name:'น้องเอลฟ์' },
@@ -2264,8 +2265,9 @@ function playNote(f, t, type, vol, dur) {
   o.connect(g).connect(c.destination);
   o.start(t); o.stop(t + dur + 0.02);
 }
-function startMusic() {
-  if (musicTimer || !S.soundOn) return;
+let bgmAudio = null, bgmSrc = '', musicPlaying = false;
+function startSynthMusic() {
+  if (musicTimer || !S.soundOn || !musicPlaying) return;
   const c = audio();
   musicNext = c.currentTime + 0.1; musicStep = 0;
   musicTimer = setInterval(() => {
@@ -2277,7 +2279,35 @@ function startMusic() {
     }
   }, 150);
 }
-function stopMusic() { clearInterval(musicTimer); musicTimer = null; }
+function startMusic() {
+  if (musicPlaying || !S.soundOn) return;
+  musicPlaying = true;
+  if (THEME.bgm) {
+    if (!bgmAudio || bgmSrc !== THEME.bgm) {
+      if (bgmAudio) { bgmAudio.pause(); bgmAudio.currentTime = 0; }
+      bgmSrc = THEME.bgm;
+      bgmAudio = new Audio(THEME.bgm);
+      bgmAudio.loop = true;
+      bgmAudio.volume = 0.28; // ปรับความดังได้ตั้งแต่ 0.1 (เบาสุด) ถึง 1.0 (ดังสุด)
+    }
+    const p = bgmAudio.play();
+    if (p && p.then) {
+      p.then(() => { if (!musicPlaying) bgmAudio?.pause(); })
+       .catch(() => { if (musicPlaying) startSynthMusic(); });
+    }
+    return;
+  }
+  startSynthMusic();
+}
+function stopMusic() {
+  musicPlaying = false;
+  clearInterval(musicTimer);
+  musicTimer = null;
+  if (bgmAudio) {
+    bgmAudio.pause();
+    bgmAudio.currentTime = 0;
+  }
+}
 
 // ---------- เอฟเฟกต์ ----------
 function confetti(n = 110) {
@@ -6117,7 +6147,7 @@ function applyThemeLocal(name) {
   if ($('#sa-theme')) $('#sa-theme').value = ACTIVE_THEME;
   applyTheme();
   if (typeof applyLang === 'function') applyLang();
-  if (musicTimer) { stopMusic(); startMusic(); }
+  if (musicPlaying) { stopMusic(); startMusic(); }
 }
 
 function syncAnnouncementBar() {
