@@ -1115,9 +1115,8 @@ html, body, button, a, input, select, textarea,
 
 <!-- ============ หน้าโลโก้ (Splash) ============ -->
 <section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col">
-  <div id="splash-top-left">
+    <div id="splash-top-left">
     <button type="button" id="btn-guide-open" class="chip splash-top-btn splash-btn-guide" title="เปิดคู่มือการใช้งาน">📖 <span id="guide-btn-label">คู่มือ<span class="hidden sm:inline">การใช้งาน</span></span></button>
-    <span id="splash-grade-pill" class="splash-info-pill hidden sm:inline-flex">📚 คณิต ป.1–ป.3</span>
   </div>
   <div id="splash-top-right">
     <button type="button" id="btn-review-open" class="chip splash-top-btn splash-btn-review" title="ดูและเขียนรีวิวเกม">⭐ <span id="rv-pill-label">รีวิว</span></button>
@@ -6324,9 +6323,7 @@ function applyLang() {
       ? 'Guide'
       : 'คู่มือ<span class="hidden sm:inline">การใช้งาน</span>';
   }
-  if ($('#splash-grade-pill')) {
-    $('#splash-grade-pill').textContent = en ? '📚 Math Grades 1–3' : '📚 คณิต ป.1–ป.3';
-  }
+
   if ($('#help-fab')) $('#help-fab').textContent = en ? '📖 Teacher Guide' : '📖 คู่มือครู / ติดต่อ';
   if ($('#guide-title')) $('#guide-title').textContent = en ? '📖 User Guide' : '📖 คู่มือการใช้งาน';
   if ($('#guide-tab-stu')) $('#guide-tab-stu').textContent = en ? '👧 Students' : '👧 สำหรับนักเรียน';
