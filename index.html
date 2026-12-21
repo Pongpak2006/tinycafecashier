@@ -886,13 +886,48 @@ html, body, button, a, input, select, textarea,
   }
 }
 
-/* ========== แถบปุ่มมุมขวาบน (รีวิว + เปลี่ยนภาษา) & ยอดเข้าใช้งานหน้าแรก ========== */
+/* ========== แถบปุ่มมุมซ้ายบน (คู่มือ) & มุมขวาบน (รีวิว + เปลี่ยนภาษา) ========== */
+#splash-top-left {
+  position: absolute;
+  top: max(28px, calc(env(safe-area-inset-top) + 18px));
+  left: max(14px, env(safe-area-inset-left));
+  z-index: 92;
+  display: flex; align-items: center; gap: 8px;
+}
 #splash-top-right {
   position: absolute;
   top: max(28px, calc(env(safe-area-inset-top) + 18px));
   right: max(14px, env(safe-area-inset-right));
   z-index: 92;
   display: flex; align-items: center; gap: 8px;
+}
+
+/* ========== หน้าต่างคู่มือการใช้งาน (อ่านง่าย แยกแท็บนักเรียน / ครู) ========== */
+#guide-modal {
+  position: fixed; inset: 0; z-index: 99;
+  background: rgba(65, 38, 22, .5); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+#guide-modal.hidden { display: none !important; }
+.guide-box {
+  background: #fff8ea; border: 1.5px solid #f0c98f;
+  border-radius: 16px; padding: 12px 14px;
+}
+.guide-box-green {
+  background: #eaf5e6; border-color: #a5d6a7;
+}
+.guide-step {
+  display: flex; align-items: flex-start; gap: 9px;
+}
+.guide-num {
+  flex: none; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--coral); color: #fff;
+  font-family: 'Prompt', sans-serif; font-size: 12px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-top: 1px;
+}
+.guide-item-title {
+  font-weight: 800; font-size: 14px; color: var(--brown); margin-bottom: 4px;
 }
 .splash-top-btn {
   display: inline-flex; align-items: center; gap: 5px;
@@ -1005,7 +1040,10 @@ html, body, button, a, input, select, textarea,
 
 <!-- ============ หน้าโลโก้ (Splash) ============ -->
 <section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col">
-    <div id="splash-top-right">
+  <div id="splash-top-left">
+    <button type="button" id="btn-guide-open" class="chip splash-top-btn" title="เปิดคู่มือการใช้งาน">📖 <span id="guide-btn-label">คู่มือ</span></button>
+  </div>
+  <div id="splash-top-right">
     <button type="button" id="btn-review-open" class="chip splash-top-btn" title="ดูและเขียนรีวิวเกม">⭐ <span id="rv-pill-label">รีวิว</span></button>
     <button type="button" id="btn-lang" class="chip splash-top-btn" title="เปลี่ยนภาษา / Switch Language">🌐 TH</button>
   </div>
@@ -1816,71 +1854,169 @@ html, body, button, a, input, select, textarea,
   </div>
 </div>
 
-  <div id="help" class="hidden fixed right-3 bottom-3 z-[55]">
-  <div id="help-panel" class="hidden card p-4 mb-2 w-[min(92vw,360px)] max-h-[60dvh] overflow-auto text-sm leading-relaxed">
-    <div class="flex justify-between items-center mb-2">
-      <b class="text-base">📖 คู่มือการใช้งาน</b>
-      <button id="help-close" class="chip">✖</button>
+  <!-- ปุ่มคู่มือมุมขวาล่าง (แสดงเฉพาะหน้าแดชบอร์ดครู เอาออกจากหน้านักเรียนแล้ว) -->
+<div id="help" class="hidden fixed right-3 bottom-3 z-[55]">
+  <button id="help-fab" class="rounded-full px-3 py-1.5 text-xs font-semibold bg-[#fffdf7]/85 hover:bg-[#fffdf7] text-[#6b4423]/80 hover:text-[#6b4423] border border-[#e0b98a]/80 backdrop-blur-sm shadow-sm transition cursor-pointer">📖 คู่มือครู / ติดต่อ</button>
+</div>
+
+<!-- หน้าต่างคู่มือการใช้งานฉบับอ่านง่าย (เปิดจากมุมซ้ายบนหน้าแรก และหน้าแดชบอร์ดครู) -->
+<div id="guide-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+  <div class="card p-5 max-w-xl w-full max-h-[86dvh] flex flex-col gap-3 overflow-hidden">
+    <!-- หัวข้อ -->
+    <div class="flex items-center justify-between gap-2">
+      <h3 id="guide-title" class="text-lg md:text-xl font-extrabold">📖 คู่มือการใช้งาน</h3>
+      <button type="button" id="guide-close" class="chip text-xs px-2.5 py-1">✖</button>
     </div>
 
-        <div id="help-login" class="space-y-2">
-      <div id="help-login-th" class="space-y-2">
-        <p class="font-bold">👧 สำหรับนักเรียน (โหมดปกติ / เกมสด)</p>
-        <ol class="list-decimal list-inside space-y-1">
-          <li>สแกน QR จากครู หรือกรอก <b>รหัสห้อง 4 หลัก</b> (เล่นปกติ) / <b>รหัสเกมสด 6 หลัก</b> แล้วกด "ตรวจรหัส" (เครื่องจะจำ <b>📌 ห้องล่าสุด</b> ไว้ให้กดเข้าครั้งถัดไปได้ทันที)</li>
-          <li>พิมพ์ชื่อหรือเลขที่แล้วแตะชื่อตัวเอง (ในเกมสดเลือกตัวละครประจำตัวได้)</li>
-          <li>หน้ารอเพื่อนสามารถ <b>แชทคุยกับห้อง (💬)</b>, กด <b>สติกเกอร์เด้งๆ</b> ไปหน้าจอครู และแตะ <b>ไมค์พูด (🎙)</b> เมื่อครูเปิดไมค์ให้</li>
-          <li>ตอนเล่นเกมกดตัวเลขแล้วกด <b>✔</b> เพื่อส่งคำตอบ มีปุ่ม <b>🗣️ ฟังโจทย์</b> ช่วยอ่านออกเสียง และ <b>✏️ ทดเลข</b> เปิดกระดาษทดได้</li>
-        </ol>
-        <p class="font-bold">🎁 ทดลองเล่นฟรี & เปลี่ยนภาษา</p>
-        <p>กด <b>"ทดลองเล่นฟรี!"</b> เพื่อเลือกระดับ 1–3 ลองเล่นได้ทันทีโดยไม่ต้องใช้รหัสห้อง และสลับภาษาไทย–อังกฤษได้ที่ปุ่ม <b>🌐 TH / EN</b> มุมขวาบนหน้าแรก</p>
-        <p class="font-bold">📡 โหมดกึ่งออนไลน์</p>
-        <p>ห้องที่เคยตรวจรหัสแล้วสามารถเล่นต่อได้แม้เน็ตช้าหรือหลุด หากเน็ตหลุดตอนจบเกม ระบบจะเก็บคะแนนไว้ในเครื่องและส่งให้ครูอัตโนมัติเมื่อเน็ตกลับมา</p>
-        <p class="font-bold">🧑‍🏫 สำหรับครู: เข้าสู่ระบบ / สมัคร</p>
-        <p>แตะปุ่ม <b>🧑‍🏫</b> มุมขวาบน (หรือด้านล่างหน้าแรก) สามารถล็อกอินด้วย <b>Google</b>, <b>Microsoft</b> หรือสมัครด้วยอีเมลแล้วยืนยันตัวตนผ่านลิงก์ในอีเมล (เช็กโฟลเดอร์ Junk/Spam หากไม่พบ)</p>
+    <!-- แท็บสลับ นักเรียน / ครู -->
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" id="guide-tab-stu" class="chip active text-sm py-2">👧 สำหรับนักเรียน</button>
+      <button type="button" id="guide-tab-tea" class="chip text-sm py-2">🧑‍🏫 สำหรับครูผู้สอน</button>
+    </div>
+
+    <!-- เนื้อหาคู่มือ -->
+    <div id="guide-scroll" class="flex-1 overflow-y-auto space-y-2.5 pr-1 text-sm leading-relaxed">
+
+      <!-- ===== แท็บ 1: สำหรับนักเรียน ===== -->
+      <div id="guide-body-stu" class="space-y-2.5">
+        <!-- ภาษาไทย -->
+        <div id="guide-stu-th" class="space-y-2.5">
+          <div class="guide-box space-y-2">
+            <div class="guide-item-title">🚀 วิธีเข้าเล่นใน 4 ขั้นตอน</div>
+            <div class="guide-step">
+              <span class="guide-num">1</span>
+              <div>สแกน <b>QR Code</b> จากครู หรือกรอก <b>รหัสห้อง 4 หลัก</b> (เล่นปกติ) / <b>รหัสเกมสด 6 หลัก</b> แล้วกด <b>ตรวจรหัส</b> <span class="text-xs opacity-75">(เครื่องจะจำ 📌 ห้องล่าสุด ไว้ให้กดเข้าครั้งถัดไปได้ทันที)</span></div>
+            </div>
+            <div class="guide-step">
+              <span class="guide-num">2</span>
+              <div>พิมพ์ <b>ชื่อ</b> หรือ <b>เลขที่</b> แล้วแตะเลือกชื่อตัวเอง <span class="text-xs opacity-75">(ในเกมสดเลือกตัวละครประจำตัวได้)</span></div>
+            </div>
+            <div class="guide-step">
+              <span class="guide-num">3</span>
+              <div>ดูราคาอาหารแล้วคิดยอดรวม / เงินทอน กดตัวเลขบนแป้นแล้วกด <b>✔</b> เพื่อส่งคำตอบ</div>
+            </div>
+            <div class="guide-step">
+              <span class="guide-num">4</span>
+              <div>ใช้ตัวช่วยระหว่างเล่นได้ตลอด: แตะ <b>🗣️ ฟังโจทย์</b> ช่วยอ่านออกเสียง และ <b>✏️ ทดเลข</b> เปิดกระดาษทดได้</div>
+            </div>
+          </div>
+
+          <div class="guide-box space-y-1.5">
+            <div class="guide-item-title">💬 ลูกเล่นหน้ารอเพื่อน (โหมดเกมสด)</div>
+            <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm opacity-90">
+              <li><b>แชทห้อง (💬):</b> พิมพ์ข้อความสุภาพหรือกดข้อความด่วนคุยกับเพื่อนได้</li>
+              <li><b>สติกเกอร์เด้งๆ:</b> แตะอิโมจิส่งไปลอยขึ้นหน้าจอเพื่อนและครู</li>
+              <li><b>ไมค์พูด (🎙):</b> แตะขอพูดได้ครั้งละ 10 วินาที เมื่อคุณครูเปิดโหมดไมค์ให้</li>
+            </ul>
+          </div>
+
+          <div class="guide-box guide-box-green space-y-1.5">
+            <div class="guide-item-title text-[#1b5e20]">🎁 ทดลองเล่นฟรี · 🌐 เปลี่ยนภาษา · 📡 กึ่งออนไลน์</div>
+            <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm opacity-90">
+              <li><b>ทดลองเล่นฟรี!:</b> กดเลือกระดับ 1–3 ลองเล่นได้ทันทีโดยไม่ต้องใช้รหัสห้อง</li>
+              <li><b>เปลี่ยนภาษา:</b> แตะปุ่ม <b>🌐 TH / EN</b> มุมขวาบนหน้าแรก เพื่อสลับไทย–อังกฤษ</li>
+              <li><b>โหมดกึ่งออนไลน์:</b> ห้องที่เคยตรวจรหัสแล้วสามารถเล่นต่อได้แม้เน็ตช้าหรือหลุด ระบบจะเก็บคะแนนไว้ในเครื่องและส่งให้ครูอัตโนมัติเมื่อเน็ตกลับมา</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- ภาษาอังกฤษ -->
+        <div id="guide-stu-en" class="hidden space-y-2.5">
+          <div class="guide-box space-y-2">
+            <div class="guide-item-title">🚀 4 Easy Steps to Play</div>
+            <div class="guide-step">
+              <span class="guide-num">1</span>
+              <div>Scan the teacher's <b>QR Code</b> or enter a <b>4-digit class code</b> / <b>6-digit live game code</b>, then tap <b>Check</b>.</div>
+            </div>
+            <div class="guide-step">
+              <span class="guide-num">2</span>
+              <div>Search your <b>name</b> or <b>number</b> and tap to select (choose an avatar in Live Games).</div>
+            </div>
+            <div class="guide-step">
+              <span class="guide-num">3</span>
+              <div>Add up the order (or calculate change), tap the keypad, and press <b>✔</b> to submit.</div>
+            </div>
+            <div class="guide-step">
+              <span class="guide-num">4</span>
+              <div>Use helpful tools anytime: <b>🗣️ Listen</b> to hear the order read aloud and <b>✏️ Scratchpad</b> to work out math.</div>
+            </div>
+          </div>
+
+          <div class="guide-box guide-box-green space-y-1.5">
+            <div class="guide-item-title text-[#1b5e20]">🎁 Free Trial, Lobby & Offline Mode</div>
+            <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm opacity-90">
+              <li><b>Live Lobby:</b> Use <b>room chat (💬)</b>, send <b>floating stickers</b> to the teacher's screen, or tap the <b>mic (🎙)</b> when enabled.</li>
+              <li><b>Try Free!:</b> Practice Levels 1–3 right away without a room code.</li>
+              <li><b>Offline Mode:</b> Previously checked rooms work offline—scores save on your device and auto-sync once online.</li>
+            </ul>
+          </div>
+        </div>
       </div>
 
-      <div id="help-login-en" class="hidden space-y-2">
-        <p class="font-bold">👧 For Students (Class & Live Game)</p>
-        <ol class="list-decimal list-inside space-y-1">
-          <li>Scan the teacher's QR code or enter a <b>4-digit class code</b> / <b>6-digit live game code</b>, then tap <b>Check</b>.</li>
-          <li>Search your name or number and tap to select (choose an avatar in Live Games).</li>
-          <li>In the lobby, use <b>room chat (💬)</b>, send <b>floating stickers</b> to the teacher's screen, or tap the <b>mic (🎙)</b> when enabled.</li>
-          <li>During play, tap <b>🗣️ Listen</b> to hear the order read aloud and <b>✏️ Scratchpad</b> to work out math.</li>
-        </ol>
-        <p class="font-bold">🎁 Free Trial & Offline Mode</p>
-        <p>Tap <b>Try Free!</b> to practice Levels 1–3 without a room code. Previously checked rooms work offline—scores save on your device and auto-sync once online.</p>
-      </div>
-    </div>
+      <!-- ===== แท็บ 2: สำหรับครูผู้สอน ===== -->
+      <div id="guide-body-tea" class="hidden space-y-2.5">
+        <div class="guide-box space-y-1.5">
+          <div class="guide-item-title">🔑 1. เข้าสู่ระบบ / สมัคร & 🏫 สร้างห้องเรียน</div>
+          <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm opacity-90">
+            <li>แตะปุ่ม <b>🧑‍🏫 เข้าสู่ระบบ / สมัครครู</b> ด้านล่างหน้าแรก ล็อกอินได้ด้วย <b>Google</b>, <b>Microsoft</b> หรือสมัครด้วยอีเมลแล้วกดลิงก์ยืนยันตัวตน <span class="opacity-75">(เช็กโฟลเดอร์ Junk/Spam หากไม่พบ)</span></li>
+            <li>เพิ่มห้องเพื่อรับ <b>รหัส 4 หลัก</b> กด <b>📱 คิวอาร์เข้าห้อง</b> หรือ <b>📋 คัดลอกลิงก์ห้อง</b> ให้เด็กเข้าเล่นได้ทันที</li>
+            <li>ตั้งค่าระดับ (1–3), เวลาต่อรอบ (<code>0 = ไม่จำกัด</code>), จำนวนข้อ, จำนวนครั้งต่อคน, ยอดรวมสูงสุด (ไม่เกิน 1,000 บาท) และกด <b>🔒 ล็อกห้องชั่วคราว</b> เพื่อปิดรับคำตอบได้</li>
+          </ul>
+        </div>
 
-        <div id="help-admin" class="hidden space-y-2">
-      <p class="font-bold">🏫 ห้องเรียน, QR & ล็อกห้อง</p>
-      <p>เพิ่มห้องเพื่อรับรหัส 4 หลัก กด <b>📱 คิวอาร์เข้าห้อง</b> หรือ <b>📋 คัดลอกลิงก์ห้อง</b> ให้เด็กเข้าเล่นได้ทันที ตั้งค่าระดับ เวลาต่อรอบ (0 = ไม่จำกัด) จำนวนข้อ จำนวนครั้งต่อคน ยอดรวมสูงสุด (ไม่เกิน 1,000 บาท) และกด <b>🔒 ล็อกห้องชั่วคราว</b> เพื่อปิดรับคำตอบได้</p>
-      <p class="font-bold">👥 รายชื่อนักเรียน (PDPA)</p>
-      <p>กด <b>⬇ โหลดไฟล์ตัวอย่าง (.xlsx)</b> แล้วนำเข้าไฟล์ <code>.xlsx</code> หรือ <code>.csv</code> (คอลัมน์ A = เลขที่, B = ชื่อนักเรียน แนะนำใส่เฉพาะชื่อจริงไม่ใส่นามสกุลหรือชื่อสมมติ) เพิ่มทีละคน หรือวางทั้งห้องให้รันเลขที่อัตโนมัติ</p>
-      <p class="font-bold">📊 ผลคะแนน & คัดกรองซ่อมเสริม</p>
-      <p>ดูกราฟและผลคะแนนเรียลไทม์ กดกรองรายชื่อ <b>ยังไม่เล่น</b> หรือ <b>⚠️ ควรซ่อมเสริม (ต่ำกว่า 50%)</b> ได้ทันที กด <b>"ดูประวัติ"</b> เพื่อดูหรือลบ (<b>🗑</b>) เฉพาะรอบ ล้างคะแนนทั้งห้อง และส่งออก <b>Excel (.xlsx)</b> แยก 2 ชีต</p>
-      <p class="font-bold">📝 คลังโจทย์ (ทุกระดับ 1–3)</p>
-      <p>กด <b>🎲 สุ่มดูตัวอย่างโจทย์</b> จากเมนูในห้อง หรือกด <b>✨ สร้างชุดโจทย์จากเมนู</b> และ <b>+ เพิ่มโจทย์เอง</b> เพื่อกำหนดและแก้ไขโจทย์ทีละข้อได้ทั้งเกมปกติและเกมสด (กดล้างคลังเพื่อกลับไปสุ่มอัตโนมัติได้ตลอด)</p>
-      <p class="font-bold">🎮 เปิดเกมสด (Live Game)</p>
-      <p>เลือกห้อง ระดับ เวลาต่อข้อ และโหมดไมค์ (ไมค์ลอยดังหน้าห้อง / ออนไลน์ดังทุกเครื่อง / ปิดไมค์) ระหว่างรอมีแชทกรองคำหยาบ (ครูลบข้อความได้) และสติกเกอร์เด้งขึ้นจอ จบเกมมี <b>แท่นรับรางวัล 1–2–3</b>, รางวัลพิเศษ และปุ่ม <b>📊 ดูข้อที่พลาดมากที่สุด (พาเฉลย)</b></p>
-      <p class="font-bold">🏆 อันดับ & 🍔 เมนู 2 ภาษา</p>
-      <p><b>อันดับ:</b> แถบแข่งพร้อมจำนวน ✔ ถูก / ✖ ผิด กด <b>⛶ ขยาย</b> เต็มจอได้ · <b>เมนู:</b> ใส่ชื่อไทย ชื่ออังกฤษ (สำหรับโหมด EN และเสียงอ่าน) ราคา ลิงก์รูป และกด <b>📋 คัดลอกเมนูจากห้องอื่น</b> ได้</p>
-      <p class="font-bold">📡 กึ่งออนไลน์ & 👑 แอดมินหลัก</p>
-      <p>เครื่องนักเรียนที่เคยเข้าห้องแล้วสามารถเล่นต่อจากแคชเมื่อเน็ตช้าหรือหลุด และคะแนนที่ค้างจะซิงก์เข้าแดชบอร์ดอัตโนมัติเมื่อเน็ตกลับมา (ส่วนการเปลี่ยนธีม ประกาศด่วน โหมดปิดปรับปรุง และคุมระบบส่วนกลาง อยู่ในแท็บ <b>👑 แอดมินหลัก</b> สำหรับผู้ดูแลระบบ)</p>
-    </div>
+        <div class="guide-box space-y-1.5">
+          <div class="guide-item-title">👥 2. รายชื่อนักเรียน (PDPA) & 🍔 เมนู 2 ภาษา</div>
+          <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm opacity-90">
+            <li><b>รายชื่อนักเรียน:</b> กด <b>⬇ โหลดไฟล์ตัวอย่าง (.xlsx)</b> นำเข้าไฟล์ <code>.xlsx</code> หรือ <code>.csv</code> (คอลัมน์ <code>A = เลขที่</code>, <code>B = ชื่อ</code> แนะนำใส่เฉพาะชื่อจริงไม่ใส่นามสกุลหรือชื่อสมมติ) เพิ่มทีละคน หรือวางทั้งห้องให้รันเลขที่อัตโนมัติ</li>
+            <li><b>เมนูอาหาร:</b> ใส่ชื่อไทย ชื่ออังกฤษ (สำหรับโหมด EN และเสียงอ่าน) ราคา ลิงก์รูป และกด <b>📋 คัดลอกเมนูจากห้องอื่น</b> ได้</li>
+          </ul>
+        </div>
 
-    <div class="mt-3 pt-3 border-t border-[#f3dcc0] space-y-2">
-      <p class="font-bold">✉️ สงสัย / แจ้งปัญหาเว็บไซต์</p>
-      <p class="text-xs opacity-80">พบปัญหาการใช้งานหรือมีข้อสงสัย ติดต่อได้ที่ <b>contact@pongpakch.com</b></p>
-      <div class="flex gap-2">
-        <a href="mailto:contact@pongpakch.com?subject=%E0%B9%81%E0%B8%88%E0%B9%89%E0%B8%87%E0%B8%9B%E0%B8%B1%E0%B8%8D%E0%B8%AB%E0%B8%B2%20Tiny%20Caf%C3%A9%20Cashier" class="chip flex-1 text-center text-xs">📧 ส่งอีเมล</a>
-        <button type="button" class="chip flex-1 text-xs btn-copy-email">📋 คัดลอกอีเมล</button>
+        <div class="guide-box space-y-1.5">
+          <div class="guide-item-title">📝 3. คลังโจทย์กำหนดเอง (ทุกระดับ 1–3)</div>
+          <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm opacity-90">
+            <li>กด <b>🎲 สุ่มดูตัวอย่างโจทย์</b> จากเมนูในห้องเพื่อตรวจดูโจทย์ที่ระบบสุ่ม</li>
+            <li>กด <b>✨ สร้างชุดโจทย์จากเมนู</b> หรือ <b>+ เพิ่มโจทย์เอง</b> เพื่อกำหนดและแก้ไขโจทย์ทีละข้อได้ทั้งเกมปกติและเกมสด <span class="opacity-75">(กดล้างคลังเพื่อกลับไปสุ่มอัตโนมัติได้ตลอด)</span></li>
+          </ul>
+        </div>
+
+        <div class="guide-box space-y-1.5">
+          <div class="guide-item-title">🎮 4. เปิดเกมสดในห้องเรียน (Live Game)</div>
+          <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm opacity-90">
+            <li>เลือกห้อง ระดับ เวลาต่อข้อ และโหมดไมค์ (<b>ไมค์ลอยดังหน้าห้อง</b> / <b>ออนไลน์ดังทุกเครื่อง</b> / <b>ปิดไมค์</b>)</li>
+            <li>ระหว่างรอมีแชทกรองคำหยาบ (ครูลบข้อความได้) และสติกเกอร์เด้งขึ้นจอโปรเจกเตอร์</li>
+            <li>จบเกมมี <b>แท่นรับรางวัล 1–2–3</b>, รางวัลพิเศษ และปุ่ม <b>📊 ดูข้อที่พลาดมากที่สุด (พาเฉลย)</b> สำหรับสอนเฉลยหน้าชั้น</li>
+          </ul>
+        </div>
+
+        <div class="guide-box space-y-1.5">
+          <div class="guide-item-title">📊 5. ผลคะแนน คัดกรองซ่อมเสริม & 🏆 อันดับ</div>
+          <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm opacity-90">
+            <li>ดูกราฟและผลคะแนนเรียลไทม์ กดกรองรายชื่อ <b>ยังไม่เล่น</b> หรือ <b>⚠️ ควรซ่อมเสริม (ต่ำกว่า 50%)</b> ได้ทันที</li>
+            <li>กด <b>"ดูประวัติ"</b> เพื่อดูหรือลบ (<b>🗑</b>) เฉพาะรอบ ล้างคะแนนทั้งห้อง และส่งออก <b>Excel (.xlsx)</b> แยก 2 ชีต</li>
+            <li>แท็บ <b>🏆 อันดับ:</b> แสดงแถบแข่งพร้อมจำนวน ✔ ถูก / ✖ ผิด กด <b>⛶ ขยาย</b> เต็มจอฉายหน้าห้องได้</li>
+          </ul>
+        </div>
+
+        <div class="guide-box guide-box-green space-y-1.5">
+          <div class="guide-item-title text-[#1b5e20]">📡 6. โหมดกึ่งออนไลน์ & 👑 แอดมินหลัก</div>
+          <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm opacity-90">
+            <li><b>กึ่งออนไลน์:</b> เครื่องนักเรียนที่เคยเข้าห้องแล้วเล่นต่อจากแคชได้เมื่อเน็ตช้าหรือหลุด และคะแนนที่ค้างจะซิงก์เข้าแดชบอร์ดอัตโนมัติเมื่อเน็ตกลับมา</li>
+            <li><b>แอดมินหลัก:</b> การเปลี่ยนธีม ประกาศด่วน โหมดปิดปรับปรุง และคุมระบบส่วนกลาง อยู่ในแท็บ <b>👑 แอดมินหลัก</b> สำหรับผู้ดูแลระบบ</li>
+          </ul>
+        </div>
       </div>
+
+      <!-- ส่วนติดต่อ (แสดงด้านล่างทั้ง 2 แท็บ) -->
+      <div class="pt-2.5 mt-1 border-t border-[#f3dcc0] space-y-2">
+        <div class="text-xs opacity-80 text-center">✉️ สงสัย / แจ้งปัญหาเว็บไซต์: <b>contact@pongpakch.com</b></div>
+        <div class="flex gap-2">
+          <a href="mailto:contact@pongpakch.com?subject=%E0%B9%81%E0%B8%88%E0%B9%89%E0%B8%87%E0%B8%9B%E0%B8%B1%E0%B8%8D%E0%B8%AB%E0%B8%B2%20Tiny%20Caf%C3%A9%20Cashier" class="chip flex-1 text-center text-xs">📧 ส่งอีเมล</a>
+          <button type="button" class="chip flex-1 text-xs btn-copy-email">📋 คัดลอกอีเมล</button>
+        </div>
+      </div>
+
     </div>
-  </div>
-  <div class="text-right">
-    <button id="help-fab" class="rounded-full px-3 py-1.5 text-xs font-semibold bg-[#fffdf7]/80 hover:bg-[#fffdf7] text-[#6b4423]/75 hover:text-[#6b4423] border border-[#e0b98a]/70 backdrop-blur-sm shadow-sm transition">📖 คู่มือ / ติดต่อ</button>
   </div>
 </div>
 
@@ -2274,11 +2410,8 @@ const show = id => {
   if (id !== 's-game') stopAmbient();
   if (id === 's-game') stopMusic();
   else if (['s-login','s-howto','s-join'].includes(id) && S.soundOn) startMusic();
-  const withHelp = id === 's-login' || id === 's-admin';
+  const withHelp = id === 's-admin';
   $('#help').classList.toggle('hidden', !withHelp);
-  $('#help-login').classList.toggle('hidden', id !== 's-login');
-  $('#help-admin').classList.toggle('hidden', id !== 's-admin');
-  if (!withHelp) $('#help-panel').classList.add('hidden');
   document.body.classList.toggle('play-bg', ['s-login','s-game','s-howto','s-teacher','s-credit','s-join'].includes(id));
   document.body.classList.toggle('xmas-admin', id === 's-admin');
   syncChatScreen(id);
@@ -3442,8 +3575,30 @@ function toggleSound() {
 $('#btn-sound-login').addEventListener('click', toggleSound);
 $('#btn-sound-game').addEventListener('click', toggleSound);
 
-$('#help-fab').addEventListener('click', () => $('#help-panel').classList.toggle('hidden'));
-$('#help-close').addEventListener('click', () => $('#help-panel').classList.add('hidden'));
+function setGuideTab(tab) {
+  const isTea = tab === 'teacher';
+  $('#guide-tab-stu')?.classList.toggle('active', !isTea);
+  $('#guide-tab-tea')?.classList.toggle('active', isTea);
+  $('#guide-body-stu')?.classList.toggle('hidden', isTea);
+  $('#guide-body-tea')?.classList.toggle('hidden', !isTea);
+  const sc = $('#guide-scroll');
+  if (sc) sc.scrollTop = 0;
+}
+function openGuideModal(tab = 'student') {
+  try { audio(); SFX.press(); } catch {}
+  setGuideTab(tab);
+  $('#guide-modal')?.classList.remove('hidden');
+}
+const closeGuideModal = () => $('#guide-modal')?.classList.add('hidden');
+
+$('#btn-guide-open')?.addEventListener('click', () => openGuideModal('student'));
+$('#help-fab')?.addEventListener('click', () => openGuideModal('teacher'));
+$('#guide-close')?.addEventListener('click', closeGuideModal);
+$('#guide-modal')?.addEventListener('click', e => {
+  if (e.target.id === 'guide-modal') closeGuideModal();
+});
+$('#guide-tab-stu')?.addEventListener('click', () => { try { SFX.press(); } catch {} setGuideTab('student'); });
+$('#guide-tab-tea')?.addEventListener('click', () => { try { SFX.press(); } catch {} setGuideTab('teacher'); });
 
 const CONTACT_EMAIL = 'contact@pongpakch.com';
 $('#btn-contact').addEventListener('click', () => $('#contact-dlg').classList.remove('hidden'));
@@ -5318,7 +5473,7 @@ function syncChatScreen(id) {
   if (!allow && CHAT.open) setChatOpen(false);
   wrap.classList.toggle('hidden', !allow);
   wrap.classList.remove('chat-in-game');
-  wrap.classList.toggle('chat-above-help', id === 's-login' || id === 's-admin');
+  wrap.classList.toggle('chat-above-help', id === 's-admin');
 }
 
 function openChatRoom(roomKey, me, withReactions = false) {
@@ -6086,12 +6241,16 @@ function applyLang() {
       : [['สู้ๆ! 💪', 'สู้ๆ! 💪'], ['เก่งมาก! 🎉', 'เก่งมาก! 🎉'], ['พร้อมแล้ว! 🔥', 'พร้อมแล้ว! 🔥'], ['รอด้วย~ 🏃', 'รอด้วย~ 🏃'], ['สวัสดี 👋', 'สวัสดีครับ/ค่ะ 👋']];
     qBox.innerHTML = qList.map(([lbl, msg]) => `<button type="button" class="chat-qbtn" data-qmsg="${msg}">${lbl}</button>`).join('');
   }
-    // คู่มือ (#help)
-  if ($('#help-fab')) $('#help-fab').textContent = en ? '📖 Guide / Contact' : '📖 คู่มือ / ติดต่อ';
-  const helpTitle = $('#help-panel > div:first-child b');
-  if (helpTitle) helpTitle.textContent = en ? '📖 User Guide' : '📖 คู่มือการใช้งาน';
-  $('#help-login-th')?.classList.toggle('hidden', en);
-  $('#help-login-en')?.classList.toggle('hidden', !en);
+
+    // คู่มือ (#guide-modal และปุ่มหน้าแรก/ครู)
+  if ($('#guide-btn-label')) $('#guide-btn-label').textContent = en ? 'Guide' : 'คู่มือ';
+  if ($('#help-fab')) $('#help-fab').textContent = en ? '📖 Teacher Guide' : '📖 คู่มือครู / ติดต่อ';
+  if ($('#guide-title')) $('#guide-title').textContent = en ? '📖 User Guide' : '📖 คู่มือการใช้งาน';
+  if ($('#guide-tab-stu')) $('#guide-tab-stu').textContent = en ? '👧 Students' : '👧 สำหรับนักเรียน';
+  if ($('#guide-tab-tea')) $('#guide-tab-tea').textContent = en ? '🧑‍🏫 Teachers' : '🧑‍🏫 สำหรับครูผู้สอน';
+  $('#guide-stu-th')?.classList.toggle('hidden', en);
+  $('#guide-stu-en')?.classList.toggle('hidden', !en);
+
       // แถบคุกกี้ / ความปลอดภัย & หน้าต่างอ่านเพิ่มเติม
   if ($('#btn-privacy')) $('#btn-privacy').textContent = en ? '🛡️ Privacy' : '🛡️ ความเป็นส่วนตัว';
   if ($('#priv-short')) {
