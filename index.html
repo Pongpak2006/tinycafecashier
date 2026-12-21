@@ -972,18 +972,19 @@ html, body, button, a, input, select, textarea,
   box-shadow: 0 1px 0 var(--pill-l-sh);
 }
 
-/* ป้ายบอกระดับชั้นคู่กับคู่มือ (แยกชัดว่าเป็นป้ายข้อมูล ไม่แย่งปุ่มกด) */
-.splash-info-pill {
+/* ป้ายธีมเทศกาลคู่กับปุ่มคู่มือ (เปลี่ยนตามธีมอัตโนมัติ แยกชัดว่าเป็นป้ายประดับไม่ใช่ปุ่มกด) */
+.splash-theme-pill {
   align-items: center; gap: 5px;
   font-family: 'Prompt', sans-serif;
   font-size: 13px; font-weight: 700;
-  padding: 6px 12px; border-radius: 999px;
-  background: rgba(255, 253, 247, .85);
+  padding: 7px 13px; border-radius: 999px;
+  background: rgba(255, 253, 247, .78);
   color: var(--brown);
-  border: 1.5px dashed #d8b48a;
+  border: 1.5px solid #e6c69c;
   line-height: 1.3;
   white-space: nowrap;
   user-select: none;
+  backdrop-filter: blur(4px);
 }
 
 /* ========== หน้าต่างคู่มือการใช้งาน (อ่านง่าย แยกแท็บนักเรียน / ครู) ========== */
@@ -1116,7 +1117,8 @@ html, body, button, a, input, select, textarea,
 <!-- ============ หน้าโลโก้ (Splash) ============ -->
 <section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col">
     <div id="splash-top-left">
-    <button type="button" id="btn-guide-open" class="chip splash-top-btn splash-btn-guide" title="เปิดคู่มือการใช้งาน">📖 <span id="guide-btn-label">คู่มือ<span class="hidden sm:inline">การใช้งาน</span></span></button>
+    <button type="button" id="btn-guide-open" class="chip splash-top-btn splash-btn-guide" title="เปิดคู่มือการใช้งาน">📖 <span id="guide-btn-label">คู่มือ</span></button>
+    <span id="splash-theme-pill" class="splash-theme-pill hidden sm:inline-flex">🎄 Christmas Edition</span>
   </div>
   <div id="splash-top-right">
     <button type="button" id="btn-review-open" class="chip splash-top-btn splash-btn-review" title="ดูและเขียนรีวิวเกม">⭐ <span id="rv-pill-label">รีวิว</span></button>
@@ -2807,10 +2809,20 @@ function applyTheme() {
   if ($('#btn-trial span:first-child')) $('#btn-trial span:first-child').textContent = THEME.trialTitle;
   if ($('#btn-howto-go')) $('#btn-howto-go').textContent = THEME.howtoGoBtn;
 
-    const loginBadge = $('#login-badge');
+  const loginBadge = $('#login-badge');
   if (loginBadge) {
     loginBadge.textContent = THEME.badge || '';
     loginBadge.classList.toggle('hidden', !THEME.badge);
+  }
+  const splashThemePill = $('#splash-theme-pill');
+  if (splashThemePill) {
+    const editionMap = {
+      christmas: '🎄 Christmas Edition',
+      newyear: '🎉 New Year Edition',
+      songkran: '💦 Songkran Edition',
+      default: '☕ Café Edition'
+    };
+    splashThemePill.textContent = editionMap[ACTIVE_THEME] || '☕ Café Edition';
   }
 
   // ไฟประดับด้านบนหน้าจอ
@@ -6317,12 +6329,8 @@ function applyLang() {
     qBox.innerHTML = qList.map(([lbl, msg]) => `<button type="button" class="chat-qbtn" data-qmsg="${msg}">${lbl}</button>`).join('');
   }
 
-        // คู่มือ (#guide-modal และปุ่มหน้าแรก/ครู)
-  if ($('#guide-btn-label')) {
-    $('#guide-btn-label').innerHTML = en
-      ? 'Guide'
-      : 'คู่มือ<span class="hidden sm:inline">การใช้งาน</span>';
-  }
+          // คู่มือ (#guide-modal และปุ่มหน้าแรก/ครู)
+  if ($('#guide-btn-label')) $('#guide-btn-label').textContent = en ? 'Guide' : 'คู่มือ';
 
   if ($('#help-fab')) $('#help-fab').textContent = en ? '📖 Teacher Guide' : '📖 คู่มือครู / ติดต่อ';
   if ($('#guide-title')) $('#guide-title').textContent = en ? '📖 User Guide' : '📖 คู่มือการใช้งาน';
