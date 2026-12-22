@@ -906,85 +906,109 @@ html, body, button, a, input, select, textarea,
 
 #splash-top-left {
   position: absolute;
-  top: max(28px, calc(env(safe-area-inset-top) + 18px));
+  top: max(18px, calc(env(safe-area-inset-top) + 10px));
   left: max(14px, env(safe-area-inset-left));
   z-index: 92;
-  display: flex; align-items: center; gap: 8px;
+  display: flex; align-items: flex-start; gap: 8px;
 }
 #splash-top-right {
   position: absolute;
-  top: max(28px, calc(env(safe-area-inset-top) + 18px));
+  top: max(18px, calc(env(safe-area-inset-top) + 10px));
   right: max(14px, env(safe-area-inset-right));
   z-index: 92;
-  display: flex; align-items: center; gap: 8px;
+  display: flex; align-items: flex-start; gap: 8px;
 }
+
 .chip.splash-top-btn {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 14px; font-weight: 700;
-  padding: 7px 14px; border-radius: 999px;
-  line-height: 1.3;
-  transition: transform .1s, box-shadow .1s, filter .12s;
+  position: relative;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; min-height: 54px; min-width: 74px;
+  font-size: 13px; font-weight: 700;
+  padding: 9px 14px 8px; border-radius: 18px;
+  line-height: 1.15;
+  transform-origin: top center;
+  transition: transform .14s ease, box-shadow .14s ease, background-color .14s ease;
+}
+.chip.splash-top-btn svg {
+  width: 15px; height: 15px; flex: none;
 }
 .chip.splash-top-btn:hover {
-  transform: translateY(-1px);
-  filter: brightness(0.98);
+  transform: translateY(2px);
 }
+.chip.splash-top-btn:active {
+  transform: translateY(3px) scale(.98);
+}
+
+/* ห่วงเชือกห้อยจากขอบบนเฉพาะธีมเทศกาล (christmas / newyear) */
+[data-theme="christmas"] .chip.splash-top-btn::before,
+[data-theme="newyear"] .chip.splash-top-btn::before,
+[data-theme="christmas"] .splash-theme-pill::before,
+[data-theme="newyear"] .splash-theme-pill::before {
+  content: '';
+  position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
+  width: 9px; height: 9px; border-radius: 50%;
+  border: 2px solid #d4a349;
+  background: #fffdf7;
+  box-shadow: 0 1px 2px rgba(0,0,0,.12);
+}
+
+.rv-pill-top {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; font-weight: 800;
+}
+.rv-pill-sub {
+  font-size: 11px; font-weight: 700; opacity: .88;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 640px) {
   .chip.splash-top-btn {
-    font-size: 13px;
-    padding: 6px 11px;
+    min-height: 48px; min-width: 60px;
+    font-size: 12px; padding: 7px 10px;
+    border-radius: 16px;
   }
 }
 
-/* ปุ่มคู่มือ (โทนสีรองของธีม) */
+/* ปุ่มคู่มือ (เขียวสนละมุน ปรับตามธีม) */
 .chip.splash-btn-guide {
   background: var(--pill-g-bg);
   color: var(--pill-g-fg);
-  border: 1.5px solid var(--pill-g-bd);
-  box-shadow: 0 3px 0 var(--pill-g-sh);
-}
-.chip.splash-btn-guide:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--pill-g-sh);
+  border: 1.5px solid color-mix(in srgb, var(--pill-g-bd) 55%, transparent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--pill-g-bd) 18%, transparent);
 }
 
-/* ปุ่มรีวิว (โทนครีมทองดาว เข้าได้กับทุกธีม) */
+/* ปุ่มรีวิว (ทองแชมเปญอบอุ่น) */
 .chip.splash-btn-review {
-  background: #fff8dc;
-  color: #854d0e;
-  border: 1.5px solid #eab308;
-  box-shadow: 0 3px 0 #e0b84c;
-}
-.chip.splash-btn-review:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #e0b84c;
+  background: #fffbeb;
+  color: #92400e;
+  border: 1.5px solid rgba(217, 119, 6, .42);
+  box-shadow: 0 4px 12px rgba(217, 119, 6, .16);
 }
 
-/* ปุ่มเปลี่ยนภาษา (โทนสีหลักของธีม) */
+/* ปุ่มเปลี่ยนภาษา (แดงเบอร์กันดีละมุน ปรับตามธีม) */
 .chip.splash-btn-lang {
   background: var(--pill-l-bg);
   color: var(--pill-l-fg);
-  border: 1.5px solid var(--pill-l-bd);
-  box-shadow: 0 3px 0 var(--pill-l-sh);
-}
-.chip.splash-btn-lang:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--pill-l-sh);
+  border: 1.5px solid color-mix(in srgb, var(--pill-l-bd) 55%, transparent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--pill-l-bd) 18%, transparent);
 }
 
-/* ป้ายธีมเทศกาลคู่กับปุ่มคู่มือ (เปลี่ยนตามธีมอัตโนมัติ แยกชัดว่าเป็นป้ายประดับไม่ใช่ปุ่มกด) */
+/* ป้ายธีมทรงป้ายห้อยเข้าชุดกับปุ่มคู่มือ */
 .splash-theme-pill {
-  align-items: center; gap: 5px;
+  position: relative;
+  align-items: center; justify-content: center; gap: 5px;
+  min-height: 54px;
   font-family: 'Prompt', sans-serif;
-  font-size: 13px; font-weight: 700;
-  padding: 7px 13px; border-radius: 999px;
-  background: rgba(255, 253, 247, .78);
-  color: var(--brown);
-  border: 1.5px solid #e6c69c;
-  line-height: 1.3;
+  font-size: 12px; font-weight: 600; letter-spacing: .2px;
+  padding: 9px 13px 8px; border-radius: 18px;
+  background: rgba(255, 253, 247, .72);
+  color: color-mix(in srgb, var(--brown) 86%, transparent);
+  border: 1px solid rgba(107, 68, 35, .18);
+  line-height: 1.2;
   white-space: nowrap;
   user-select: none;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 12px rgba(107, 68, 35, .08);
 }
 
 /* ========== หน้าต่างคู่มือการใช้งาน (อ่านง่าย แยกแท็บนักเรียน / ครู) ========== */
@@ -1116,13 +1140,25 @@ html, body, button, a, input, select, textarea,
 
 <!-- ============ หน้าโลโก้ (Splash) ============ -->
 <section id="s-splash" class="screen fixed inset-0 z-[90] text-center flex-col">
-    <div id="splash-top-left">
-    <button type="button" id="btn-guide-open" class="chip splash-top-btn splash-btn-guide" title="เปิดคู่มือการใช้งาน">📖 <span id="guide-btn-label">คู่มือ</span></button>
+  <div id="splash-top-left">
+    <button type="button" id="btn-guide-open" class="chip splash-top-btn splash-btn-guide" title="เปิดคู่มือการใช้งาน">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span id="guide-btn-label">คู่มือ</span>
+    </button>
     <span id="splash-theme-pill" class="splash-theme-pill hidden sm:inline-flex">🎄 Christmas Edition</span>
   </div>
   <div id="splash-top-right">
-    <button type="button" id="btn-review-open" class="chip splash-top-btn splash-btn-review" title="ดูและเขียนรีวิวเกม">⭐ <span id="rv-pill-label">รีวิว</span></button>
-    <button type="button" id="btn-lang" class="chip splash-top-btn splash-btn-lang" title="เปลี่ยนภาษา / Switch Language">🌐 TH</button>
+    <button type="button" id="btn-review-open" class="chip splash-top-btn splash-btn-review" title="ดูและเขียนรีวิวเกม">
+      <span class="rv-pill-top">
+        <svg viewBox="0 0 24 24" fill="#f59e0b" stroke="#d97706" stroke-width="1.6" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span id="rv-pill-label">รีวิว</span>
+      </span>
+      <span id="rv-pill-sub" class="rv-pill-sub hidden"></span>
+    </button>
+    <button type="button" id="btn-lang" class="chip splash-top-btn splash-btn-lang" title="เปลี่ยนภาษา / Switch Language">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span id="lang-btn-label">TH</span>
+    </button>
   </div>
   <img src="assets/logo.webp" alt="Tiny Café Cashier" class="logo-pop w-40 h-40 md:w-56 md:h-56 object-contain mx-auto" />
   <h1 class="text-4xl md:text-5xl font-extrabold mt-2" style="letter-spacing:.5px">Tiny Café Cashier</h1>
@@ -6203,7 +6239,8 @@ const ruleText = lv => isEN()
 function applyLang() {
   const en = isEN();
   document.documentElement.lang = LANG;
-  if ($('#btn-lang')) $('#btn-lang').textContent = en ? '🌐 EN' : '🌐 TH';
+  if ($('#lang-btn-label')) $('#lang-btn-label').textContent = en ? 'EN' : 'TH';
+  if ($('#rv-pill-label')) $('#rv-pill-label').textContent = en ? 'Reviews' : 'รีวิว';
 
   // หน้าแรก (#s-splash)
   const splashSub = $('#s-splash > p');
@@ -7363,9 +7400,11 @@ show('s-splash');
     const avg = total ? (rvItems.reduce((s, x) => s + (Number(x.stars) || 0), 0) / total) : 0;
 
     if ($('#rv-pill-label')) {
-      $('#rv-pill-label').textContent = total
-        ? `${avg.toFixed(1)} (${fmt(total)})`
-        : (en ? 'Reviews' : 'รีวิว');
+      $('#rv-pill-label').textContent = en ? 'Reviews' : 'รีวิว';
+    }
+    if ($('#rv-pill-sub')) {
+      $('#rv-pill-sub').textContent = total ? `${avg.toFixed(1)} (${fmt(total)})` : '';
+      $('#rv-pill-sub').classList.toggle('hidden', !total);
     }
     if ($('#rv-avg-num')) $('#rv-avg-num').textContent = total ? avg.toFixed(1) : '—';
     if ($('#rv-avg-stars')) $('#rv-avg-stars').textContent = total ? starsStr(avg) : '☆☆☆☆☆';
